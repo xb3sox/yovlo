@@ -20,7 +20,6 @@ import {
   CloudConsent,
   UsageConsent,
 } from "~/modules/yovlo/components/panel/consent";
-import { ExploreHubsPicker } from "~/modules/yovlo/components/panel/hubs";
 import {
   AutoConfirm,
   Card,
@@ -39,11 +38,9 @@ import {
   GoalPicker,
   StyleNotes,
   StylePicker,
-  WhoPicker,
 } from "~/modules/yovlo/components/panel/prefs";
 import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
 import { SitesCard } from "~/modules/yovlo/components/panel/sites";
-import { TasteView } from "~/modules/yovlo/components/panel/taste";
 import { YourData } from "~/modules/yovlo/components/panel/your-data";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { downloadExport } from "~/modules/yovlo/lib/export";
@@ -70,8 +67,10 @@ import {
 
 import type { Actions, Level } from "~/modules/yovlo/lib/storage";
 
-const ACTION_ROWS: Array<[keyof Actions, Level[]]> = [
-  ["swipe", ["auto", "off"]],
+/** Everything YOVLO may do by itself. */
+type AutoAction = Exclude<keyof Actions, "swipe">;
+
+const ACTION_ROWS: Array<[AutoAction, Level[]]> = [
   ["chat", ["auto", "ask", "off"]],
   ["followUp", ["auto", "ask", "off"]],
   ["askOut", ["auto", "ask", "off"]],
@@ -98,7 +97,7 @@ export const SettingsScreen = ({
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   // An "auto" level waiting for the one-time Tinder risk checkbox.
   // Only the key is held: confirming applies it to the actions saved by then.
-  const [pending, setPending] = useState<keyof Actions | null>(null);
+  const [pending, setPending] = useState<AutoAction | null>(null);
 
   const saveActions = (actions: Actions, riskAccepted?: true) => {
     setPending(null);
@@ -109,7 +108,7 @@ export const SettingsScreen = ({
     });
   };
 
-  const setAction = (key: keyof Actions, level: Level) => {
+  const setAction = (key: AutoAction, level: Level) => {
     const actions = { ...settings.actions, [key]: level };
     if (level === "auto" && needsRiskAck(settings.riskAccepted, actions))
       return setPending(key);
@@ -162,12 +161,6 @@ export const SettingsScreen = ({
             </span>
             <GoalPicker />
           </Section>
-          <Section title={t("who.title")}>
-            <span className="text-muted-foreground text-xs">
-              {t("who.sub")}
-            </span>
-            <WhoPicker />
-          </Section>
           <Section title={t("ask.title")}>
             <span className="text-muted-foreground text-xs">
               {t("ask.sub")}
@@ -198,10 +191,6 @@ export const SettingsScreen = ({
                 ? `${profile.name}${profile.lookingFor ? ` · ${profile.lookingFor}` : ""}`
                 : t("settings.noProfile")}
             </Card>
-          </Section>
-
-          <Section title={t("taste.title")}>
-            <TasteView />
           </Section>
 
           <Section title={t("style.title")}>
@@ -298,43 +287,8 @@ export const SettingsScreen = ({
                   ])}
                 />
               </SettingRow>
-              <SettingRow label={t("settings.cap")} isHidden={!flags.region}>
-                <Segmented
-                  className="w-44 shrink-0"
-                  label={t("settings.cap")}
-                  value={String(settings.autoSwipeCap)}
-                  onChange={(v) =>
-                    void storage.setSettings({ autoSwipeCap: Number(v) })
-                  }
-                  options={["25", "50", "100"].map((n) => [n, n])}
-                />
-              </SettingRow>
-              <SettingRow
-                label={t("settings.superLikes")}
-                desc={t("settings.superLikesDesc")}
-                isHidden={!flags.region}
-              >
-                <Segmented
-                  className="w-44 shrink-0"
-                  label={t("settings.superLikes")}
-                  value={String(settings.superLikes)}
-                  onChange={(v) =>
-                    void storage.setSettings({ superLikes: Number(v) })
-                  }
-                  options={["0", "1", "3"].map((n) => [
-                    n,
-                    n === "0" ? t("level.off") : n,
-                  ])}
-                />
-              </SettingRow>
             </Card>
           </Section>
-
-          {flags.region ? (
-            <Section title={t("hubs.pick")} description={t("hubs.pickDesc")}>
-              <ExploreHubsPicker />
-            </Section>
-          ) : null}
         </TabsContent>
 
         <TabsContent value="app" className="flex flex-col gap-6 pt-2">

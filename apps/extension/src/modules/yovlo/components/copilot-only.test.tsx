@@ -151,15 +151,11 @@ describe("where automatic actions are not offered", () => {
     expect(host.textContent).not.toContain(en.mode.region);
   });
 
-  it("Settings has no Auto for any action, nor auto-swipe", async () => {
+  it("Settings has no Auto for any action, nor swiping at all", async () => {
     await show(INSIDE, <SettingsScreen initialTab="safety" />);
     expect(radios(en.level.ask).length).toBeGreaterThan(0);
     expect(radios(en.level.auto)).toHaveLength(0);
-    expect(
-      host.querySelector(
-        `[role="radiogroup"][aria-label="${en.action.swipe}"]`,
-      ),
-    ).toBeNull();
+    expect(host.textContent).not.toMatch(/swip/i);
   });
 
   it("moves Autopilot back to Copilot for good and says why once", async () => {

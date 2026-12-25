@@ -15,6 +15,7 @@ import { AutoHoldBar } from "~/modules/yovlo/components/panel/auto-hold";
 import {
   AutoPausedBanner,
   CopilotOnlyNotice,
+  SwipeOffNotice,
 } from "~/modules/yovlo/components/panel/auto-paused";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
@@ -277,6 +278,7 @@ export const App = () => {
             ) : null}
             <AutoPausedBanner />
             <CopilotOnlyNotice />
+            <SwipeOffNotice />
             <DeliveryCheck
               matchId={
                 detail && "matchId" in detail ? detail.matchId : undefined

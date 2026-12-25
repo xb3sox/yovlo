@@ -15,22 +15,22 @@ Goal: more real dates, less effort. You stay in control.
 1. **Welcome**: language, and confirm you are 18 or older.
 2. **What YOVLO reads**: read it and accept. Nothing is read before this.
 3. **Connect**: open your Tinder profile once (YOVLO imports it read-only) and set up an AI; its test must pass (help: README, "AI setup").
-4. **Mode**: **Copilot** (recommended: YOVLO prepares, you approve), **Autopilot** (also swipes and sends replies and follow-ups; asking out still needs your OK; needs a second tap). Turn on usage stats here if you want to help.
+4. **Mode**: **Copilot** (recommended: YOVLO prepares, you approve), **Autopilot** (sends replies and follow-ups; asking out still needs your OK; needs a second tap). Turn on usage stats here if you want to help.
 
 Your goal, deal-breakers and chat style are in Settings. **My style** learns from the messages you send.
 
 ## 3. Walk the journey
 
-| Screen          | What to try                                                                                                                                                                                                 |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Today**       | Status and **Pause**. **Needs you** lists what to act on. Recent activity shows what YOVLO did.                                                                                                             |
-| **Matches**     | Open it from Today. Open Tinder's Matches once. New matches → **Write an opener** → **Send**.                                                                                                               |
-| **Chats**       | Filters: All, Your turn, Waiting, Quiet, Scam?. Open a chat, review the suggested reply, **Send** (opens the chat in Tinder and sends).                                                                     |
-| **Chat**        | Edit the reply, get another, or "Not like me" (YOVLO learns). **Memory** shows what it knows about them. **Plan a date**, then **Confirm date** when they say yes.                                          |
-| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                                       |
-| **Dates**       | Upcoming and past, Pending or Confirmed.                                                                                                                                                                    |
-| **Insights**    | Open it from Today. Last 7 days: swiped, messages sent, dates confirmed, openers answered, what is working, your style.                                                                                     |
-| **Settings**    | Mode, Auto/Ask/Off per action, daily swipe limit, **Pause everything**, preferences, chat style, **Use photos for openers** (off by default; needs an image-capable AI), AI, language, **Delete all data**. |
+| Screen          | What to try                                                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Today**       | Status and **Pause**. **Needs you** lists what to act on. Recent activity shows what YOVLO did.                                                                                          |
+| **Matches**     | Open it from Today. Open Tinder's Matches once. New matches → **Write an opener** → **Send**.                                                                                            |
+| **Chats**       | Filters: All, Your turn, Waiting, Quiet, Scam?. Open a chat, review the suggested reply, **Send** (opens the chat in Tinder and sends).                                                  |
+| **Chat**        | Edit the reply, get another, or "Not like me" (YOVLO learns). **Memory** shows what it knows about them. **Plan a date**, then **Confirm date** when they say yes.                       |
+| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                    |
+| **Dates**       | Upcoming and past, Pending or Confirmed.                                                                                                                                                 |
+| **Insights**    | Open it from Today. Last 7 days: messages sent, dates confirmed, openers answered, what is working, your style.                                                                          |
+| **Settings**    | Mode, Auto/Ask/Off per action, **Pause everything**, preferences, chat style, **Use photos for openers** (off by default; needs an image-capable AI), AI, language, **Delete all data**. |
 
 The toolbar badge counts chats waiting on you.
 
@@ -38,7 +38,7 @@ The toolbar badge counts chats waiting on you.
 
 - Chats flagged **Likely scam** (phone number, WhatsApp/Telegram push, money request) are badged in Tinder's list too. YOVLO never auto-sends to them; you can mark one safe.
 - YOVLO sends at most one message per chat every 10 minutes and logs a send only once Tinder shows it went out.
-- **Pause** (Today) and **Pause everything** (Settings) stop all swipes and messages.
+- **Pause** (Today) and **Pause everything** (Settings) stop all messages.
 - Autopilot is off by default. Tinder may restrict automation; use it at your own risk.
 
 ## 5. Report after 7 days

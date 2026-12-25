@@ -30,12 +30,10 @@ import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
-import { swipeActionLabel } from "~/modules/yovlo/lib/deal-breakers";
 import {
   useActivity,
   useAiOk,
   useAutomation,
-  useAutoSwipe,
   useSiteConversations,
   useProfile,
   useSettings,
@@ -387,9 +385,9 @@ const StatusCard = () => {
   const nav = useNav();
   const { actions } = useSettings();
   const { paused } = useAutomation();
-  const swipe = useAutoSwipe();
   const tinder = useTinderOpen();
   const loggedOut = useTinderLoggedOut();
+  const { need } = useAiNeed();
   const mode = modeOf(actions);
   const automated = !isAllOff(actions);
   const running = automated && !paused && tinder !== false;
@@ -427,11 +425,12 @@ const StatusCard = () => {
     );
   }
 
+  // Nothing can run or draft without an AI: the notice says what to do.
+  if (need && !paused) return null;
+
   const line = paused
     ? t("status.pausedLine")
-    : actions.swipe === "auto" && swipe.status !== "idle"
-      ? `${t(`swipe.${swipe.status}`)}${swipe.lastAction ? ` · ${swipeActionLabel(swipe.lastAction, t)}` : ""}`
-      : t(automated ? `status.${mode}Line` : "status.offLine");
+    : t(automated ? `status.${mode}Line` : "status.offLine");
   const Icon = paused
     ? Icons.Pause
     : mode === "custom"

@@ -55,7 +55,7 @@
       "origin": "Ollama bloqueó a YOVLO. Inícialo con OLLAMA_ORIGINS=chrome-extension://*",
       "rate": "Límite de uso alcanzado. Inténtalo más tarde.",
       "model": "Modelo no encontrado. Elige otro.",
-      "permission": "Aún no tiene acceso. Pulsa Probar y permítelo.",
+      "permission": "Esta IA necesita tu permiso.",
       "offline": "No se puede conectar. ¿Está en marcha?",
       "internet": "No se puede conectar. Revisa tu conexión a internet y vuelve a intentarlo.",
       "timeout": "Tardó demasiado en responder.",
@@ -84,7 +84,8 @@
     "freeLeft_two": "Te quedan {{count}} borradores gratis",
     "freeLeft_few": "Te quedan {{count}} borradores gratis",
     "freeLeft_many": "Te quedan {{count}} borradores gratis",
-    "freeLeft_other": "Te quedan {{count}} borradores gratis"
+    "freeLeft_other": "Te quedan {{count}} borradores gratis",
+    "open": "Abrir ajustes de IA"
   },
   "tab": {
     "today": "Hoy",
@@ -194,7 +195,7 @@
   },
   "goal": {
     "title": "Tu meta",
-    "sub": "YOVLO desliza y escribe hacia ello.",
+    "sub": "YOVLO escribe con esto en mente.",
     "note": "En tus palabras (opcional)",
     "notePlaceholder": "p. ej. alguien amable a quien le guste la naturaleza"
   },
@@ -202,14 +203,14 @@
     "label": "Modo",
     "change": "Cambiar",
     "autopilot": "Autopilot",
-    "autopilotDesc": "Hace swipes, chatea y da seguimiento por ti",
+    "autopilotDesc": "Chatea y da seguimiento por ti",
     "copilot": "Copilot",
     "copilotDesc": "Escribe cada mensaje, tú tocas Enviar",
     "custom": "Personalizado",
     "recommended": "Recomendado",
-    "autopilotWarn": "YOVLO hace swipes y chatea por ti, dentro de tus límites. Tinder puede limitar la automatización.",
+    "autopilotWarn": "YOVLO chatea por ti, dentro de tus límites. Tinder puede limitar la automatización.",
     "autopilotOn": "Activar Autopilot",
-    "region": "Autopilot y los swipes automáticos no están disponibles por ahora en la UE, el EEE y el Reino Unido, ni cuando no sabemos tu país. YOVLO usa Copilot: tú apruebas cada mensaje.",
+    "region": "Autopilot no está disponible por ahora en la UE, el EEE y el Reino Unido, ni cuando no sabemos tu país. YOVLO usa Copilot: tú apruebas cada mensaje.",
     "example": "Ejemplo",
     "copilotExample": "Sara pregunta «¿qué tal el finde?» y YOVLO tiene una respuesta lista. La editas o tocas Enviar.",
     "autopilotExample": "Llega un match nuevo. YOVLO saluda, sigue la charla y te pregunta antes de proponer una cita.",
@@ -219,7 +220,6 @@
     "autoOn": "Activar"
   },
   "action": {
-    "swipe": "Swipes",
     "chat": "Mensajes",
     "followUp": "Seguimientos",
     "askOut": "Proponer una cita"
@@ -252,10 +252,10 @@
   "status": {
     "on": "{{mode}} activado",
     "paused": "En pausa",
-    "pausedLine": "No se envía ni desliza nada hasta que reanudes.",
+    "pausedLine": "No se envía nada hasta que reanudes.",
     "pause": "Pausar",
     "resume": "Reanudar",
-    "autopilotLine": "Haciendo swipes, chateando y dando seguimiento dentro de tus límites.",
+    "autopilotLine": "Chatea y da seguimiento dentro de tus límites.",
     "copilotLine": "Prepara mensajes. Tú apruebas cada uno.",
     "customLine": "Funcionando con tus ajustes por acción.",
     "coaching": "Tinder está cerrado",
@@ -269,14 +269,6 @@
     "autoPausedTitle": "El modo auto está en pausa",
     "autoPausedDesc": "Tinder cambió, así que YOVLO dejó de actuar por su cuenta. Los borradores siguen funcionando.",
     "autoDisabledDesc": "Las acciones automáticas están desactivadas temporalmente. Puedes revisar los borradores."
-  },
-  "swipe": {
-    "running": "Haciendo swipes",
-    "cap": "Límite diario de swipes alcanzado",
-    "noProfiles": "No hay más perfiles por ahora",
-    "paused": "Swipes en pausa",
-    "idle": "Listo",
-    "outOfLikes": "Sin likes. El swipe vuelve cuando Tinder los devuelva."
   },
   "stat": {
     "matches": "Matches nuevos",
@@ -469,7 +461,7 @@
     "alsoConfirmed": "También confirmadas"
   },
   "insights": {
-    "empty": "Los resultados aparecen cuando YOVLO haya hecho swipes o enviado algo.",
+    "empty": "Tus resultados aparecen tras tu primer mensaje.",
     "period": "Últimos 7 días",
     "swiped": "Deslizamientos",
     "liked_zero": "{{count}} me gusta",
@@ -507,10 +499,9 @@
     "title": "Ajustes",
     "automation": "Automatización",
     "actionsDesc": "Automático = lo hace YOVLO · Preguntar = tú apruebas · Desactivado = nunca",
-    "cap": "Swipes por día",
     "safety": "Seguridad",
     "stop": "Pausar todo",
-    "stopDesc": "Parada de emergencia: sin swipes ni mensajes.",
+    "stopDesc": "Detiene todos los mensajes.",
     "shield": "El escudo antiestafas siempre está activo: los chats marcados nunca reciben mensajes automáticos.",
     "help": "Ayuda e informar de un error",
     "helpDesc": "Abre el formulario de contacto con la versión y el idioma de la app. Sin nombres ni chats.",
@@ -570,8 +561,6 @@
       "safety": "Control",
       "app": "App"
     },
-    "superLikes": "Super Likes al día",
-    "superLikesDesc": "Solo los mejores matches. Solo gratis.",
     "usage": "Ayuda a mejorar YOVLO",
     "usageDesc": "Comparte recuentos de uso e informes de errores con un ID aleatorio, vinculado a tu cuenta en cuanto inicias sesión. Nunca nombres, chats ni fotos.",
     "autoTo": "Mensajes de Autopilot",
@@ -599,73 +588,9 @@
   "options": {
     "description": "YOVLO vive en el panel lateral: haz clic en el icono de YOVLO en tu barra de herramientas. Aquí puedes gestionar tu cuenta."
   },
-  "who": {
-    "title": "A quién quieres conocer",
-    "sub": "El auto-swipe salta a quien no encaja. La info que falta nunca cuenta.",
-    "tinder": "De tus ajustes de Tinder",
-    "tinderNone": "Aún no importado",
-    "import": "Importar",
-    "age": "Edad",
-    "sameGoal": "Solo misma meta",
-    "sameGoalDesc": "Salta a quien busca otra cosa",
-    "smoking": "Fumar",
-    "smokingNo": "No fumadores",
-    "drinking": "Beber",
-    "drinkingLight": "Poco o nada",
-    "kids": "Hijos",
-    "kidsWants": "Quiere hijos",
-    "kidsNo": "Sin hijos",
-    "needsBio": "Tiene bio",
-    "needsBioDesc": "Salta perfiles vacíos",
-    "any": "Todos",
-    "fair": "Sin filtros de apariencia, cuerpo, raza o etnia.",
-    "verifiedOnly": "Solo verificados",
-    "verifiedOnlyDesc": "Omite a quien no tenga la insignia azul de Tinder.",
-    "activeOnly": "Solo activos recientemente",
-    "activeOnlyDesc": "Omite a quien no ha entrado a Tinder últimamente."
-  },
-  "taste": {
-    "title": "Tu tipo",
-    "empty": "Haz swipe a mano en Tinder y YOVLO aprende tu tipo por intereses, metas y estilo de vida. Nunca por el físico.",
-    "learned_zero": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
-    "learned_one": "Aprendido de {{count}} swipe tuyo y tus mejores chats.",
-    "learned_two": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
-    "learned_few": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
-    "learned_many": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
-    "learned_other": "Aprendido de {{count}} swipes tuyos y tus mejores chats.",
-    "likes": "Te suelen gustar",
-    "skips": "Sueles saltar",
-    "use": "Usar mi tipo en el swipe automático",
-    "useDesc": "Salta a quien claramente no es tu tipo y dice por qué le gustó alguien.",
-    "notYet_zero": "Empieza tras {{count}} swipes más a mano.",
-    "notYet_one": "Empieza tras {{count}} swipe más a mano.",
-    "notYet_two": "Empieza tras {{count}} swipes más a mano.",
-    "notYet_few": "Empieza tras {{count}} swipes más a mano.",
-    "notYet_many": "Empieza tras {{count}} swipes más a mano.",
-    "notYet_other": "Empieza tras {{count}} swipes más a mano.",
-    "reset": "Empezar de cero",
-    "resetWarn": "Olvida todo lo que YOVLO aprendió de tu tipo.",
-    "forget": "Olvidar {{trait}}",
-    "kind": {
-      "lookingFor": "Busca",
-      "workout": "Ejercicio",
-      "pets": "Mascotas",
-      "drinking": "Beber",
-      "smoking": "Fumar",
-      "socialMedia": "Redes",
-      "diet": "Dieta",
-      "sleep": "Sueño",
-      "education": "Estudios",
-      "familyPlans": "Planes de familia",
-      "communication": "Se comunica",
-      "loveStyle": "Estilo de amor"
-    }
-  },
   "hubs": {
     "title": "Secciones de Explore para ti",
-    "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses. El swipe automático también funciona ahí.",
-    "pick": "Categorías de Explore",
-    "pickDesc": "Cuando se acaba la pila principal, el swipe automático pasa por las que elijas, una vez al día cada una. ✨ = encaja contigo."
+    "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses."
   },
   "ask": {
     "title": "Dar el siguiente paso",
@@ -859,5 +784,9 @@
     "policy": "Leer la política de privacidad",
     "accept": "Entiendo, acepto",
     "later": "Puedes cambiar estas opciones cuando quieras en Ajustes."
+  },
+  "swipeOff": {
+    "title": "El swipe automático ya no está",
+    "desc": "Tú haces swipe. YOVLO te ayuda a responder."
   }
 }

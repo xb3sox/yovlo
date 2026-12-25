@@ -70,10 +70,10 @@ export interface Actions {
 
 export const MODES: Record<Mode, Actions> = {
   copilot: { swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" },
-  autopilot: { swipe: "auto", chat: "auto", followUp: "auto", askOut: "ask" },
+  autopilot: { swipe: "off", chat: "auto", followUp: "auto", askOut: "ask" },
 };
 
-/** Any "auto" (Autopilot, auto-swipe) asks once for the Tinder risk checkbox. */
+/** Any "auto" asks once for the Tinder risk checkbox. */
 export const needsRiskAck = (riskAccepted: boolean, actions: Actions) =>
   !riskAccepted && Object.values(actions).includes("auto");
 
@@ -617,6 +617,8 @@ export const KEYS = {
   flagsCheckedAt: "flagsCheckedAt",
   /** Autopilot was set back to Copilot here: the panel says why until dismissed. */
   copilotNotice: "copilotNotice",
+  /** Auto-swipe was on when it was removed: the panel says so until dismissed. */
+  swipeNotice: "swipeNotice",
   /**
    * Set by the Tinder tab's DOM canary; applied like the automation kill
    * switch on every settings read. Cleared once Tinder reads fine again.
@@ -715,6 +717,7 @@ export const storage = {
     }
     // After the migration, so an upgrade adopts the migrated settings.
     const settings = await withGuarded({ ...stored, ...moved });
+    if (settings.actions.swipe === "auto") await endAutoSwipe();
     return withKeys(normalizeSettings(settings));
   },
   /** Provider keys go to the secret store; chrome.storage keeps only `keySet`. */
@@ -1043,6 +1046,7 @@ export const storage = {
   getFlagsCheckedAt: () => get<number>(KEYS.flagsCheckedAt, 0),
   setFlagsCheckedAt: (at: number) => set(KEYS.flagsCheckedAt, at),
   setCopilotNotice: (on: boolean) => set(KEYS.copilotNotice, on),
+  setSwipeNotice: (on: boolean) => set(KEYS.swipeNotice, on),
   getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
   /** Writes only on a change, so a tick every few seconds costs no storage event. */
   setTinderChanged: async (changed: TinderChanged | null) => {
@@ -1274,6 +1278,27 @@ const withGuarded = async (stored: Settings): Promise<Settings> => {
   return withAsked(stored, { ...stored, ...healed });
 };
 
+const swipeOff = (actions: Actions): Actions => ({ ...actions, swipe: "off" });
+
+/**
+ * Auto-swipe is gone: turns it off in both saved copies (the panel's own one
+ * would put it back) and keeps every other choice. A trusted context only; the
+ * Tinder tab reads it as off anyway (see normalizeSettings).
+ */
+const endAutoSwipe = async () => {
+  if (!isTrusted()) return;
+  await set(KEYS.swipeNotice, true);
+  await serial(async () => {
+    const saved = await getGuarded();
+    if (saved?.actions)
+      await setGuarded({ ...saved, actions: swipeOff(saved.actions) });
+  });
+  await update(KEYS.settings, DEFAULT_SETTINGS, (value) => ({
+    ...value,
+    actions: swipeOff(value.actions),
+  }));
+};
+
 const urlsOf = (providers: Providers): Record<string, string> =>
   Object.fromEntries(
     Object.entries(providers).flatMap(([id, c]) =>
@@ -1336,6 +1361,8 @@ export const normalizeSettings = (settings: Settings): Settings => {
     ...ai,
     // Settings saved before a pick existed get its default.
     prefs: { ...DEFAULT_PREFS, ...ai.prefs },
+    // Whatever is stored: nothing swipes.
+    actions: swipeOff(ai.actions),
     tone: flavorOf(ai.tone),
   };
 };

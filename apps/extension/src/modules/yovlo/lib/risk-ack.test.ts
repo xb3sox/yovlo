@@ -8,9 +8,9 @@ describe("age and risk acknowledgement", () => {
     expect(DEFAULT_SETTINGS.riskAccepted).toBe(false);
   });
 
-  it("asks once before Autopilot or auto-swipe", () => {
+  it("asks once before Autopilot or any action on Auto", () => {
     expect(needsRiskAck(false, MODES.autopilot)).toBe(true);
-    expect(needsRiskAck(false, { ...MODES.copilot, swipe: "auto" })).toBe(true);
+    expect(needsRiskAck(false, { ...MODES.copilot, chat: "auto" })).toBe(true);
     expect(needsRiskAck(true, MODES.autopilot)).toBe(false);
   });
 

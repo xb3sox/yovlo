@@ -55,7 +55,7 @@
       "origin": "Ollama blocked YOVLO. Start it with OLLAMA_ORIGINS=chrome-extension://*",
       "rate": "Rate limit reached. Try again later.",
       "model": "Model not found. Pick another.",
-      "permission": "Access not allowed yet. Press Test and allow it.",
+      "permission": "This AI needs your OK first.",
       "offline": "Can't reach it. Is it running?",
       "internet": "Can't reach it. Check your internet connection, then try again.",
       "timeout": "Too slow to answer.",
@@ -84,7 +84,8 @@
     "freeLeft_two": "{{count}} free drafts left",
     "freeLeft_few": "{{count}} free drafts left",
     "freeLeft_many": "{{count}} free drafts left",
-    "freeLeft_other": "{{count}} free drafts left"
+    "freeLeft_other": "{{count}} free drafts left",
+    "open": "Open AI settings"
   },
   "tab": {
     "today": "Today",
@@ -194,7 +195,7 @@
   },
   "goal": {
     "title": "Your goal",
-    "sub": "YOVLO swipes and writes toward it.",
+    "sub": "YOVLO writes toward it.",
     "note": "In your words (optional)",
     "notePlaceholder": "e.g. someone kind who loves the outdoors"
   },
@@ -202,14 +203,14 @@
     "label": "Mode",
     "change": "Change",
     "autopilot": "Autopilot",
-    "autopilotDesc": "Swipes, chats and follows up for you",
+    "autopilotDesc": "Chats and follows up for you",
     "copilot": "Copilot",
     "copilotDesc": "Writes every message, you tap Send",
     "custom": "Custom",
     "recommended": "Recommended",
-    "autopilotWarn": "YOVLO swipes and chats for you, within your limits. Tinder may limit automation.",
+    "autopilotWarn": "YOVLO chats for you, within your limits. Tinder may limit automation.",
     "autopilotOn": "Turn on Autopilot",
-    "region": "Autopilot and auto-swipe are not available in the EU, EEA and UK for now, or when your country is unknown. YOVLO uses Copilot: you approve every message.",
+    "region": "Autopilot is not available in the EU, EEA and UK for now, or when your country is unknown. YOVLO uses Copilot: you approve every message.",
     "example": "Example",
     "copilotExample": "Sara asks “how was your weekend?” and YOVLO has a reply ready. You edit it or tap Send.",
     "autopilotExample": "A new match comes in. YOVLO says hi, keeps the chat going, and asks you before suggesting a date.",
@@ -219,7 +220,6 @@
     "autoOn": "Turn on"
   },
   "action": {
-    "swipe": "Swipe",
     "chat": "Messages",
     "followUp": "Follow-ups",
     "askOut": "Ask out"
@@ -252,10 +252,10 @@
   "status": {
     "on": "{{mode}} on",
     "paused": "Paused",
-    "pausedLine": "Nothing is sent or swiped until you resume.",
+    "pausedLine": "Nothing is sent until you resume.",
     "pause": "Pause",
     "resume": "Resume",
-    "autopilotLine": "Swiping, chatting and following up within your limits.",
+    "autopilotLine": "Chatting and following up within your limits.",
     "copilotLine": "Preparing messages. You approve each one.",
     "customLine": "Running with your own per-action settings.",
     "coaching": "Tinder is closed",
@@ -269,14 +269,6 @@
     "autoPausedTitle": "Auto is paused",
     "autoPausedDesc": "Tinder changed, so YOVLO stopped acting on its own. Drafts still work.",
     "autoDisabledDesc": "Automatic actions are temporarily disabled. You can still review drafts."
-  },
-  "swipe": {
-    "running": "Swiping",
-    "cap": "Daily swipe limit reached",
-    "noProfiles": "No more profiles right now",
-    "paused": "Swiping paused",
-    "idle": "Ready",
-    "outOfLikes": "Out of likes. Swiping resumes when Tinder gives them back."
   },
   "stat": {
     "matches": "New matches",
@@ -469,7 +461,7 @@
     "alsoConfirmed": "Also confirmed"
   },
   "insights": {
-    "empty": "Insights appear once YOVLO has swiped or sent something.",
+    "empty": "Your results show up after your first message.",
     "period": "Last 7 days",
     "swiped": "Swiped",
     "liked_zero": "{{count}} liked",
@@ -507,10 +499,9 @@
     "title": "Settings",
     "automation": "Automation",
     "actionsDesc": "Auto = YOVLO does it · Ask = you approve · Off = never",
-    "cap": "Swipes per day",
     "safety": "Safety",
     "stop": "Pause everything",
-    "stopDesc": "Emergency stop: no swipes, no messages.",
+    "stopDesc": "Stops every message.",
     "shield": "Scam shield is always on: flagged chats never get automatic messages.",
     "help": "Help & report a bug",
     "helpDesc": "Opens the contact form with the app version and language. No names or chats.",
@@ -570,8 +561,6 @@
       "safety": "Control",
       "app": "App"
     },
-    "superLikes": "Super Likes a day",
-    "superLikesDesc": "Top matches only. Free ones only.",
     "usage": "Help improve YOVLO",
     "usageDesc": "Shares usage counts and crash reports under a random ID, linked to your account once you sign in. Never names, chats or photos.",
     "autoTo": "Autopilot messages",
@@ -599,73 +588,9 @@
   "options": {
     "description": "YOVLO lives in the side panel: click the YOVLO icon in your toolbar. Here you can manage your account."
   },
-  "who": {
-    "title": "Who you want to meet",
-    "sub": "Auto-swipe skips people who don't fit. Missing info never counts.",
-    "tinder": "From your Tinder settings",
-    "tinderNone": "Not imported yet",
-    "import": "Import",
-    "age": "Age",
-    "sameGoal": "Same goal only",
-    "sameGoalDesc": "Skip people looking for something else",
-    "smoking": "Smoking",
-    "smokingNo": "Non-smokers",
-    "drinking": "Drinking",
-    "drinkingLight": "Light or none",
-    "kids": "Kids",
-    "kidsWants": "Wants kids",
-    "kidsNo": "No kids",
-    "needsBio": "Has a bio",
-    "needsBioDesc": "Skip empty profiles",
-    "any": "Any",
-    "fair": "No filters on looks, body, race or ethnicity.",
-    "verifiedOnly": "Verified only",
-    "verifiedOnlyDesc": "Skip people without Tinder's blue check.",
-    "activeOnly": "Recently active only",
-    "activeOnlyDesc": "Skip people who haven't been on Tinder lately."
-  },
-  "taste": {
-    "title": "Your type",
-    "empty": "Swipe by hand on Tinder and YOVLO learns your type from interests, goals and lifestyle. Never looks.",
-    "learned_zero": "Learned from {{count}} of your own swipes and your best chats.",
-    "learned_one": "Learned from {{count}} of your own swipes and your best chats.",
-    "learned_two": "Learned from {{count}} of your own swipes and your best chats.",
-    "learned_few": "Learned from {{count}} of your own swipes and your best chats.",
-    "learned_many": "Learned from {{count}} of your own swipes and your best chats.",
-    "learned_other": "Learned from {{count}} of your own swipes and your best chats.",
-    "likes": "You tend to like",
-    "skips": "You tend to skip",
-    "use": "Use my type in auto-swipe",
-    "useDesc": "Skips people who clearly aren’t your type, and says why it liked someone.",
-    "notYet_zero": "Starts after {{count}} more swipes by hand.",
-    "notYet_one": "Starts after {{count}} more swipe by hand.",
-    "notYet_two": "Starts after {{count}} more swipes by hand.",
-    "notYet_few": "Starts after {{count}} more swipes by hand.",
-    "notYet_many": "Starts after {{count}} more swipes by hand.",
-    "notYet_other": "Starts after {{count}} more swipes by hand.",
-    "reset": "Start over",
-    "resetWarn": "Forgets everything YOVLO learned about your type.",
-    "forget": "Forget {{trait}}",
-    "kind": {
-      "lookingFor": "Looking for",
-      "workout": "Workout",
-      "pets": "Pets",
-      "drinking": "Drinking",
-      "smoking": "Smoking",
-      "socialMedia": "Social media",
-      "diet": "Diet",
-      "sleep": "Sleep",
-      "education": "Education",
-      "familyPlans": "Family plans",
-      "communication": "Talks by",
-      "loveStyle": "Love style"
-    }
-  },
   "hubs": {
     "title": "Explore hubs for you",
-    "sub": "Tinder Explore hubs that fit your goal and interests. Auto-swipe works there too.",
-    "pick": "Explore categories",
-    "pickDesc": "When the main stack runs out, auto-swipe moves through the ones you pick, once a day each. ✨ = fits you."
+    "sub": "Tinder Explore hubs that fit your goal and interests."
   },
   "ask": {
     "title": "Take it further",
@@ -859,5 +784,9 @@
     "policy": "Read the privacy policy",
     "accept": "I understand, accept",
     "later": "You can change these choices any time in Settings."
+  },
+  "swipeOff": {
+    "title": "Auto-swipe is gone",
+    "desc": "You swipe. YOVLO helps you reply."
   }
 }

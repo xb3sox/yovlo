@@ -9,15 +9,12 @@ never chose YOVLO, and can send messages on the user's behalf.
 
 ## 1. Inference of orientation from "who you want"
 
-**What is processed.** On Tinder's settings page the content script reads
-Tinder's discovery settings: age range, distance and the "Looking for" value
-("Women", "Men", "Everyone")
-(`apps/extension/src/modules/yovlo/lib/prefs.ts`, `readTinderPrefs`;
-`apps/extension/src/app/content/index.ts`, "prefs import"). It is stored as
-`tinderPrefs` in extension storage
-(`apps/extension/src/modules/yovlo/lib/storage.ts`, `KEYS.tinderPrefs`) and
-shown in the "Who you want" panel
-(`apps/extension/src/modules/yovlo/components/panel/prefs.tsx`).
+**What is processed.** Nothing new since auto-swipe was removed (2026-12-26):
+YOVLO no longer reads Tinder's discovery settings. A device that ran an older
+version may still hold what it read then: age range, distance and the "Looking
+for" value ("Women", "Men", "Everyone"), as `tinderPrefs` in extension storage
+(`apps/extension/src/modules/yovlo/lib/storage.ts`, `KEYS.tinderPrefs`). It is
+no longer shown or used.
 
 **Risk.** "Looking for" combined with the user's own gender reveals sexual
 orientation, a special category.
@@ -30,9 +27,8 @@ orientation, a special category.
 - The imported user profile has no gender field (`storage.ts`, `Profile`:
   name, lookingFor (relationship goal), bio, interests).
 - YOVLO's own filters are lifestyle and intent only: "never looks, body,
-  race or ethnicity" (`lib/prefs.ts` header, `Preferences`). The learned
-  taste model uses card words only and never reads photos (`lib/taste.ts`
-  header).
+  race or ethnicity" (`lib/prefs.ts` header, `Preferences`). YOVLO no longer
+  learns from swipes.
 - Deletable: **Settings → App → Delete all data**
   (`lib/delete-all.test.ts`) and exportable (`lib/export.ts`). A cloud copy
   that couldn't be deleted is retried (`lib/sync.test.tsx`). The device keeps

@@ -7,6 +7,7 @@ import { HIT } from "~/modules/yovlo/components/panel/kit";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
   useCopilotNotice,
+  useSwipeNotice,
   useSavedSettings,
   useT,
   useTinderChanged,
@@ -97,6 +98,35 @@ export const CopilotOnlyNotice = () => {
               <Icons.X />
             </Button>
           ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+/** Auto-swipe was on and is gone: said once, until closed. */
+export const SwipeOffNotice = () => {
+  const { t } = useT();
+  const isShown = useSwipeNotice();
+
+  return (
+    <div role="status">
+      {isShown ? (
+        <div className="bg-card shadow-soft mb-3 flex items-start gap-2 rounded-2xl p-3">
+          <Icons.Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+            <span className="font-semibold">{t("swipeOff.title")}</span>
+            <span className="text-muted-foreground">{t("swipeOff.desc")}</span>
+          </span>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className={HIT}
+            aria-label={t("account.dismiss")}
+            onClick={() => void storage.setSwipeNotice(false)}
+          >
+            <Icons.X />
+          </Button>
         </div>
       ) : null}
     </div>

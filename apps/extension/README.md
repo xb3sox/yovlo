@@ -44,9 +44,9 @@ What leaves the device: prompts (and match photos, if you turn on photo openers)
 ## Layout
 
 ```
-src/app/                       background (AI proxy, flags, badge) · content (Tinder sync, send, auto-swipe) · sidepanel · options
-src/modules/yovlo/lib/         storage · ai · analyze (triage, scam flags) · auto-draft · outbox · engine (swipe) · platforms (one module per site)
+src/app/                       background (AI proxy, flags, badge) · content (Tinder sync, send) · sidepanel · options
+src/modules/yovlo/lib/         storage · ai · analyze (triage, scam flags) · auto-draft · outbox · engine (reads one card) · platforms (one module per site)
 src/modules/yovlo/components/  screens · panel
 ```
 
-What YOVLO may do alone is one setting, `actions`: `swipe` (auto or off) and `chat`, `followUp`, `askOut` (auto, ask or off). Copilot and Autopilot are presets of it; any other mix is Custom. Panel numbers come from stored chats and the activity log.
+What YOVLO may do alone is one setting, `actions`: `chat`, `followUp`, `askOut` (auto, ask or off); `swipe` is always off. Copilot and Autopilot are presets of it; any other mix is Custom. Panel numbers come from stored chats and the activity log.

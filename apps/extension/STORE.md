@@ -42,7 +42,7 @@ replies in your voice, and helps you plan dates, from a side panel.
 | `storage`                                                                  | Keeps matches, chats, drafts and settings on the device (local-first).                                                                                                                  |
 | `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                                                 |
 | `alarms`                                                                   | Checks the remote safety switches every minute (a public, no-cookie request to the YOVLO site; no user data), even with the panel closed, so automatic actions can be stopped remotely. |
-| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and swipes there.                                                               |
+| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and sends there.                                                                |
 | Host `https://images-ssl.gotndr1.com/*`                                    | Reads a match's photo only when the user turns on photo-based openers, to describe it to their chosen AI.                                                                               |
 | Host: the YOVLO site                                                       | Sign-in, plan check, YOVLO Cloud AI, opt-in sync and the safety-switch check.                                                                                                           |
 | Optional hosts: other dating sites (none yet), with optional `scripting`   | Asked for one site's hosts only when the user turns that site on in Settings → Sites, to run the same panel there; given back when turned off. Never at install.                        |
@@ -63,7 +63,7 @@ Tick (and why):
 - [x] **Personally identifiable information** (email, name): only if the user signs in, to run their account.
 - [x] **Personal communications** (Tinder chat text): read from the open page to sort chats and write drafts. Stays on the device with built-in or local AI; goes to the online AI the user adds (their key) or, once a signed-in user turns it on (20 free drafts per account, or Plus), through YOVLO Cloud AI to our AI provider, only to write the reply. Not stored on our server.
 - [x] **Website content** (profile text; a match's photo only with "Use photos for openers" on): same path as chats.
-- [x] **User activity** (counts of swipes and sends): on the device; sent only with opt-in sync or opt-in usage stats.
+- [x] **User activity** (counts of sends): on the device; sent only with opt-in sync or opt-in usage stats.
 
 Leave unticked: health, financial and payment information (the payment provider handles cards), authentication information (no passwords for other sites; AI keys stay on the device), location (no device location is read; a planned date's place is never synced and reaches the chosen AI only inside a draft prompt, like chat text), web history.
 
@@ -92,7 +92,7 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 > 2. Confirm 18+, read "What YOVLO reads, and who gets it", tap "I understand, accept". Nothing is read before this.
 > 3. Finish the setup steps; pick **Copilot** mode.
 > 4. Chats → open a chat → review the suggested reply → **Send**. YOVLO opens that chat in Tinder and types and sends only this message.
-> 5. Autopilot (off by default; needs a second tap and a risk tick): Today → **Autopilot**. Before each message it sends, the panel shows "Autopilot sends to <name> in 10s" for 10 seconds with **Cancel, keep as draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all swipes and messages. Asking someone out waits for the user's OK by default (Settings → Control can change it), and YOVLO sends at most one message per chat every 10 minutes.
+> 5. Autopilot (off by default; needs a second tap and a risk tick): Today → **Autopilot**. Before each message it sends, the panel shows "Autopilot sends to <name> in 10s" for 10 seconds with **Cancel, keep as draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all messages. Asking someone out waits for the user's OK by default (Settings → Control can change it), and YOVLO sends at most one message per chat every 10 minutes.
 >    From the EU, EEA or UK, or when the country is unknown, the panel offers only **Copilot**: step 5 does not apply there, and a line under the mode says why.
 >
 > 6. Settings → App → **Delete all data** clears everything on the device.
@@ -121,7 +121,7 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 - Today: who needs a reply, who went quiet, and what to do next
 - Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
-- Copilot (you send) or Autopilot (YOVLO sends safe replies for you), and Pause at any time. Autopilot and auto-swipe are not available in the EU, EEA and UK.
+- Copilot (you send) or Autopilot (YOVLO sends safe replies for you), and Pause at any time. Autopilot is not available in the EU, EEA and UK.
 - Your own AI: built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or YOVLO Cloud AI, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. It gets names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style, only to write the draft.
 
 Private by design: your chats are stored in your browser, and the AI you choose gets only what a draft needs. No account needed. Nothing sold, nothing used for ads.

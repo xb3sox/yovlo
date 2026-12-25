@@ -9,6 +9,7 @@ import { Message, sendMessage } from "~/lib/messaging";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { draftFor } from "../lib/ai";
+import { AiNeedContext } from "../lib/ai-need";
 import { runOutboxOp } from "../lib/outbox";
 import { MODES, storage } from "../lib/storage";
 import { checkSurvey } from "../lib/survey";
@@ -887,5 +888,55 @@ describe("the rest is never peach", () => {
     expect(fillOf(row("lea"))).toBe("bg-card");
     expect(row("lea")?.className).not.toContain("destructive");
     expect(row("jess")?.className).toContain("border-destructive");
+  });
+});
+
+describe("the words match what is true", () => {
+  /** Nothing is set up: the browser has no AI, and nobody signed in. */
+  const NO_AI = {
+    need: "connect",
+    canTry: false,
+    freeDrafts: null,
+    plusOnSale: false,
+  } as const;
+
+  it("never says YOVLO is running while no AI can write", async () => {
+    await fakeBrowser.tabs.create({ url: "https://tinder.com/app/recs" });
+    await show(
+      <AiNeedContext.Provider value={NO_AI}>
+        <Today />
+      </AiNeedContext.Provider>,
+      [person("noa", "Noa")],
+    );
+    expect(host.textContent).not.toContain("is running");
+  });
+
+  it("drops an old error once a good draft arrives", async () => {
+    const noa = person("noa", "Noa");
+    vi.mocked(draftFor).mockResolvedValueOnce({ text: "", error: "rate" });
+    await show(<ChatScreen matchId="noa" />, [noa]);
+    await act(async () => byText(en.chat.write).closest("button")?.click());
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(host.textContent).toContain(en.ai.err.rate);
+
+    // Drafted by itself or in another window: not by this button.
+    const saved = storage.setDraft("noa", DRAFT, noa.messages.length);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await saved;
+    expect(host.querySelector("textarea")?.value).toBe(DRAFT);
+    expect(host.textContent).not.toContain(en.ai.err.rate);
+  });
+
+  it("a blocked AI names a button that is on this screen", async () => {
+    vi.mocked(draftFor).mockResolvedValueOnce({
+      text: "",
+      error: "permission",
+    });
+    await show(<ChatScreen matchId="noa" />, [person("noa", "Noa")]);
+    await act(async () => byText(en.chat.write).closest("button")?.click());
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(host.textContent).toContain(en.ai.err.permission);
+    expect(en.ai.err.permission).not.toContain(en.settings.test);
+    expect(byText(en.ai.open).closest("button")).not.toBeNull();
   });
 });

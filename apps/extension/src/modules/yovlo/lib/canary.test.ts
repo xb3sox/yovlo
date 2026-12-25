@@ -205,14 +205,14 @@ describe("canaryTick", () => {
     expect(await storage.getTinderChanged()).toBeNull();
   });
 
-  it("with a mutated DOM: 0 sends, 0 swipes, drafts still allowed", async () => {
+  it("with a mutated DOM: 0 sends, drafts still allowed", async () => {
     await storage.setSettings({ actions: MODES.autopilot, autoTo: "both" });
     await checkDone();
     await storage.setAutoRegion(true);
-    // Readable Tinder: autopilot would send and swipe.
+    // Readable Tinder: autopilot would send, and nothing swipes.
     const before = await storage.getSettings();
     expect(nextAutoChat([chat], before, [])?.matchId).toBe(chat.matchId);
-    expect(swipeAllowed(before, false, false)).toBe(true);
+    expect(swipeAllowed(before, false, false)).toBe(false);
 
     let canary = NO_CANARY;
     for (let i = 0; i < CANARY_FAILS; i++)

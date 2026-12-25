@@ -90,7 +90,7 @@
   },
   "limits": {
     "title": "La parte honesta",
-    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot y el swipe automático. No podemos prometer que no ocurra. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido.",
+    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot. No podemos prometer que no ocurra. Autopilot no está disponible en la UE, el EEE ni el Reino Unido.",
     "link": "Leer la página de seguridad completa",
     "control": "Por eso empiezas tú al mando: YOVLO escribe el borrador, tú lo lees y tú pulsas Enviar. Autopilot está desactivado hasta que lo actives, te da 10 segundos para cancelar cada mensaje y una sola Pausa lo detiene todo."
   },
@@ -118,7 +118,7 @@
       },
       "willItMessageForMe": {
         "question": "¿Enviará mensajes por mí?",
-        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
+        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. Autopilot no está disponible en la UE, el EEE ni el Reino Unido."
       },
       "whereDoesDataGo": {
         "question": "¿Adónde van mis datos?",
@@ -325,7 +325,7 @@
     },
     "control": {
       "title": "Tú tienes el control",
-      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
+      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. Autopilot no está disponible en la UE, el EEE ni el Reino Unido."
     },
     "device": {
       "title": "Qué se guarda en tu dispositivo y qué envía un borrador",
@@ -333,11 +333,11 @@
     },
     "risk": {
       "title": "El riesgo real",
-      "body": "YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Las condiciones de Tinder pueden limitar o prohibir el uso automatizado, y Tinder puede advertir, limitar, suspender o bloquear una cuenta que usa automatización, sobre todo Autopilot y el deslizamiento automático. No podemos prometer que no ocurra, ni deshacerlo si ocurre."
+      "body": "YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Las condiciones de Tinder pueden limitar o prohibir el uso automatizado, y Tinder puede advertir, limitar, suspender o bloquear una cuenta que usa automatización, sobre todo Autopilot. No podemos prometer que no ocurra, ni deshacerlo si ocurre."
     },
     "lower": {
       "title": "Cómo reducir el riesgo",
-      "body": "Quédate en Copilot y envía cada mensaje tú. Deja el deslizamiento en No. Si pruebas Autopilot, úsalo en pocos chats y vigila el panel. Pausa en cuanto Tinder muestre un aviso o se comporte de forma rara. También podemos desactivar a distancia las acciones automáticas de YOVLO si un cambio de Tinder hace que dejen de funcionar como deben."
+      "body": "Quédate en Copilot y envía cada mensaje tú. Si pruebas Autopilot, úsalo en pocos chats y vigila el panel. Pausa en cuanto Tinder muestre un aviso o se comporte de forma rara. También podemos desactivar a distancia las acciones automáticas de YOVLO si un cambio de Tinder hace que dejen de funcionar como deben."
     },
     "report": {
       "title": "Denunciar un abuso o un problema",

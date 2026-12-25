@@ -75,7 +75,7 @@ test("first run needs 18+ before it starts, and remembers it", async ({
   await page.close();
 });
 
-test("auto-swipe asks once for the Tinder risk checkbox", async ({
+test("an action on Auto asks once for the Tinder risk checkbox", async ({
   context,
   extensionId,
 }) => {
@@ -92,7 +92,7 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("tab", { name: "Control" }).click();
   await page
-    .getByRole("radiogroup", { name: "Swipe" })
+    .getByRole("radiogroup", { name: "Messages", exact: true })
     .getByRole("radio", { name: "Auto" })
     .click();
 
@@ -113,7 +113,10 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
       );
       return settings as Record<string, unknown>;
     })
-    .toMatchObject({ riskAccepted: true, actions: { swipe: "auto" } });
+    .toMatchObject({
+      riskAccepted: true,
+      actions: { chat: "auto", swipe: "off" },
+    });
   expect(errors).toEqual([]);
 
   await page.close();
@@ -214,7 +217,7 @@ for (const [locale, copy] of Object.entries(COPY))
         const { settings } = await chrome.storage.local.get("settings");
         return (settings as { actions?: unknown }).actions;
       });
-    await expect.poll(saved).toMatchObject({ swipe: "auto", chat: "auto" });
+    await expect.poll(saved).toMatchObject({ swipe: "off", chat: "auto" });
     // It runs only once a check that started after the tap is done: at once.
     await expect
       .poll(() =>
@@ -237,9 +240,6 @@ for (const [locale, copy] of Object.entries(COPY))
       .poll(saved)
       .toEqual({ swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" });
     await expect(modes.getByRole("radio")).toHaveCount(1);
-    await expect(
-      page.getByRole("radiogroup", { name: copy.action.swipe, exact: true }),
-    ).toHaveCount(0);
     // Once with the mode, and once on top of the screen.
     await expect(page.getByText(copy.mode.region)).toHaveCount(2, {
       timeout: 15_000,

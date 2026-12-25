@@ -569,6 +569,8 @@ const Suggestion = ({
       { next: c.draft?.text, request: asked },
     );
     setSynced(c.draft?.text);
+    // A draft is here: why the last try failed no longer matters.
+    if (c.draft) setFailed(null);
     if (next.text !== text) {
       setSwaps((n) => n + 1);
       setPrevious(wordsToRestore({ text, base }, previous));
@@ -1063,6 +1065,11 @@ const TakeItFurther = ({
   const all = useConversations();
   const [busy, setBusy] = useState<AskWay | null>(null);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
+  const [synced, setSynced] = useState(c.draft?.text);
+  if (synced !== c.draft?.text) {
+    setSynced(c.draft?.text);
+    if (c.draft) setFailed(null);
+  }
   const best = useMemo(() => bestWay(c, all, askWay), [c, all, askWay]);
 
   const pick = async (way: AskWay) => {
