@@ -15,6 +15,18 @@
   --duration-story: 600ms;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Depth (docs/BRAND.md, "Shapes"): a card rests, a bar floats. In dark the
+     lighter card does that job, so only what floats keeps a shadow. */
+  --soft-shadow:
+    0 1px 2px rgb(25 24 27 / 0.04), 0 8px 24px rgb(25 24 27 / 0.05);
+  --float-shadow:
+    0 2px 4px rgb(25 24 27 / 0.05), 0 12px 32px rgb(25 24 27 / 0.12);
+}
+
+.dark {
+  --soft-shadow: 0 0 #0000;
+  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
 }
 
 /* The focus ring is ink on the page. On a solid fill it takes the fill's text
@@ -74,6 +86,15 @@
   --color-sent-foreground: var(--sent-foreground);
   --color-theirs: var(--theirs);
   --color-theirs-foreground: var(--theirs-foreground);
+  --color-person-1: var(--person-1);
+  --color-person-2: var(--person-2);
+  --color-person-3: var(--person-3);
+  --color-person-4: var(--person-4);
+  --color-person-5: var(--person-5);
+  --color-person-foreground: var(--person-foreground);
+
+  --shadow-soft: var(--soft-shadow);
+  --shadow-float: var(--float-shadow);
 
   --font-display: var(--font-sans);
 

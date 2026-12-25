@@ -26,6 +26,25 @@ Plain, warm, honest. Short everyday words, sentence case, one idea per line. Say
 | Arabic   | <span dir="rtl">«لا إرسال ولا سحب حتى تستأنف.»</span>                      | <span dir="rtl">«تم تعليق عمليات الأتمتة.»</span>  |
 | Arabic   | <span dir="rtl">«لم يُرسل. افتح المحادثة في تيندر وحاول مرة أخرى.»</span> | <span dir="rtl">«عذرًا! حدث خطأ غير متوقع.»</span> |
 
+### Short text
+
+People read a few words while they chat. Every text earns its place.
+
+| Text         | Limit                          | Example                                            |
+| ------------ | ------------------------------ | -------------------------------------------------- |
+| Screen title | 6 words                        | "Who writes your drafts?"                          |
+| Button       | 3 words, starts with a verb    | "Review reply"                                     |
+| Setting      | 4 words                        | "Usage stats"                                      |
+| Help line    | 1 sentence, 12 words           | "Free. No account. Stays on this computer."        |
+| Error        | What happened, then what to do | "Not sent. Open the chat in Tinder and try again." |
+| Empty screen | 1 sentence and 1 button        | "No one is waiting. New chats show up here."       |
+
+- Most important word first. No help line when the label already says it.
+- The button says what happens next, never "OK", "Submit" or "Continue".
+- One word per thing: draft, send, chat, date. No "please", "simply", "successfully" or "in order to".
+- Say it once on a screen. If a text can go and nobody would ask, it goes.
+- **Never shortened away:** what leaves the computer, the Tinder risk, 18+, prices and what a delete removes. Shorter words are fine, missing facts are not.
+
 - Spanish uses "tú". Arabic is written fresh for the reader, right to left, not translated word by word.
 - Arabic has one word for each of these, everywhere (`arabic-content.test.ts` in the website, `arabic.test.ts` in the extension):
 
@@ -55,7 +74,7 @@ Plain, warm, honest. Short everyday words, sentence case, one idea per line. Say
 
 | Peach                                             | Never peach                             |
 | ------------------------------------------------- | --------------------------------------- |
-| A reply or invitation you have not sent           | Pages, headers, heroes, washes          |
+| A reply or invitation you have not sent           | Pages, headers, heroes, glows           |
 | A plan or date that is not confirmed              | Buttons, tabs, avatars, icon circles    |
 | Autopilot's message while you can still cancel it | Anything you picked (that is ink)       |
 | Your waitlist message before you send it          | Emails and the dashboard: nothing waits |
@@ -75,7 +94,7 @@ One theme object holds them: `packages/ui/shared/src/styles/themes/colors/orange
 | Draft edge        | `draft-edge`             | `#8F4F2B` | `#FFC497` | Outline of a draft you can edit                          |
 | Sent              | `sent`                   | `#19181B` | `#665D56` | Your words, once they are out                            |
 | Text on sent      | `sent-foreground`        | `#FFFFFF` | `#FFFAF5` |                                                          |
-| Theirs            | `theirs`                 | `#EFEAE5` | `#322D29` | Their messages, and the initials that stand for a person |
+| Theirs            | `theirs`                 | `#ECE8E4` | `#322D29` | Their messages in a sample                               |
 | Text on theirs    | `theirs-foreground`      | `#19181B` | `#FFFAF5` |                                                          |
 | Confirmed         | `success`                | `#236548` | `#74BD9A` | A confirmed date or a finished step, always with a check |
 | Text on confirmed | `success-foreground`     | `#FFFFFF` | `#19181B` |                                                          |
@@ -84,15 +103,16 @@ One theme object holds them: `packages/ui/shared/src/styles/themes/colors/orange
 | Press             | `primary`                | `#19181B` | `#FFFAF5` | The main button and what you picked                      |
 | Text on press     | `primary-foreground`     | `#FFFFFF` | `#19181B` |                                                          |
 | Focus ring        | `ring`                   | `#19181B` | `#FFFAF5` | Around the control the keyboard is on                    |
-| Page              | `background`             | `#FFFFFF` | `#1A1816` | The ground of every screen. No wash                      |
-| Card              | `card`                   | `#FFFFFF` | `#25211E` | The next move, a chat with its draft                     |
+| Page              | `background`             | `#F6F5F3` | `#151311` | The soft grey ground of every screen                     |
+| Card              | `card`                   | `#FFFFFF` | `#221F1C` | The next move, a chat with its draft                     |
 | Text              | `foreground`             | `#19181B` | `#FFFAF5` | Titles and body                                          |
-| Quiet text        | `muted-foreground`       | `#625C57` | `#C9C2BC` | Times, places and hints                                  |
-| Line              | `border`                 | `#E6E0DB` | `#49433E` | Between rows and around cards                            |
-| Button edge       | `input`                  | `#87807A` | `#8F8780` | Outline of a quiet button or a field                     |
+| Quiet text        | `muted-foreground`       | `#5E5853` | `#C9C2BC` | Times, places and hints                                  |
+| Line              | `border`                 | `#E3DEDA` | `#3B3631` | Between rows and around cards                            |
+| Button edge       | `input`                  | `#857E78` | `#8F8780` | Outline of a quiet button or a field                     |
 
 - **How to use a token:** panel and website, `bg-draft text-draft-foreground` (Tailwind) or `var(--draft)`. Emails and other places without CSS variables, `themes.orange.light.draft` with `toHex` from `@workspace/ui`.
 - **Quiet fills:** `muted`, `secondary` and `accent` (switch tracks, quiet buttons, hover) share the grey of `theirs`. `popover` is `card`, `sidebar` is `background`.
+- **People:** a person without a photo gets a soft circle of their own: sky `#C5D8E9`, sage `#C3DDCD`, rose `#EACBD4`, sea `#C1D8D9` or sand `#DED7D0` (`person-1` to `person-5`), with an ink letter in both modes. The name picks the color, so it never changes. It means nothing else: never use these for a state, a button or a chart.
 - **Old names:** `bg-peach` and `text-on-tint` are gone. Use `draft` and `draft-foreground`.
 - **Focus ring on a fill:** inside peach the ring is ink in both modes; inside an ink (`primary`) card it is `primary-foreground`. `globals.css` does this for you.
 - **Contrast:** text 4.5:1; button and field edges, the focus ring and the edge of an editable draft 3:1. Dividing lines have no limit.
@@ -112,7 +132,10 @@ Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md
 ## Shapes
 
 - **Messages:** round bubbles with one tight corner, yours at the end side, theirs at the start side.
-- **Plans:** a box with 12 px corners. **Cards:** 16 px, a 1 px line, no shadow.
+- **Cards:** white on the grey page, 28 px corners, a soft shadow (`shadow-soft`), no line. In dark the card is lighter than the page and has no shadow.
+- **Plans and other boxes inside a card:** 20 px. **Icon tiles:** 44 px with 14 px corners. **Fields:** 14 px.
+- **What floats** (the tab bar, a sheet): `shadow-float`. Nothing else floats.
+- **Glow:** a soft blue and green light behind the setup screens only. Never peach, never behind the logo.
 - **Buttons and labels:** full pills. Everything mirrors in Arabic.
 
 ## Icons
@@ -129,12 +152,12 @@ Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md
 | Quiet button  | Outline in button edge, or a grey fill                                               |
 | Draft         | Peach bubble, "Draft, not sent" with a pencil above it, brown edge when you can edit |
 | Sent          | Ink bubble (warm grey in dark), "Sent by you" with a check                           |
-| Their message | Soft grey bubble, no border                                                          |
+| Their message | White bubble on the page, grey inside a card                                         |
 | Waiting plan  | Peach box with a clock and "not confirmed"                                           |
 | Confirmed     | Green with a check and the word                                                      |
-| Next move     | Outlined card, not a filled one                                                      |
+| Next move     | The first card, with the only main button on the screen                              |
 | Picked option | Ink                                                                                  |
-| Selected tab  | A bar and bold text                                                                  |
+| Selected tab  | A filled grey pill and bold text                                                     |
 | Scam, error   | Red outline with a shield or a word                                                  |
 
 ## Pictures

@@ -21,8 +21,8 @@ export const updateBadge = async () => {
     Infinity,
   ).filter((m) => m.conversation.messages.length > 0).length;
   // White with an ink number: it counts chats, it is not a draft (never peach).
-  const { background, foreground } = themes.orange.light;
-  await chrome.action.setBadgeBackgroundColor({ color: toHex(background) });
+  const { card, foreground } = themes.orange.light;
+  await chrome.action.setBadgeBackgroundColor({ color: toHex(card) });
   await chrome.action.setBadgeTextColor({ color: toHex(foreground) });
   await chrome.action.setBadgeText({ text: n ? String(n) : "" });
   // A Send nobody picks up becomes a draft again by time alone.

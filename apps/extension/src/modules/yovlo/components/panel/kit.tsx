@@ -82,13 +82,32 @@ export const ScreenHeader = ({
       >
         <Icons.ArrowLeft className="rtl:rotate-180" />
       </Button>
-      <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight rtl:tracking-normal">
+        {title}
+      </h1>
       {right}
     </div>
   );
 };
 
 // ── Display bits. ───────────────────────────────────────────────────────
+
+const PEOPLE = [
+  "bg-person-1",
+  "bg-person-2",
+  "bg-person-3",
+  "bg-person-4",
+  "bg-person-5",
+] as const;
+
+/** The same person always gets the same color. */
+export const personColor = (name: string) =>
+  PEOPLE[
+    Array.from(name).reduce(
+      (sum, c) => (sum * 31 + c.codePointAt(0)!) % 997,
+      7,
+    ) % PEOPLE.length
+  ]!;
 
 /** Profile photo when tinder gave one, else the initial; scams get a shield. */
 export const Avatar = ({
@@ -110,7 +129,7 @@ export const Avatar = ({
         "relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold",
         flagged
           ? "bg-destructive/15 dark:bg-destructive/10 text-destructive"
-          : "bg-theirs text-theirs-foreground",
+          : cn(personColor(name), "text-person-foreground"),
         className,
       )}
     >
@@ -126,7 +145,8 @@ export const Avatar = ({
       ) : flagged ? (
         <Icons.ShieldAlert className="size-4" />
       ) : (
-        name.slice(0, 1)
+        // By letter, not by code unit: a name may start with an emoji.
+        Array.from(name)[0]
       )}
       {flagged && photo && !broken ? (
         <Icons.ShieldAlert className="bg-destructive text-destructive-foreground absolute -end-0.5 -bottom-0.5 size-4 rounded-full p-0.5" />
@@ -152,12 +172,12 @@ export const Section = ({
   <section className={cn("flex flex-col gap-2", className)}>
     {title ? (
       <div className="flex items-center justify-between">
-        <h2 className="text-muted-foreground text-xs font-medium">{title}</h2>
+        <h2 className="px-1 text-sm font-semibold">{title}</h2>
         {action}
       </div>
     ) : null}
     {description ? (
-      <p className="text-muted-foreground text-xs">{description}</p>
+      <p className="text-muted-foreground px-1 text-xs">{description}</p>
     ) : null}
     {children}
   </section>
@@ -233,7 +253,14 @@ export const SwitchRow = ({
 );
 
 export const Card = ({ className, ...props }: React.ComponentProps<"div">) => (
-  <div className={cn("bg-card rounded-2xl border p-4", className)} {...props} />
+  <div
+    // The clear edge is for forced colors, where the shadow is gone.
+    className={cn(
+      "bg-card shadow-soft rounded-3xl border border-transparent p-4",
+      className,
+    )}
+    {...props}
+  />
 );
 
 /** Never a blank screen: one line and (optionally) one way forward. */
@@ -246,8 +273,10 @@ export const EmptyState = ({
   text: string;
   action?: ReactNode;
 }) => (
-  <div className="text-muted-foreground flex flex-col items-center gap-3 rounded-xl border border-dashed px-4 py-8 text-center text-sm">
-    <span className="text-primary [&>svg]:size-6">{icon}</span>
+  <div className="text-muted-foreground bg-card shadow-soft flex flex-col items-center gap-3 rounded-3xl border border-transparent px-5 py-9 text-center text-sm text-balance">
+    <span className="bg-muted text-foreground flex size-12 items-center justify-center rounded-2xl [&>svg]:size-6">
+      {icon}
+    </span>
     {text}
     {action}
   </div>
@@ -292,7 +321,7 @@ export const Row = ({
     tabIndex={tabIndex}
     onFocus={onFocus}
     className={cn(
-      "yovlo-press hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-transparent px-2 py-2 text-start",
+      "yovlo-press hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-2 text-start",
       flagged && "border-destructive/40",
       className,
     )}
@@ -321,11 +350,11 @@ export const Row = ({
 );
 
 /**
- * The list around `Row`s (each in an `li`): a thin line between two people. A
- * possible scam has its own red outline instead, with space under it.
+ * The list around `Row`s (each in an `li`): one card, a thin line between two
+ * people. A possible scam has its own red outline instead, with space under it.
  */
 export const ROWS =
-  "flex flex-col [&>li+li]:border-t [&>li:has([data-flagged])]:border-transparent [&>li:has([data-flagged])]:pb-2 [&>li:has([data-flagged])+li]:border-transparent";
+  "bg-card shadow-soft flex flex-col rounded-3xl border border-transparent p-1 [&>li+li]:border-t [&>li:has([data-flagged])]:border-transparent [&>li:has([data-flagged])]:pb-2 [&>li:has([data-flagged])+li]:border-transparent";
 
 /** The first words of a reply that is not sent, on one line. */
 export const DraftLine = ({
@@ -457,7 +486,7 @@ export const Segmented = <V extends string>({
   <RadioGroup
     label={label}
     className={cn(
-      "bg-muted flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl p-1",
+      "bg-muted flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-full p-1",
       className,
     )}
   >
@@ -471,11 +500,11 @@ export const Segmented = <V extends string>({
         className={cn(
           // 36 px pill + the track's 4 px padding (covered by the tap area) = 44.
           HIT,
-          "flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
+          "flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:size-3.5",
           // Calm selected state: the screen's one main button stays the
           // only filled primary (one primary action per screen).
           value === v
-            ? "bg-background text-foreground font-semibold shadow-sm"
+            ? "bg-card text-foreground dark:bg-background shadow-soft font-semibold"
             : "text-muted-foreground hover:text-foreground",
         )}
       >
@@ -631,7 +660,7 @@ export const ChoiceCard = ({
     onFocus={() => onPreview?.(true)}
     onBlur={() => onPreview?.(false)}
     className={cn(
-      "bg-card hover:border-primary/50 flex min-h-14 w-full items-center gap-3 rounded-xl border p-3 text-start transition-colors",
+      "bg-card hover:border-primary/50 flex min-h-14 w-full items-center gap-3 rounded-3xl border p-3.5 text-start transition-colors",
       on && "border-primary bg-primary text-primary-foreground",
     )}
   >
@@ -639,7 +668,7 @@ export const ChoiceCard = ({
       <span
         aria-hidden
         className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+          "flex size-11 shrink-0 items-center justify-center rounded-[14px] transition-colors [&>svg]:size-5",
           on
             ? "bg-primary-foreground text-primary"
             : "bg-muted text-muted-foreground",

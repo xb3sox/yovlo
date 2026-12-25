@@ -145,10 +145,7 @@ export const Dates = () => {
       ) : upcoming.length ? (
         <>
           {featured && featuredAt !== null ? (
-            <Card
-              key={featured.matchId}
-              className="border-input flex flex-col gap-3"
-            >
+            <Card key={featured.matchId} className="flex flex-col gap-3">
               <span className="flex items-center gap-3">
                 <Avatar
                   name={featured.name}

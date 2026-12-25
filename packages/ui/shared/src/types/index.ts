@@ -114,6 +114,12 @@ export interface StateColorsVariables {
   "sent-foreground": ColorVariable;
   theirs: ColorVariable;
   "theirs-foreground": ColorVariable;
+  "person-1": ColorVariable;
+  "person-2": ColorVariable;
+  "person-3": ColorVariable;
+  "person-4": ColorVariable;
+  "person-5": ColorVariable;
+  "person-foreground": ColorVariable;
 }
 
 export interface StateColors {

@@ -384,7 +384,7 @@ describe("not sent yet is peach", () => {
     const opener = byText("Hi Ana");
     expect(fillOf(opener)).toBe("bg-draft");
     expect(peach()).toEqual([opener.parentElement]);
-    expect(fillOf(byText("Noa"))).toBe("none");
+    expect(fillOf(byText("Noa"))).toBe("bg-card");
   });
 
   it("in Chats the row says Ready with a pencil", async () => {
@@ -600,7 +600,7 @@ it.each([
       [{ ...lea, messages, draft: { text: DRAFT, at: DRAFTED } }],
       queued(DRAFT, HOUR, { tried: true }),
     );
-    expect(fillOf(byText(en.chat.status.unsure))).toBe("none");
+    expect(fillOf(byText(en.chat.status.unsure))).toBe("bg-card");
   },
 );
 
@@ -634,7 +634,7 @@ describe("a message that is out is never peach", () => {
     expect(host.querySelector("textarea")?.value).toBe(text);
     expect(boxNow()).toEqual(looks("unsure", en.chat.draftUnsent));
     await show(<Today />, chats);
-    expect(fillOf(byText(en.chat.status.unsure))).toBe("none");
+    expect(fillOf(byText(en.chat.status.unsure))).toBe("bg-card");
 
     // The user looked: the words are a draft again, and can go out.
     await runOutboxOp({ kind: "checked", matchId: "lea", text });
@@ -871,7 +871,7 @@ describe("the rest is never peach", () => {
     }
   });
 
-  it("people are plain rows; a possible scam keeps its red outline", async () => {
+  it("people are plain rows on a card; a possible scam keeps its red outline", async () => {
     await show(<Chats />, [
       lea,
       person("jess", "Jess", {
@@ -884,7 +884,7 @@ describe("the rest is never peach", () => {
       }),
     ]);
     const row = (id: string) => host.querySelector(`[data-match="${id}"]`);
-    expect(fillOf(row("lea"))).toBe("none");
+    expect(fillOf(row("lea"))).toBe("bg-card");
     expect(row("lea")?.className).not.toContain("destructive");
     expect(row("jess")?.className).toContain("border-destructive");
   });

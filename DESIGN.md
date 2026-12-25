@@ -7,7 +7,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 ## Direction
 
 - **Feel (3 words):** calm, warm, honest.
-- **Direction:** the hand-lettered wordmark, ink actions, white pages (near black in dark), and peach only for what
+- **Direction:** the hand-lettered wordmark, ink actions, white cards on a soft grey page (near black in dark), and peach only for what
   is not sent or not confirmed yet.
 - **Product:** a dating assistant in a narrow browser side panel next to the dating site.
   It sorts chats, drafts replies in the user's voice and tracks dates. The user approves
@@ -33,15 +33,15 @@ website and dashboard. Colors, type, shapes, components and voice live in
 All in [`docs/BRAND.md`](docs/BRAND.md): the peach rule, the color table with token names, type
 faces, shapes, icons and one rule per component. Voice too. Do not copy values here.
 
-- **Panel type sizes:** screen title 30 px / 800, card title 14 px / 600, meta line 12 px / 400 with a
+- **Panel type sizes:** screen title 30 px / 800, setup title 36 px / 800, card title 14 px / 600, meta line 12 px / 400 with a
   12 px leading icon, button 14 px / 600, label 12 px / 500. No letter spacing in Arabic.
 - **Panel controls:** small buttons are 32 px tall with a 44 px tap area, icons 16 px. Buttons in a row
   share the width equally.
-- **Two-way switch:** grey track; the selected side is a raised pill with a count ("Upcoming 1").
+- **Two-way switch:** grey pill track; the selected side is a raised pill with a count ("Upcoming 1").
 - **Row or card of a person:** avatar (44 px circle), then title and meta lines, then a state label at
   the trailing edge. A button row sits under it.
-- **Empty state** (`EmptyState` in the panel kit): dashed 1 px border, `rounded-xl` radius,
-  32 px vertical / 16 px side padding, 12 px gap, centred. A 24 px icon in ink, then
+- **Empty state** (`EmptyState` in the panel kit): a card, 36 px vertical / 20 px side padding,
+  12 px gap, centred. A 24 px ink icon on a 48 px grey tile, then
   one line of 14 px quiet text that says what will show here, then at most one small button as
   the way forward. Never a blank screen.
 
@@ -141,7 +141,7 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 
 ### Depth and motion
 
-- Flat, as in the panel: 1 px borders, no glass, no card shadows.
+- As in the panel: white cards on the soft grey page with `shadow-soft`. No glass.
 - No washes and no gradients, also not in the hero.
 - Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
   per element) or the sample reply. No parallax, no scroll-linked animation, no auto-playing

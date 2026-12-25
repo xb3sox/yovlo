@@ -310,7 +310,7 @@ const NextMove = ({ move }: { move: Move }) => {
 
   return (
     // The one card with a strong outline: nothing else competes with it.
-    <Card className="border-input flex flex-col gap-3 rounded-3xl px-5 py-4">
+    <Card className="flex flex-col gap-3 rounded-3xl px-5 py-4">
       <span className="text-muted-foreground text-xs font-semibold">
         {t("today.nextMove")}
       </span>
