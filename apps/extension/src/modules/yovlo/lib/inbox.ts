@@ -1,4 +1,10 @@
-import { actionFor, autoTargets, isNewMatch, waitsForPlan } from "./auto-draft";
+import {
+  actionFor,
+  autoTargets,
+  autoText,
+  autoTriedBefore,
+  isNewMatch,
+} from "./auto-draft";
 
 import type { Move } from "./learn";
 import type { Conversation, Settings } from "./storage";
@@ -30,14 +36,20 @@ export const inboxOf = (
 ) => {
   const { actions, autoTo } = settings;
   const isAuto = (c: Conversation) => {
+    // A draft is Autopilot's only if it would send that very text.
+    if (c.draft)
+      return (
+        canRun &&
+        autoText(c, settings, false, false) !== null &&
+        !autoTriedBefore(c, c.draft.text)
+      );
     const action = actionFor(c);
     return (
       canRun &&
       action !== null &&
       actions[action] === "auto" &&
       !c.excluded &&
-      autoTargets(c, autoTo) &&
-      !waitsForPlan(c, settings)
+      autoTargets(c, autoTo)
     );
   };
   const due = moves.filter(({ conversation: c }) => !isOldMatch(c, now));

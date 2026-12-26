@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { withTriage } from "./analyze";
 import { inboxOf } from "./inbox";
 import { nextMoves } from "./learn";
+import { clearedKey } from "./meetup";
 import { MODES } from "./storage";
 
 import type { Conversation, Settings } from "./storage";
@@ -115,6 +116,48 @@ describe("the Chats screen", () => {
     expect(inbox(EVERYONE, { settings, canRun: false })).toMatchObject({
       waiting: 3,
       auto: [],
+    });
+  });
+
+  describe("with a draft, Autopilot has only what it would send", () => {
+    const TEXT = "Which roast do you like best?";
+    const auto = { actions: MODES.autopilot, autoTo: "both" } as const;
+    const withDraft = (
+      draft: Partial<NonNullable<Conversation["draft"]>> = {},
+      more: Partial<Conversation> = {},
+    ) => {
+      const text = draft.text ?? TEXT;
+      return chat("noa", "them", {
+        ...more,
+        draft: {
+          text,
+          at: 1,
+          cleared: clearedKey(noa, text),
+          ...draft,
+        },
+      });
+    };
+
+    it("keeps an ordinary reply with Autopilot", () => {
+      expect(inbox([withDraft()], { settings: auto })).toMatchObject({
+        waiting: 0,
+        auto: ["noa"],
+      });
+    });
+
+    it.each([
+      ["asks for a number", withDraft({ kind: "number" })],
+      ["asks for Snapchat", withDraft({ kind: "snapchat" })],
+      ["asks for Instagram", withDraft({ kind: "instagram" })],
+      ["has a link", withDraft({ text: "Look: https://example.com" })],
+      ["was cancelled or tried", withDraft({}, { autoTried: [TEXT] })],
+      ["was sent by hand", withDraft({}, { manual: [TEXT] })],
+    ])("leaves it to you when the draft %s", (_, c) => {
+      expect(inbox([c], { settings: auto })).toMatchObject({
+        next: "noa",
+        waiting: 1,
+        auto: [],
+      });
     });
   });
 });
