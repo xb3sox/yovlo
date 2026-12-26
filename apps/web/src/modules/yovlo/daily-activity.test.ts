@@ -25,11 +25,11 @@ describe("dailyActivity", () => {
   it("uses the user's own calendar day, east and west of UTC", () => {
     const now = Date.parse("2026-12-24T12:00:00Z");
     const activity: YovloActivityLog = [
-      { kind: "like", at: Date.parse("2026-12-24T02:00:00Z") },
+      { kind: "sent", at: Date.parse("2026-12-24T02:00:00Z") },
     ];
     const dayIn = (timeZone: string) =>
       dailyActivity(activity, now, timeZone)
-        .filter((d) => d.likes)
+        .filter((d) => d.sent)
         .map((d) => label(d.end));
 
     expect(dayIn("America/Los_Angeles")).toEqual(["2026-12-23"]);
@@ -52,7 +52,7 @@ describe("dailyActivity", () => {
     ]);
   });
 
-  it("counts by kind and leaves out future, older and skipped entries", () => {
+  it("counts by kind and leaves out future and older entries, and likes from old versions", () => {
     const now = Date.UTC(2026, 11, 23, 12);
     const day = 86_400_000;
     const days = dailyActivity(
@@ -64,20 +64,20 @@ describe("dailyActivity", () => {
         { kind: "date", at: now - 4 * day },
         { kind: "pass", at: now },
         { kind: "sent", at: now + 1 },
-        { kind: "like", at: now - 7 * day },
+        { kind: "sent", at: now - 7 * day },
       ],
       now,
       "UTC",
     );
 
-    expect(days.map((d) => [d.sent, d.likes, d.dates])).toEqual([
-      [0, 0, 0],
-      [0, 0, 0],
-      [0, 0, 1],
-      [0, 1, 0],
-      [1, 0, 0],
-      [1, 0, 0],
-      [1, 0, 0],
+    expect(days.map((d) => [d.sent, d.dates])).toEqual([
+      [0, 0],
+      [0, 0],
+      [0, 1],
+      [0, 0],
+      [1, 0],
+      [1, 0],
+      [1, 0],
     ]);
   });
 });

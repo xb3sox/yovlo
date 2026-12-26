@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
  * control: every place that shows them says so in words.
  */
 const tabs = [
-  ["today", Icons.Home],
   ["chats", Icons.MessagesSquare],
   ["dates", Icons.CalendarHeart],
 ] as const;
@@ -24,26 +23,36 @@ export const PanelTabs = async ({
   className?: string;
 }) => {
   const { t } = await getTranslation({ ns: "extension" });
+  const float = "bg-card shadow-float rounded-full";
   return (
     <div
       className={cn(
-        "text-muted-foreground mt-auto grid min-h-16 shrink-0 grid-cols-3 border-t text-[13px] leading-[18px] font-medium",
+        "text-muted-foreground mt-auto flex shrink-0 justify-center gap-2.5 p-4 text-sm font-semibold",
         className,
       )}
     >
-      {tabs.map(([tab, Icon]) => (
-        <span
-          key={tab}
-          className={cn(
-            "relative grid place-content-center justify-items-center gap-1",
-            tab === on &&
-              "text-foreground before:bg-primary font-bold before:absolute before:-top-px before:left-1/2 before:h-[3px] before:w-10 before:-translate-x-1/2 before:rounded-b-[3px]",
-          )}
-        >
-          <Icon className="size-5" />
-          {t(`tab.${tab}`)}
-        </span>
-      ))}
+      <div className={cn(float, "flex p-1.5")}>
+        {tabs.map(([tab, Icon]) => (
+          <span
+            key={tab}
+            className={cn(
+              "flex min-h-11 items-center gap-2 rounded-full px-4",
+              tab === on && "bg-muted text-foreground",
+            )}
+          >
+            <Icon className="size-5 shrink-0" />
+            {t(`tab.${tab}`)}
+          </span>
+        ))}
+      </div>
+      <span
+        className={cn(
+          float,
+          "text-foreground grid size-14 shrink-0 place-items-center",
+        )}
+      >
+        <Icons.Search className="size-5" />
+      </span>
     </div>
   );
 };

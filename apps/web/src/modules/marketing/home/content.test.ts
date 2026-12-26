@@ -145,8 +145,9 @@ describe("home page content", () => {
             lookup(marketing(locale), getFaqAnswer(key, isPlusOnSale)),
           )
           .join(" ");
-      expect(answers(true)).toContain("YOVLO Cloud AI");
-      expect(answers(false)).not.toContain("YOVLO Cloud");
+      const paid = /paid plan|plan de pago|الخطة المدفوعة|Plus/;
+      expect(answers(true)).toMatch(paid);
+      expect(answers(false)).not.toMatch(paid);
     },
   );
 
