@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DATE_TONE, dateLabel, dayDiff, datesView } from "./dates-view";
+import {
+  DATE_TONE,
+  dateLabel,
+  dayDiff,
+  datesView,
+  metToAsk,
+} from "./dates-view";
 
 import type { Conversation } from "./storage";
 
@@ -130,5 +136,31 @@ describe("dateLabel", () => {
     expect(DATE_TONE.confirmed).toBe("success");
     expect(DATE_TONE.agreed).toBe("draft");
     expect(DATE_TONE.proposed).toBe("draft");
+  });
+});
+
+describe("metToAsk", () => {
+  const past = (id: string, days: number, extra = {}) =>
+    make(id, {
+      stage: "confirmed",
+      at: 1,
+      when: at(-days * 24 * HOUR),
+      ...extra,
+    });
+
+  it("asks about the latest confirmed date that is over", () => {
+    const list = [past("old", 5), past("new", 1), past("next", -1)];
+    expect(metToAsk(list, NOW)?.matchId).toBe("new");
+  });
+
+  it("leaves answered, unconfirmed, fresh and long gone dates alone", () => {
+    const list = [
+      past("yes", 1, { met: true }),
+      past("no", 2, { met: false }),
+      past("plan", 1, { stage: "proposed" }),
+      past("tonight", 0.1),
+      past("gone", 15),
+    ];
+    expect(metToAsk(list, NOW)).toBeUndefined();
   });
 });

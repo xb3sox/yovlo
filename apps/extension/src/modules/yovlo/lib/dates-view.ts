@@ -59,6 +59,18 @@ export const datesView = (
   return { featured, needsStep, confirmed, undated, featuredDays };
 };
 
+/** Asked for two weeks after the date, then never again. */
+const ASK_FOR = 14 * 86_400_000;
+
+/** The latest confirmed date that is over and has no answer yet. */
+export const metToAsk = (conversations: Conversation[], now = Date.now()) =>
+  datesOf(conversations, now).past.find(
+    ({ date }) =>
+      date?.stage === "confirmed" &&
+      date.met === undefined &&
+      (whenOf(date.when) ?? 0) > now - ASK_FOR,
+  );
+
 /**
  * What a date's pill says. A yes to a time YOVLO cannot read ("Sat 7 pm?")
  * is "Yes · day open", never "Confirmed" beside "Day not set".

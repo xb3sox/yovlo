@@ -63,17 +63,18 @@ export const Beside = async () => {
   );
 };
 
+/** The panel's Chats: who waits, the next reply, a possible scam, your turn. */
 const ChatList = async () => {
   const { t } = await getTranslation({ ns: ["marketing", "extension"] });
-  const row = "flex min-h-16 items-center gap-2.5 px-2.5 py-2.5";
+  const card = "bg-card shadow-soft rounded-3xl";
+  const row = cn(card, "flex min-h-16 items-center gap-2.5 px-3.5 py-2.5");
+  const group = "mt-4 mb-2 px-1 text-[13px] font-semibold";
   const more = (
-    <Icons.ChevronRight className="text-muted-foreground size-5 shrink-0 rtl:rotate-180" />
+    <Icons.ChevronRight className="text-muted-foreground size-4 shrink-0 rtl:rotate-180" />
   );
-  const waiting =
-    "bg-draft text-draft-foreground inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold [&>svg]:size-3.5";
 
   return (
-    <div className="flex min-w-0 flex-col text-sm md:h-[560px] md:border-s">
+    <div className="bg-background flex min-w-0 flex-col text-sm md:h-[640px] md:border-s">
       <div className="flex min-h-[60px] items-center gap-3 ps-4 pe-4 pt-2.5">
         <Icons.LogoText className="h-9 w-[76px]" />
         <span className="border-input ms-auto flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 font-semibold">
@@ -82,26 +83,33 @@ const ChatList = async () => {
         </span>
         <Icons.Settings className="size-5" />
       </div>
-      <p className="px-4 pt-0.5 text-[28px] leading-[34px] font-extrabold tracking-[-0.03em] rtl:leading-[42px] rtl:tracking-normal">
-        {t("extension:tab.chats")}
-      </p>
-      <span className="border-input bg-muted text-muted-foreground mx-4 mt-2 flex min-h-[46px] items-center gap-2.5 rounded-full border px-3.5 text-[15px]">
-        <Icons.Search className="size-5" />
-        {t("extension:chats.search")}
-      </span>
-      <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1 text-[13px] [&>span]:flex [&>span]:min-h-9 [&>span]:items-center [&>span]:gap-1.5 [&>span]:rounded-full [&>span]:border [&>span]:px-3">
-        <span className="bg-primary text-primary-foreground border-primary font-semibold">
-          {t("extension:chats.all")}
-        </span>
-        <span>{t("extension:chats.yourTurn")} 2</span>
-        <span className="border-destructive text-destructive">
-          <Icons.ShieldAlert className="size-4" />
-          {t("extension:chats.scam")} 1
-        </span>
-      </div>
 
-      <div className="px-4 pt-2 pb-6">
-        <div className={cn(row, "border-destructive rounded-[18px] border")}>
+      <div className="px-4 pb-2">
+        <p className="pt-1 pb-4 text-[28px] leading-[34px] font-extrabold tracking-[-0.03em] text-balance rtl:leading-[42px] rtl:tracking-normal">
+          {t("extension:chats.waitingForYou", { count: 2 })}
+        </p>
+        <div className={cn(card, "shadow-float grid gap-3 p-4")}>
+          <div className="flex items-center gap-3">
+            <PanelAvatar>{t("marketing:sample.name").slice(0, 1)}</PanelAvatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-base leading-snug font-bold">
+                {t("extension:move.send", { name: t("marketing:sample.name") })}
+              </p>
+              <p className="text-muted-foreground truncate text-[13px] leading-[18px]">
+                {t("marketing:sample.last")}
+              </p>
+            </div>
+          </div>
+          <p className="bg-draft text-draft-foreground rounded-2xl rounded-ee-md px-4 py-2.5">
+            {t("marketing:sample.draft")}
+          </p>
+          <span className="bg-primary text-primary-foreground grid min-h-12 place-items-center rounded-full font-semibold">
+            {t("extension:today.cta.review")}
+          </span>
+        </div>
+
+        <p className={group}>{t("extension:chats.scam")}</p>
+        <div className={row}>
           <span className="border-destructive text-destructive grid size-10 shrink-0 place-items-center rounded-full border">
             <Icons.ShieldAlert className="size-5" />
           </span>
@@ -113,29 +121,17 @@ const ChatList = async () => {
           </div>
           {more}
         </div>
+
+        <p className={group}>{t("extension:chats.yourTurn")}</p>
         <div className={row}>
-          <PanelAvatar>{t("marketing:sample.name").slice(0, 1)}</PanelAvatar>
-          <div className="min-w-0 flex-1">
-            <p className="font-bold">{t("marketing:sample.name")}</p>
-            <p className="text-muted-foreground truncate text-[13px] leading-[18px]">
-              {t("marketing:sample.last")}
-            </p>
-          </div>
-          <span className={waiting}>
-            <Icons.Pencil />
-            {t("extension:chat.ready")}
-          </span>
-          {more}
-        </div>
-        <div className={cn(row, "border-t")}>
           <PanelAvatar>
             {t("marketing:sample.others.pending").slice(0, 1)}
           </PanelAvatar>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2.5 font-bold">
               {t("marketing:sample.others.pending")}
-              <span className={waiting}>
-                <Icons.Clock />
+              <span className="bg-draft text-draft-foreground inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold">
+                <Icons.Clock className="size-3.5" />
                 {t("extension:date.proposed")}
               </span>
             </p>

@@ -73,42 +73,75 @@ const NOT_SET_UP = new Set(["unavailable", "setup", "plan", "download"]);
 const isFailure = (result?: Result): boolean =>
   !!result && result !== "busy" && !result.ok && !ABSENT.has(result.code);
 
-/**
- * AI providers: the auto chain in the user's order, each with its own key,
- * model and Test (which says how fast, or exactly why not). `autoTest`
- * checks everything once on mount (first run).
- */
-export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
-  const { t } = useT();
-  const settings = useSettings();
-  const cloudAi = useCloudAi();
-  const { user, plusOnSale, freeDrafts } = useAccount();
-  const consent = useCloudConsent();
-  const freeConsent = useFreeConsent();
-  // Never in `candidates`: a test would take a free draft.
-  const isFreeOn =
-    !!user && !!freeDrafts && (consent ?? freeConsent) === user.id;
-  const [results, setResults] = useState<Partial<Record<Provider, Result>>>({});
-  const [open, setOpen] = useState<Provider | null>(null);
-  const [browserStatus, setBrowserStatus] = useState<BuiltinStatus | null>(
-    null,
-  );
+/** What the browser says about its own AI; null until it answers. */
+const useBrowserAi = (): BuiltinStatus | null => {
+  const [status, setStatus] = useState<BuiltinStatus | null>(null);
   useEffect(() => {
     let active = true;
-    void builtinStatus().then((status) => {
-      if (active) setBrowserStatus(status);
-      return status;
+    void builtinStatus().then((s) => {
+      if (active) setStatus(s);
+      return s;
     });
     return () => {
       active = false;
     };
   }, []);
+  return status;
+};
+
+/** YOVLO Cloud is on, and only the free drafts pay for it. */
+const useIsFreeOn = (): boolean => {
+  const { user, freeDrafts } = useAccount();
+  const consent = useCloudConsent();
+  const freeConsent = useFreeConsent();
+  return !!user && !!freeDrafts && (consent ?? freeConsent) === user.id;
+};
+
+/** The AI a draft is asked from first, by name. */
+export const useAiName = (): string => {
+  const { t } = useT();
+  const settings = useSettings();
+  const isCloudOn = cloudAllowed(useCloudAi(), useCloudConsent());
+  const isFreeOn = useIsFreeOn();
+  const browser = useBrowserAi();
+  const first = chainOf(settings, isCloudOn || isFreeOn).find((p) =>
+    p === "builtin"
+      ? browser === "available"
+      : p !== "ollama" || isOllamaSetUp(settings),
+  );
+  return first ? nameOf(first, t) : t("settings.notSetUp");
+};
+
+/**
+ * AI providers: the auto chain in the user's order, each with its own key,
+ * model and Test (which says how fast, or exactly why not). `isShort`: only
+ * the answer and this computer's own AI.
+ */
+export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
+  const { t } = useT();
+  const settings = useSettings();
+  const cloudAi = useCloudAi();
+  const { plusOnSale, freeDrafts } = useAccount();
+  const consent = useCloudConsent();
+  // Never in `candidates`: a test would take a free draft.
+  const isFreeOn = useIsFreeOn();
+  const firstName = useAiName();
+  const [results, setResults] = useState<Partial<Record<Provider, Result>>>({});
+  const [open, setOpen] = useState<Provider | null>(null);
+  const browserStatus = useBrowserAi();
   const candidates = chainOf(settings, cloudAllowed(cloudAi, consent));
   const browserReady =
     candidates.includes("builtin") && browserStatus === "available";
 
-  const shown = settings.aiOrder.filter(
-    (p) =>
+  const shown = settings.aiOrder.filter((p) => {
+    // Only where this browser has one.
+    if (isShort)
+      return (
+        p === "builtin" &&
+        browserStatus !== null &&
+        browserStatus !== "unavailable"
+      );
+    return (
       p === "builtin" ||
       p === "ollama" ||
       // Cloud needs the plan, a way to buy it or free drafts; a picked one
@@ -118,8 +151,9 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
           plusOnSale ||
           freeDrafts !== null ||
           settings.aiProvider === "cloud")) ||
-      (isPreset(p) && settings.providers[p]),
-  );
+      (isPreset(p) && settings.providers[p])
+    );
+  });
   const addable = PRESET_IDS.filter((id) => !settings.providers[id]);
 
   const test = async (p: Provider) => {
@@ -145,11 +179,6 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
       }),
     );
   };
-
-  useEffect(() => {
-    if (autoTest) void testAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
 
   const working = candidates.find((p) => {
     const r = results[p];
@@ -220,7 +249,7 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
             <Icons.Sparkles className="size-4" />
           )}
         </span>
-        <span className="flex min-w-40 flex-1 flex-col">
+        <span className="flex min-w-28 flex-1 flex-col">
           <span className="text-sm font-medium">
             {busy
               ? t("onb.ai.checking")
@@ -232,7 +261,9 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
                     ? t("ai.using", { name: nameOf("cloud", t) })
                     : tested
                       ? t(isBroken ? "ai.err.unknown" : "ai.none")
-                      : t("ai.testConfigured")}
+                      : isShort
+                        ? firstName
+                        : t("ai.testConfigured")}
           </span>
           {!busy && tested && !working && !isFreeOn && !isBroken ? (
             <span className="text-muted-foreground text-xs">
@@ -252,7 +283,10 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
         </Button>
       </div>
 
-      <ul className="flex flex-col gap-2" aria-label={t("ai.order")}>
+      <ul
+        className="flex flex-col gap-2 empty:hidden"
+        aria-label={t(isShort ? "settings.ai.title" : "ai.order")}
+      >
         {shown.map((p) => (
           <ProviderRow
             key={p}
@@ -278,9 +312,12 @@ export const AiSetup = ({ autoTest = false }: { autoTest?: boolean }) => {
         ))}
       </ul>
 
-      {addable.length ? <AddProvider ids={addable} onAdd={add} /> : null}
-
-      <Advanced shown={shown} onMove={move} />
+      {isShort ? null : (
+        <>
+          {addable.length ? <AddProvider ids={addable} onAdd={add} /> : null}
+          <Advanced shown={shown} onMove={move} />
+        </>
+      )}
     </div>
   );
 };

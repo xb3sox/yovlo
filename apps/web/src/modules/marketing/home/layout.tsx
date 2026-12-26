@@ -2,7 +2,11 @@ import { cn } from "@workspace/ui";
 
 import type { ComponentProps } from "react";
 
-/** One idea of the home page, on the same lines as the header. */
+/**
+ * One idea of the home page, on the same lines as the header. Arabic is slow to
+ * lay out, and nothing painted until the whole page was: there a section waits
+ * until it is near the screen, and holds about its own height until then.
+ */
 export const HomeSection = ({
   className,
   ...props
@@ -10,7 +14,7 @@ export const HomeSection = ({
   <section
     {...props}
     className={cn(
-      "mx-auto w-full px-6 pb-[88px] sm:container md:pb-[104px] lg:pb-36 xl:max-w-[1280px]",
+      "mx-auto w-full px-6 pb-[88px] sm:container md:pb-[104px] lg:pb-36 xl:max-w-[1280px] rtl:[contain-intrinsic-height:auto_800px] rtl:[content-visibility:auto]",
       className,
     )}
   />

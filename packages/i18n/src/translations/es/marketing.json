@@ -9,7 +9,7 @@
     "title": "Del match a una cita real",
     "description": "YOVLO vive en un panel lateral junto a Tinder en la web. Ordena tus chats, responde con tu estilo y planea citas reales. Tus chats se guardan en tu navegador, no en nuestros servidores."
   },
-  "announcement": "Gratis con tu propia IA",
+  "announcement": "Empieza gratis",
   "disclaimer": "YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización.",
   "hero": {
     "headline": {
@@ -18,7 +18,7 @@
     },
     "lede": "YOVLO se abre junto a Tinder en tu ordenador y escribe borradores con tu estilo. Tú pulsas Enviar.",
     "how": "Mira cómo funciona",
-    "under": "Gratis con tu propia IA. Para Chrome y Edge."
+    "under": "Empieza gratis, sin tarjeta. Para Chrome y Edge."
   },
   "steps": {
     "title": "Tú pulsas Enviar.",
@@ -33,7 +33,7 @@
       },
       "send": {
         "title": "Tú lo envías",
-        "body": "Entonces le llega a Lea. Autopilot está desactivado hasta que lo actives."
+        "body": "Entonces le llega a Lea. El piloto automático está desactivado hasta que lo actives."
       },
       "agree": {
         "title": "Os ponéis de acuerdo",
@@ -90,14 +90,14 @@
   },
   "limits": {
     "title": "La parte honesta",
-    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo Autopilot y el swipe automático. No podemos prometer que no ocurra. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido.",
+    "body": "YOVLO no forma parte de Tinder. Tinder puede advertir, limitar o bloquear una cuenta que use automatización, sobre todo el piloto automático. No podemos prometer que no ocurra. El piloto automático no está disponible en la UE, el EEE ni el Reino Unido.",
     "link": "Leer la página de seguridad completa",
-    "control": "Por eso empiezas tú al mando: YOVLO escribe el borrador, tú lo lees y tú pulsas Enviar. Autopilot está desactivado hasta que lo actives, te da 10 segundos para cancelar cada mensaje y una sola Pausa lo detiene todo."
+    "control": "Por eso empiezas tú al mando: YOVLO escribe el borrador, tú lo lees y tú pulsas Enviar. El piloto automático está desactivado hasta que lo actives, te da 10 segundos para cancelar cada mensaje y una sola Pausa lo detiene todo."
   },
   "cta": {
     "question": "¿Listo para empezar?",
     "button": "Empieza gratis",
-    "description": "Gratis con tu propia IA. Sin cuenta.",
+    "description": "Empieza gratis. Sin tarjeta.",
     "waitlist": "Te escribimos una vez, cuando abra.",
     "draft": "Avísame cuando esté listo."
   },
@@ -118,7 +118,7 @@
       },
       "willItMessageForMe": {
         "question": "¿Enviará mensajes por mí?",
-        "answer": "Solo si activas Autopilot o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar Autopilot requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
+        "answer": "Solo si activas el piloto automático o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar el piloto automático requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. El piloto automático no está disponible en la UE, el EEE ni el Reino Unido."
       },
       "whereDoesDataGo": {
         "question": "¿Adónde van mis datos?",
@@ -126,8 +126,8 @@
       },
       "whichAi": {
         "question": "¿Qué IA usa?",
-        "answer": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O inicia sesión y activa YOVLO Cloud AI: cada cuenta recibe 20 borradores gratis, una sola vez y sin tarjeta; un plan de pago añade más. Sin una IA configurada, YOVLO no escribe borradores.",
-        "answerFree": "La que configures: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O inicia sesión y activa la IA de YOVLO: cada cuenta recibe 20 borradores gratis, una sola vez y sin tarjeta. Sin una IA configurada, YOVLO no escribe borradores."
+        "answer": "Tú eliges: la IA integrada en tu navegador o YOVLO Cloud. Con una cuenta, YOVLO Cloud te da 20 borradores gratis, una sola vez y sin tarjeta; un plan de pago añade más. También puedes usar la tuya: Ollama, LM Studio o una clave de API. Sin una IA configurada, YOVLO no escribe borradores.",
+        "answerFree": "Tú eliges: la IA integrada en tu navegador o YOVLO Cloud. Con una cuenta, YOVLO Cloud te da 20 borradores gratis, una sola vez y sin tarjeta. También puedes usar la tuya: Ollama, LM Studio o una clave de API. Sin una IA configurada, YOVLO no escribe borradores."
       },
       "doesItWorkInArabic": {
         "question": "¿Funciona en árabe?",
@@ -186,7 +186,7 @@
     "label": "Blog",
     "empty": "Aún no hay artículos. Vuelve pronto.",
     "title": "Guías para tus citas con YOVLO",
-    "description": "Guías claras sobre YOVLO: dónde se guardan tus chats y qué recibe una IA, cómo funcionan Copilot y Autopilot, y cómo elegir la IA que escribe tus borradores.",
+    "description": "Guías claras sobre YOVLO: dónde se guardan tus chats y qué recibe una IA, cómo funcionan Copilot y el piloto automático, y cómo elegir la IA que escribe tus borradores.",
     "timeToRead_zero": "{{count}} min de lectura",
     "timeToRead_one": "{{count}} min de lectura",
     "timeToRead_two": "{{count}} min de lectura",
@@ -277,11 +277,11 @@
   "welcome": {
     "label": "Bienvenida",
     "title": "YOVLO está instalado",
-    "description": "Tres pasos y listo.",
+    "description": "YOVLO escribe. Tú envías.",
     "steps": {
-      "open": "Abre Tinder en la web en este navegador.",
-      "panel": "Haz clic en el icono de YOVLO en la barra de herramientas para abrir el panel lateral.",
-      "actions": "En ajustes, elige cómo actúa YOVLO en Tinder: automático, preguntar antes o apagado."
+      "open": "Abre Tinder en este navegador.",
+      "panel": "Haz clic en el icono de YOVLO en la barra de herramientas.",
+      "setup": "Elige quién escribe tus borradores. Después llega el primero."
     },
     "privacy": "Los nombres, chats y lugares se guardan en este dispositivo. Para un borrador, YOVLO envía a la IA que elijas lo que necesita: nombres, texto del chat, texto de perfiles, notas, planes de citas y tu estilo al escribir.",
     "cta": "Abrir Tinder"
@@ -325,7 +325,7 @@
     },
     "control": {
       "title": "Tú tienes el control",
-      "body": "Autopilot está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: deslizar (Auto o No), y chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje de Autopilot, el panel te da 10 segundos para cancelarlo. Autopilot envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. Autopilot y el swipe automático no están disponibles en la UE, el EEE ni el Reino Unido."
+      "body": "El piloto automático está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje del piloto automático, el panel te da 10 segundos para cancelarlo. El piloto automático envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. El piloto automático no está disponible en la UE, el EEE ni el Reino Unido."
     },
     "device": {
       "title": "Qué se guarda en tu dispositivo y qué envía un borrador",
@@ -333,11 +333,11 @@
     },
     "risk": {
       "title": "El riesgo real",
-      "body": "YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Las condiciones de Tinder pueden limitar o prohibir el uso automatizado, y Tinder puede advertir, limitar, suspender o bloquear una cuenta que usa automatización, sobre todo Autopilot y el deslizamiento automático. No podemos prometer que no ocurra, ni deshacerlo si ocurre."
+      "body": "YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Las condiciones de Tinder pueden limitar o prohibir el uso automatizado, y Tinder puede advertir, limitar, suspender o bloquear una cuenta que usa automatización, sobre todo el piloto automático. No podemos prometer que no ocurra, ni deshacerlo si ocurre."
     },
     "lower": {
       "title": "Cómo reducir el riesgo",
-      "body": "Quédate en Copilot y envía cada mensaje tú. Deja el deslizamiento en No. Si pruebas Autopilot, úsalo en pocos chats y vigila el panel. Pausa en cuanto Tinder muestre un aviso o se comporte de forma rara. También podemos desactivar a distancia las acciones automáticas de YOVLO si un cambio de Tinder hace que dejen de funcionar como deben."
+      "body": "Quédate en Copilot y envía cada mensaje tú. Si pruebas el piloto automático, úsalo en pocos chats y vigila el panel. Pausa en cuanto Tinder muestre un aviso o se comporte de forma rara. También podemos desactivar a distancia las acciones automáticas de YOVLO si un cambio de Tinder hace que dejen de funcionar como deben."
     },
     "report": {
       "title": "Denunciar un abuso o un problema",
@@ -353,8 +353,8 @@
   },
   "pricingSummary": {
     "link": "Ver planes y precios",
-    "body": "Usa la IA integrada en tu navegador, una en tu ordenador o tu propia clave. Sin cuenta.",
-    "free": "Con una cuenta recibes además 20 borradores de la IA de YOVLO, una sola vez y sin tarjeta. La activas tú.",
+    "body": "Inicia sesión y recibe 20 borradores de YOVLO Cloud, una sola vez. Sin tarjeta.",
+    "free": "O usa la IA de tu ordenador. Es gratis y no necesitas cuenta.",
     "later": "YOVLO Plus llegará más adelante."
   },
   "sample": {

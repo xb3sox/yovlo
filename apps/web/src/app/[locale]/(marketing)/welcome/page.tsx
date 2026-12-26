@@ -17,7 +17,7 @@ export const generateMetadata = getMetadata({
 });
 
 const TINDER_URL = "https://tinder.com/app/recs";
-const steps = ["open", "panel", "actions"] as const;
+const steps = ["open", "panel", "setup"] as const;
 
 export default async function WelcomePage() {
   const { t } = await getTranslation({ ns: "marketing" });

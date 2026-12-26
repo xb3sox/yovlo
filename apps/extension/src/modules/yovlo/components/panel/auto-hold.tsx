@@ -9,18 +9,13 @@ import { outboxOp } from "~/modules/yovlo/lib/outbox";
 
 import type { AutoHold } from "~/modules/yovlo/lib/storage";
 
-/**
- * Autopilot's next message, a few seconds before the Tinder tab types it:
- * Cancel keeps it as a draft for the user to send (or not).
- */
-export const AutoHoldBar = () => {
-  const { t } = useT();
+/** The message Autopilot is about to type, and the seconds left. */
+export const useHold = () => {
   const hold = useAutoHold();
   const [now, setNow] = useState(Date.now);
   // Until the Tinder tab types it or the window goes stale: Cancel still
   // works at 0s (the tab checks again right before its click).
   const left = holdLeft(hold, now);
-  const open = hold !== null && left !== null;
 
   useEffect(() => {
     if (!hold) return;
@@ -29,14 +24,25 @@ export const AutoHoldBar = () => {
     return () => clearInterval(id);
   }, [hold]);
 
+  return hold && left !== null ? { hold, left } : null;
+};
+
+/**
+ * Autopilot's next message, a few seconds before the Tinder tab types it:
+ * Cancel keeps it as a draft for the user to send (or not).
+ */
+export const AutoHoldBar = () => {
+  const { t } = useT();
+  const held = useHold();
+
   return (
     <>
       {/* Always mounted, so screen readers announce the text when it
           appears; the ticking count below is for sighted users only. */}
       <p role="status" className="sr-only">
-        {open ? t("chat.autoHold.label") : ""}
+        {held ? t("chat.autoHold.label") : ""}
       </p>
-      {hold && left !== null ? <HoldCard hold={hold} left={left} /> : null}
+      {held ? <HoldCard {...held} /> : null}
     </>
   );
 };
@@ -49,7 +55,7 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
   return (
     <section
       aria-label={t("chat.autoHold.label")}
-      className="bg-card border-primary/40 mb-3 flex flex-col gap-3 overflow-hidden rounded-xl border p-3"
+      className="bg-card shadow-float mb-4 flex flex-col gap-3 overflow-hidden rounded-3xl p-4"
     >
       <div aria-hidden className="flex items-center gap-3">
         <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full">

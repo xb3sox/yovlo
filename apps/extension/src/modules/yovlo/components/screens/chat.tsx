@@ -4,6 +4,12 @@ import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@workspace/ui-web/dropdown-menu";
 import { Icons } from "@workspace/ui-web/icons";
 import {
   Select,
@@ -26,23 +32,32 @@ import {
   HIT,
   ScreenHeader,
   Section,
-  Segmented,
   SwitchRow,
   flagText,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
-import { checkPhoto, openChat } from "~/modules/yovlo/components/panel/shared";
+import {
+  checkPhoto,
+  openChat,
+  openTinderProfile,
+} from "~/modules/yovlo/components/panel/shared";
+import { NextMove, useInbox } from "~/modules/yovlo/components/screens/chats";
 import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
-import { ASK_WAYS, bestWay } from "~/modules/yovlo/lib/ask";
+import { bestWay } from "~/modules/yovlo/lib/ask";
 import { isStub, waitsForPlan } from "~/modules/yovlo/lib/auto-draft";
 import {
   NEW_ACCOUNT_DAYS,
   accountCreated,
   ageInDays,
 } from "~/modules/yovlo/lib/fake";
-import { useConversations, useSettings, useT } from "~/modules/yovlo/lib/hooks";
+import {
+  useConversations,
+  useProfile,
+  useSettings,
+  useT,
+} from "~/modules/yovlo/lib/hooks";
 import { dateReadiness, looksConfirmed } from "~/modules/yovlo/lib/learn";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 import { outboxOp } from "~/modules/yovlo/lib/outbox";
@@ -65,7 +80,6 @@ import {
 } from "~/modules/yovlo/lib/telemetry";
 import { unsentReplies } from "~/modules/yovlo/lib/unsent";
 
-import type { AskWay } from "~/modules/yovlo/lib/ask";
 import type { DateReadiness } from "~/modules/yovlo/lib/learn";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { DraftRequest } from "~/modules/yovlo/lib/reply-box";
@@ -110,7 +124,7 @@ export const sendNow = async (
   return queued;
 };
 
-/** One chat: the thread, YOVLO's suggestion to approve, and what YOVLO knows. */
+/** One chat: what was said, and YOVLO's reply to send. The rest is in "…". */
 export const ChatScreen = ({
   matchId,
   write = false,
@@ -122,14 +136,15 @@ export const ChatScreen = ({
   const { t } = useT();
   const conversations = useConversations();
   const found = conversations.find((c) => c.matchId === matchId);
-  const [view, setView] = useState<"chat" | "memory">("chat");
-  // Lives here, not in the reply card, which remounts on every Chat/Notes
-  // switch: one tap starts one draft.
-  const autoWrite = useRef(write);
-  const takeAutoWrite = () => {
-    const wanted = autoWrite.current;
-    autoWrite.current = false;
-    return wanted;
+  const [showsNotes, setShowsNotes] = useState(false);
+  // A draft asked for outside the reply card. Lives here, not in the card,
+  // which remounts after every look at the notes: one tap starts one draft.
+  const wanted = useRef<Way | null>(write ? "auto" : null);
+  const [, setTaps] = useState(0);
+  const takeWanted = () => {
+    const way = wanted.current;
+    wanted.current = null;
+    return way;
   };
 
   if (!found)
@@ -144,8 +159,19 @@ export const ChatScreen = ({
     );
   const c = withTriage(found);
 
+  if (showsNotes)
+    return (
+      <>
+        <ScreenHeader
+          title={`${t("chat.memory")}: ${c.name}`}
+          onBack={() => setShowsNotes(false)}
+        />
+        <Memory c={c} />
+      </>
+    );
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-[calc(100vh-0.75rem)] flex-col gap-3">
       <ScreenHeader
         title={
           <span className="flex min-w-0 items-center gap-2.5">
@@ -171,47 +197,95 @@ export const ChatScreen = ({
           </span>
         }
         right={
-          <span className="flex shrink-0">
-            {c.photo ? (
-              <Button
-                size="icon"
-                variant="ghost"
-                className="size-11"
-                onClick={() => checkPhoto(c.photo!)}
-                aria-label={t("check.photo")}
-                title={t("check.photoDesc")}
-              >
-                <Icons.ScanSearch />
-              </Button>
-            ) : null}
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-11"
-              onClick={() => openChat(c.matchId)}
-              aria-label={t("common.openInTinder")}
-              title={t("common.openInTinder")}
-            >
-              <Icons.ExternalLink />
-            </Button>
-          </span>
+          <More
+            c={c}
+            onNotes={() => setShowsNotes(true)}
+            onAsk={(way) => {
+              wanted.current = way;
+              setTaps((n) => n + 1);
+            }}
+          />
         }
       />
-      <Segmented
-        label={c.name}
-        value={view}
-        onChange={setView}
-        options={[
-          ["chat", t("chat.chat")],
-          ["memory", t("chat.memory")],
-        ]}
-      />
-      {view === "chat" ? (
-        <Thread c={c} takeAutoWrite={takeAutoWrite} />
-      ) : (
-        <Memory c={c} />
-      )}
+      <Thread c={c} takeWanted={takeWanted} />
     </div>
+  );
+};
+
+const ITEM = "min-h-11 gap-3 rounded-xl px-3";
+
+/** Everything that is not the reply. */
+const More = ({
+  c,
+  onNotes,
+  onAsk,
+}: {
+  c: Conversation;
+  onNotes: () => void;
+  onAsk: (way: Way) => void;
+}) => {
+  const { t } = useT();
+  const { askWay } = useSettings();
+  const all = useConversations();
+  const best = useMemo(() => bestWay(c, all, askWay), [c, all, askWay]);
+  // Nothing to ask before the first word, or where a scam is likely.
+  const canAsk = c.messages.length > 0 && !c.flags?.length && !isStub(c);
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-11 shrink-0"
+            aria-label={t("chat.more")}
+          />
+        }
+      >
+        <Icons.Ellipsis />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60 rounded-2xl p-1.5">
+        {canAsk
+          ? CONTACT_WAYS.map((way) => {
+              const Icon = WAY_ICON[way];
+              return (
+                <DropdownMenuItem
+                  key={way}
+                  className={ITEM}
+                  onClick={() => onAsk(way)}
+                >
+                  <Icon />
+                  <span className="flex min-w-0 flex-col">
+                    {t(`ask.${way}`)}
+                    {/* Only with a reason of its own. */}
+                    {best.way === way && best.why !== "default" ? (
+                      <span className="text-xs">
+                        {t(`ask.why.${best.why}`, { name: c.name })}
+                      </span>
+                    ) : null}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })
+          : null}
+        <DropdownMenuItem className={ITEM} onClick={onNotes}>
+          <Icons.Brain /> {t("chat.memory")}
+        </DropdownMenuItem>
+        {c.photo ? (
+          <DropdownMenuItem
+            className={ITEM}
+            title={t("check.photoDesc")}
+            onClick={() => checkPhoto(c.photo!)}
+          >
+            <Icons.ScanSearch /> {t("check.photo")}
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem className={ITEM} onClick={() => openChat(c.matchId)}>
+          <Icons.ExternalLink /> {t("common.openInTinder")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
@@ -249,10 +323,10 @@ const RECENT = 4;
 
 const Thread = ({
   c,
-  takeAutoWrite,
+  takeWanted,
 }: {
   c: Conversation;
-  takeAutoWrite: () => boolean;
+  takeWanted: () => Way | null;
 }) => {
   const { t } = useT();
   const { actions } = useSettings();
@@ -260,8 +334,6 @@ const Thread = ({
   const stub = isStub(c);
   const confirmable = looksConfirmed(c) || c.date?.stage === "proposed";
   const readiness = dateReadiness(c);
-  // The user asked for the next draft, from the reply box or an ask below it.
-  const [asked, setAsked] = useState<DraftRequest | null>(null);
   const [showsEarlier, setShowsEarlier] = useState(false);
   const thread = (
     c.messages.length ? c.messages : c.preview ? [c.preview] : []
@@ -316,11 +388,11 @@ const Thread = ({
             <li
               key={i}
               className={cn(
-                "max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-sm leading-relaxed break-words",
+                "max-w-[85%] min-w-0 rounded-3xl px-4 py-2.5 text-[0.9375rem] leading-relaxed break-words",
                 i > 0 && (startsRun ? "mt-3" : "mt-0.5"),
                 m.role === "me"
                   ? "bg-sent text-sent-foreground self-end"
-                  : "bg-theirs text-theirs-foreground self-start",
+                  : "bg-card shadow-soft self-start",
                 endsRun &&
                   (m.role === "me" ? "rounded-ee-md" : "rounded-es-md"),
               )}
@@ -351,16 +423,7 @@ const Thread = ({
             <Icons.ExternalLink /> {t("common.openInTinder")}
           </Button>
         </Card>
-      ) : flagged ? null : (
-        <>
-          <Suggestion
-            c={c}
-            asked={asked}
-            onAsked={setAsked}
-            takeAutoWrite={takeAutoWrite}
-          />
-        </>
-      )}
+      ) : null}
 
       {!stub && !flagged && confirmable ? (
         <Card className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -382,7 +445,7 @@ const Thread = ({
       !confirmable &&
       c.date?.stage !== "confirmed" &&
       c.messages.length ? (
-        <TakeItFurther c={c} readiness={readiness} onAsked={setAsked} />
+        <AskOut c={c} readiness={readiness} />
       ) : null}
 
       {Object.values(actions).some((a) => a === "auto") && !flagged ? (
@@ -399,8 +462,15 @@ const Thread = ({
           }
         />
       ) : null}
+      {stub || flagged ? null : <Suggestion c={c} takeWanted={takeWanted} />}
     </>
   );
+};
+
+/** The button just pressed may be gone: the keyboard goes on from here. */
+const keepFocus = (node: HTMLElement | null) => {
+  if (node && document.activeElement === document.body)
+    node.focus({ preventScroll: true });
 };
 
 /** What the words in a message box are: a draft, on their way, or sent. */
@@ -501,21 +571,22 @@ const SendState = ({
 /** YOVLO's next message: edit, redo, reject, or send. */
 const Suggestion = ({
   c,
-  asked,
-  onAsked,
-  takeAutoWrite,
+  takeWanted,
 }: {
   c: Conversation;
-  /** True once when opened to write: draft at once if there is nothing yet. */
-  takeAutoWrite: () => boolean;
-  /** The user asked for the next draft (here or under Take it further). */
-  asked: DraftRequest | null;
-  onAsked: (asked: DraftRequest | null) => void;
+  /** The draft asked for outside this card, once. */
+  takeWanted: () => Way | null;
 }) => {
   const { t } = useT();
   const settings = useSettings();
   const { tone } = settings;
+  // The user asked for the next draft: it may replace what the box shows.
+  const [asked, setAsked] = useState<DraftRequest | null>(null);
   const [busy, setBusy] = useState(false);
+  // After a send: the box again, instead of who is next.
+  const [writesMore, setWritesMore] = useState(false);
+  // Stop, or a newer request: what comes back later is not shown.
+  const run = useRef(0);
   const [failed, setFailed] = useState<DraftErrorKey | null>(null);
   // This chat's mood: starts at the user's default, one tap to re-draft.
   const [picked, setFlavor] = useState<Flavor | null>(null);
@@ -535,6 +606,8 @@ const Suggestion = ({
   const [synced, setSynced] = useState(c.draft?.text);
   // This chat's message that is out: its words stay until the thread moves on.
   const [sent, setSent] = useState(opened.sent);
+  // What left from here and is now in the chat: who is next stays on screen.
+  const [arrived, setArrived] = useState<string>();
   // The request this box has already answered: each one replaces once.
   const [spent, setSpent] = useState<DraftRequest | null>(null);
   // The user's own words, when a draft or an option took their place.
@@ -549,6 +622,7 @@ const Suggestion = ({
   if (sent && states.hasEnded(sent, c)) {
     const next = afterArrival({ text, base, previous }, sent, c.draft?.text);
     setSent(undefined);
+    setArrived(sent.text);
     setText(next.text);
     setBase(next.base);
     setPrevious(next.previous);
@@ -569,6 +643,8 @@ const Suggestion = ({
       { next: c.draft?.text, request: asked },
     );
     setSynced(c.draft?.text);
+    // A draft is here: why the last try failed no longer matters.
+    if (c.draft) setFailed(null);
     if (next.text !== text) {
       setSwaps((n) => n + 1);
       setPrevious(wordsToRestore({ text, base }, previous));
@@ -587,22 +663,26 @@ const Suggestion = ({
         : undefined,
     );
   }, [c.matchId, c.draft?.text, text, base, previous, sent]);
-  // The box already shows one option; list only the others.
-  const others = (c.draft?.options ?? []).filter((option) => option !== text);
+  const options = c.draft?.options ?? [];
 
-  const draft = async (mood: Flavor | null = picked) => {
+  const draft = async ({
+    mood = picked,
+    way = "auto",
+  }: { mood?: Flavor | null; way?: Way } = {}) => {
+    const mine = ++run.current;
     setBusy(true);
-    onAsked({ way: "auto" });
+    setAsked({ way });
     setFailed(null);
     try {
       const result = await draftFor(
         c,
-        "auto",
+        way,
         undefined,
         true,
         // None picked: the saved default, read when drafting.
         mood ?? undefined,
       );
+      if (run.current !== mine) return;
       if (result.text)
         await storage.setDraft(
           c.matchId,
@@ -613,19 +693,27 @@ const Suggestion = ({
         );
       else setFailed(draftErrorKey(result.error));
       // Nothing new will show: the request is over.
-      if (!result.text || result.text === c.draft?.text) onAsked(null);
+      if (!result.text || result.text === c.draft?.text) setAsked(null);
     } catch (error) {
-      onAsked(null);
+      if (run.current === mine) setAsked(null);
       throw error;
     } finally {
-      setBusy(false);
+      if (run.current === mine) setBusy(false);
     }
   };
+  const stop = () => {
+    run.current += 1;
+    setAsked(null);
+    setBusy(false);
+    box.current?.focus();
+  };
 
-  // "Write a reply" was the tap: start on it, once.
+  // "Write a reply" or "Ask number" was the tap: start on it, once.
   useEffect(() => {
     const start = setTimeout(() => {
-      if (takeAutoWrite() && !c.draft && !text.trim()) void draft();
+      const way = takeWanted();
+      if (!way || (way === "auto" && (c.draft || text.trim()))) return;
+      void draft({ way });
     });
     return () => clearTimeout(start);
   });
@@ -640,7 +728,10 @@ const Suggestion = ({
   // Words that are out, or may be, are never one tap from going out again.
   const canSend = state === "draft" && !justSent && !busy && !pending;
   // One path for the button and Ctrl/Cmd+Enter, so both mark the text as sent.
-  const send = () => sendNow(c, text.trim(), base);
+  const send = () => {
+    setWritesMore(false);
+    return sendNow(c, text.trim(), base);
+  };
 
   // Nothing to send, and nobody known to write it.
   const { need, canTry } = useAiNeed();
@@ -653,10 +744,26 @@ const Suggestion = ({
   // typing never remounts the box (and drops their focus).
   const kind = c.draft?.kind;
   const writeLabel = busy
-    ? t("chat.writing")
+    ? t(c.messages.length ? "chat.reading" : "chat.writing", { name: c.name })
     : c.messages.length
       ? t("chat.write")
       : t("chat.writeOpener");
+
+  // Until they answer: then the box is back, for the next reply.
+  const last = c.messages.at(-1);
+  const hasArrived =
+    arrived !== undefined &&
+    !text.trim() &&
+    last?.role === "me" &&
+    isSameText(last.content, arrived);
+  if ((state === "sent" || hasArrived) && !writesMore)
+    return (
+      <SentTo
+        c={c}
+        text={hasArrived ? arrived : text}
+        onWriteMore={() => setWritesMore(true)}
+      />
+    );
 
   return (
     <>
@@ -668,7 +775,8 @@ const Suggestion = ({
       />
       <Card
         className={cn(
-          "border-primary/40 flex flex-col",
+          // To the edges and the bottom: the one place to act.
+          "shadow-float -mx-4 mt-auto flex flex-col rounded-t-4xl rounded-b-none p-5",
           isTight ? "gap-1.5" : "gap-3",
         )}
       >
@@ -689,7 +797,7 @@ const Suggestion = ({
               if (!v) return;
               setFlavor(v);
               // With no draft yet, picking a mood only sets it for the first one.
-              if (c.draft) void draft(v);
+              if (c.draft) void draft({ mood: v });
             }}
           >
             <SelectTrigger
@@ -730,8 +838,8 @@ const Suggestion = ({
           aria-busy={busy}
           aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
           className={cn(
-            "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 w-full resize-none rounded-2xl rounded-ee-md border px-3 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
-            isTight ? "min-h-11 py-2" : "min-h-16 py-2.5",
+            "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 w-full resize-none rounded-3xl rounded-ee-lg border px-4 text-lg leading-snug font-medium transition-opacity outline-none focus-visible:ring-[3px]",
+            isTight ? "min-h-11 py-2" : "min-h-16 py-3",
             state === "draft"
               ? "border-draft-edge bg-draft text-draft-foreground"
               : "border-input placeholder:text-muted-foreground bg-transparent",
@@ -739,6 +847,38 @@ const Suggestion = ({
             swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
           )}
         />
+        {options.length > 1 ? (
+          <div
+            role="group"
+            aria-label={t("chat.options")}
+            className={cn("flex gap-2", busy && "opacity-50")}
+          >
+            {options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                dir="auto"
+                aria-pressed={option === text}
+                disabled={busy}
+                onClick={() => {
+                  if (option === text) return;
+                  setPrevious(wordsToRestore({ text, base }, previous));
+                  setText(option);
+                  setSwaps((n) => n + 1);
+                  setBase(option);
+                }}
+                className={cn(
+                  "min-h-11 min-w-0 flex-1 truncate rounded-full border px-3 text-sm transition-colors",
+                  option === text
+                    ? "border-foreground font-semibold"
+                    : "border-input text-muted-foreground hover:bg-muted",
+                )}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <DraftProblem
           failed={failed}
           hasNotice={isStuck}
@@ -765,7 +905,12 @@ const Suggestion = ({
         <div className="flex flex-col gap-1.5">
           {/* One main button: with nothing to send yet, it is the draft. */}
           {c.draft || text.trim() ? (
-            <Button size="lg" disabled={!canSend} onClick={() => void send()}>
+            <Button
+              size="lg"
+              className="h-auto min-h-13 whitespace-normal"
+              disabled={!canSend}
+              onClick={() => void send()}
+            >
               <Icons.SendHorizontal className="rtl:rotate-180" />
               {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
             </Button>
@@ -776,7 +921,12 @@ const Suggestion = ({
               tryWriting={{ label: writeLabel, onWrite: () => void draft() }}
             />
           ) : (
-            <Button size="lg" disabled={busy} onClick={() => void draft()}>
+            <Button
+              size="lg"
+              className="h-auto min-h-13 whitespace-normal"
+              disabled={busy}
+              onClick={() => void draft()}
+            >
               {busy ? (
                 <Icons.Loader2 className="animate-spin" />
               ) : (
@@ -788,8 +938,8 @@ const Suggestion = ({
           <FreeDraftsLeft />
           <p
             id={`send-note-${c.matchId}`}
-            // Nothing to send yet: the room goes to the notice.
-            hidden={isStuck}
+            // About Send, so only beside it.
+            hidden={!c.draft && !text.trim()}
             className="text-muted-foreground text-center text-xs text-balance"
           >
             {/* Autopilot left this one to the user: say why. */}
@@ -803,24 +953,28 @@ const Suggestion = ({
               : t("chat.sendNote")}
           </p>
         </div>
-        {c.draft || text.trim() ? (
-          <div className="flex flex-wrap justify-between gap-x-1">
+        {busy ? (
+          <Button
+            variant="ghost"
+            className="-mt-1 h-11 self-center"
+            onClick={stop}
+          >
+            {t("chat.stop")}
+          </Button>
+        ) : c.draft || text.trim() ? (
+          <div className="-mt-1 flex flex-wrap justify-around gap-x-1">
             <Button
-              size="sm"
               variant="ghost"
               className="h-11 px-2"
-              disabled={busy}
               onClick={() => void draft()}
             >
-              <Icons.RefreshCw className={cn(busy && "animate-spin")} />
-              {c.draft && !busy ? t("chat.redo") : writeLabel}
+              <Icons.RefreshCw />
+              {c.draft ? t("chat.redo") : writeLabel}
             </Button>
             {c.draft ? (
               <Button
-                size="sm"
                 variant="ghost"
-                className="text-muted-foreground h-11 px-2"
-                disabled={busy}
+                className="h-11 px-2"
                 onClick={() =>
                   void storage
                     .dislikeDraft(c.matchId, c.draft!.text)
@@ -835,46 +989,87 @@ const Suggestion = ({
             ) : null}
           </div>
         ) : null}
-        {others.length ? (
-          <div className="flex flex-col gap-1 border-t pt-3">
-            <h3
-              id={`options-${c.matchId}`}
-              className="text-muted-foreground text-xs font-medium"
-            >
-              {t("chat.options")}
-            </h3>
-            <ul
-              aria-labelledby={`options-${c.matchId}`}
-              className={cn(
-                "divide-border flex flex-col divide-y transition-opacity",
-                busy && "opacity-50",
-              )}
-            >
-              {others.map((option) => (
-                <li key={option} className="flex">
-                  <button
-                    type="button"
-                    dir="auto"
-                    disabled={busy}
-                    onClick={() => {
-                      setPrevious(wordsToRestore({ text, base }, previous));
-                      setText(option);
-                      setSwaps((n) => n + 1);
-                      setBase(option);
-                      // The picked option leaves this list: focus follows it.
-                      box.current?.focus();
-                    }}
-                    className="hover:bg-accent/60 min-h-11 flex-1 rounded-lg py-2.5 text-start text-sm leading-snug break-words transition-colors"
-                  >
-                    {option}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
       </Card>
     </>
+  );
+};
+
+/** It went out: who is next, or back. */
+const SentTo = ({
+  c,
+  text,
+  onWriteMore,
+}: {
+  c: Conversation;
+  text: string;
+  onWriteMore: () => void;
+}) => {
+  const { t } = useT();
+  const nav = useNav();
+  const { next, yours } = useInbox();
+  const hasProfile = useProfile() !== null;
+  const { log } = useSendStates();
+  const move = next?.conversation.matchId === c.matchId ? null : next;
+  const isFirst = log.activity.filter((a) => a.via === "panel").length === 1;
+
+  return (
+    <div
+      ref={keepFocus}
+      tabIndex={-1}
+      className="mt-auto flex flex-col gap-4 pb-4 outline-none"
+    >
+      <div className="flex flex-col items-center gap-3 py-4 text-center">
+        <span className="bg-success text-success-foreground yovlo-pop flex size-16 items-center justify-center rounded-full">
+          <Icons.Check aria-hidden className="size-8" />
+        </span>
+        <h2
+          role="status"
+          className="text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere rtl:tracking-normal"
+        >
+          {t("chat.sentTo", { name: c.name })}
+        </h2>
+        {/* Until Tinder's own copy shows up in the chat above. */}
+        {isSameText(c.messages.at(-1)?.content ?? "", text) ? null : (
+          <p
+            dir="auto"
+            className="bg-sent text-sent-foreground max-w-[85%] rounded-3xl rounded-ee-md px-4 py-2.5 text-start text-[0.9375rem] leading-relaxed wrap-anywhere whitespace-pre-line"
+          >
+            {text}
+          </p>
+        )}
+      </div>
+      {move ? (
+        <Section title={t("chat.next")}>
+          <NextMove key={move.conversation.matchId} move={move} />
+        </Section>
+      ) : isFirst && !hasProfile ? (
+        // Once it has shown its worth: drafts that sound more like them.
+        <Card className="flex flex-col gap-3 p-5">
+          <span className="flex flex-col gap-1">
+            <span className="font-bold">{t("onb.import.title")}</span>
+            <span className="text-muted-foreground text-sm">
+              {t("onb.import.desc")}
+            </span>
+          </span>
+          <Button variant="outline" size="lg" onClick={openTinderProfile}>
+            {t("onb.import.cta")}
+          </Button>
+        </Card>
+      ) : null}
+      <div className="flex flex-col gap-1">
+        <Button
+          size="lg"
+          variant={move || yours.length ? "ghost" : "default"}
+          className="min-h-13"
+          onClick={() => nav.go("chats")}
+        >
+          {t("chat.backToChats")}
+        </Button>
+        <Button variant="ghost" className="h-11" onClick={onWriteMore}>
+          {t("chat.writeMore", { name: c.name })}
+        </Button>
+      </div>
+    </div>
   );
 };
 
@@ -1035,119 +1230,48 @@ const Memory = ({ c }: { c: Conversation }) => {
   );
 };
 
+/** What a draft can be asked to do; a date opens the planner instead. */
+const CONTACT_WAYS = ["number", "snapchat", "instagram"] as const;
+type Way = "auto" | (typeof CONTACT_WAYS)[number];
+
 const WAY_ICON = {
-  date: Icons.CalendarHeart,
   number: Icons.Phone,
   snapchat: Icons.Ghost,
   instagram: Icons.Camera,
 } as const;
 
-/**
- * Date, number, Snapchat or Instagram: people differ, so the user picks.
- * YOVLO marks the way that suits this match (their hints, what worked for the
- * user) and drafts the ask in the user's voice; a date opens the planner.
- */
-const TakeItFurther = ({
+/** The next step after a good chat: opens the planner. */
+const AskOut = ({
   c,
   readiness,
-  onAsked,
 }: {
   c: Conversation;
   readiness: DateReadiness;
-  /** Tells the reply box the next draft was asked for, so it replaces an edit. */
-  onAsked: (asked: DraftRequest | null) => void;
 }) => {
   const { t } = useT();
   const nav = useNav();
-  const { askWay } = useSettings();
-  const all = useConversations();
-  const [busy, setBusy] = useState<AskWay | null>(null);
-  const [failed, setFailed] = useState<DraftErrorKey | null>(null);
-  const best = useMemo(() => bestWay(c, all, askWay), [c, all, askWay]);
-
-  const pick = async (way: AskWay) => {
-    if (way === "date") {
-      nav.open({ screen: "plan", matchId: c.matchId });
-      return;
-    }
-    setBusy(way);
-    onAsked({ way });
-    setFailed(null);
-    try {
-      const result = await draftFor(c, way, undefined, true);
-      if (result.text)
-        await storage.setDraft(
-          c.matchId,
-          result.text,
-          c.messages.length,
-          result.kind,
-          result.options,
-        );
-      else setFailed(draftErrorKey(result.error));
-      if (!result.text || result.text === c.draft?.text) onAsked(null);
-    } catch (error) {
-      onAsked(null);
-      throw error;
-    } finally {
-      setBusy(null);
-    }
-  };
-
+  const isReady = readiness === "ready";
   return (
-    <section aria-label={t("ask.title")} className="flex flex-col gap-2">
-      <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-medium">
-        {t("ask.title")}
-        {readiness === "ready" ? (
-          <span className="text-success text-xs font-normal">
-            · {t("chat.dateReady")}
-          </span>
-        ) : isWait(readiness) ? (
-          <span className="text-muted-foreground text-xs font-normal">
-            · {t(`chat.dateWait.${readiness}`, { name: c.name })}
-          </span>
-        ) : null}
-      </span>
-      <div className="grid grid-cols-2 gap-1.5">
-        {ASK_WAYS.map((way) => {
-          const Icon = WAY_ICON[way];
-          // Marked only with a reason: a date once the chat is warm enough, a
-          // contact when they hinted at it or it works for the user.
-          const top =
-            best.way === way &&
-            (way === "date" ? readiness === "ready" : best.why !== "default");
-          return (
-            <button
-              key={way}
-              type="button"
-              disabled={busy !== null}
-              onClick={() => void pick(way)}
-              className={cn(
-                "bg-card hover:border-primary/60 flex min-h-12 min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-start transition-colors disabled:opacity-60",
-                // A hint, not a pick: a stronger outline, no fill.
-                top && "border-primary inset-ring-primary inset-ring-1",
-              )}
-            >
-              {busy === way ? (
-                <Icons.Loader2 className="size-4 shrink-0 animate-spin" />
-              ) : (
-                <Icon className="size-4 shrink-0" />
-              )}
-              <span className="flex min-w-0 flex-col">
-                <span className="text-sm font-medium break-words">
-                  {t(`ask.${way}`)}
-                </span>
-                {top && best.why !== "default" ? (
-                  <span className="text-xs leading-tight break-words">
-                    {t(`ask.why.${best.why}`, { name: c.name })}
-                  </span>
-                ) : null}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <DraftProblem failed={failed} onReady={() => setFailed(null)} />
-    </section>
+    <div className="flex flex-col items-center gap-1 py-1">
+      <Button
+        variant="outline"
+        className={cn(
+          "h-auto min-h-11 rounded-full px-5 whitespace-normal",
+          // A hint, not a pick: a stronger outline, no fill.
+          isReady && "border-foreground border-2",
+        )}
+        onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
+      >
+        <Icons.CalendarHeart /> {t("chat.askOut", { name: c.name })}
+      </Button>
+      {isReady || isWait(readiness) ? (
+        <span className="text-muted-foreground text-center text-xs text-balance">
+          {isReady
+            ? t("chat.dateReady")
+            : t(`chat.dateWait.${readiness}`, { name: c.name })}
+        </span>
+      ) : null}
+    </div>
   );
 };
 

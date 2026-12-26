@@ -9,7 +9,7 @@
     "title": "From match to a real date",
     "description": "YOVLO sits in a side panel next to Tinder on the web. Sort your chats, reply in your voice, plan real dates. Your chats are stored in your browser, not on our servers."
   },
-  "announcement": "Free with your own AI",
+  "announcement": "Free to start",
   "disclaimer": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.",
   "hero": {
     "headline": {
@@ -18,7 +18,7 @@
     },
     "lede": "YOVLO sits beside Tinder on your computer and drafts replies in your voice. You press send.",
     "how": "See how it works",
-    "under": "Free with your own AI. For Chrome and Edge."
+    "under": "Free to start, no card. For Chrome and Edge."
   },
   "steps": {
     "title": "You press send.",
@@ -90,14 +90,14 @@
   },
   "limits": {
     "title": "The honest part",
-    "body": "YOVLO is not part of Tinder. Tinder may warn, limit or ban an account that uses automation, most of all Autopilot and auto-swipe. We cannot promise that will not happen. Autopilot and auto-swipe are not available in the EU, EEA and UK.",
+    "body": "YOVLO is not part of Tinder. Tinder may warn, limit or ban an account that uses automation, most of all Autopilot. We cannot promise that will not happen. Autopilot is not available in the EU, EEA and UK.",
     "link": "Read the full safety page",
     "control": "So you start in charge: it drafts, you read, you press send. Autopilot is off until you switch it on, gives you 10 seconds to cancel each message, and one Pause stops everything."
   },
   "cta": {
     "question": "Ready to start?",
     "button": "Start for free",
-    "description": "Free with your own AI. No account needed.",
+    "description": "Free to start. No card.",
     "waitlist": "Hear from us once, when it opens.",
     "draft": "Tell me when it’s ready."
   },
@@ -118,7 +118,7 @@
       },
       "willItMessageForMe": {
         "question": "Will it message people for me?",
-        "answer": "Only if you turn Autopilot on or set an action to Auto. In Copilot, the default, YOVLO drafts and you tap Send. Autopilot takes a second tap to switch on, sends at most one message per chat every 10 minutes, and only in an open Tinder tab. Asking for your number or socials is always your tap. One Pause stops everything. Autopilot and auto-swipe are not available in the EU, EEA and UK."
+        "answer": "Only if you turn Autopilot on or set an action to Auto. In Copilot, the default, YOVLO drafts and you tap Send. Autopilot takes a second tap to switch on, sends at most one message per chat every 10 minutes, and only in an open Tinder tab. Asking for your number or socials is always your tap. One Pause stops everything. Autopilot is not available in the EU, EEA and UK."
       },
       "whereDoesDataGo": {
         "question": "Where does my data go?",
@@ -126,8 +126,8 @@
       },
       "whichAi": {
         "question": "Which AI does it use?",
-        "answer": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or sign in and turn on YOVLO Cloud AI: every account gets 20 drafts free, once, no card; a paid plan adds more. With no AI set up, YOVLO writes no drafts.",
-        "answerFree": "The one you set up: the built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or sign in and turn on YOVLO's AI: every account gets 20 drafts free, once, no card. With no AI set up, YOVLO writes no drafts."
+        "answer": "You choose: the AI built into your browser, or YOVLO Cloud. With an account, YOVLO Cloud gives you 20 drafts free, once, no card; a paid plan adds more. You can also use your own: Ollama, LM Studio or an API key. With no AI set up, YOVLO writes no drafts.",
+        "answerFree": "You choose: the AI built into your browser, or YOVLO Cloud. With an account, YOVLO Cloud gives you 20 drafts free, once, no card. You can also use your own: Ollama, LM Studio or an API key. With no AI set up, YOVLO writes no drafts."
       },
       "doesItWorkInArabic": {
         "question": "Does it work in Arabic?",
@@ -277,11 +277,11 @@
   "welcome": {
     "label": "Welcome",
     "title": "YOVLO is installed",
-    "description": "Three steps and you're set.",
+    "description": "YOVLO writes. You press send.",
     "steps": {
-      "open": "Open Tinder on the web in this browser.",
-      "panel": "Click the YOVLO icon in the toolbar to open the side panel.",
-      "actions": "In settings, pick how YOVLO acts on Tinder: auto, ask first, or off."
+      "open": "Open Tinder in this browser.",
+      "panel": "Click the YOVLO icon in the toolbar.",
+      "setup": "Pick who writes your drafts. Your first one is next."
     },
     "privacy": "Names, chats and places are stored on this device. For a draft, YOVLO sends the AI you choose what it needs: names, chat text, profile text, notes, date plans and your writing style.",
     "cta": "Open Tinder"
@@ -325,7 +325,7 @@
     },
     "control": {
       "title": "You stay in control",
-      "body": "Autopilot is off by default and takes a second tap to switch on. You choose what may run alone: swiping (Auto or Off), and chatting, follow-ups and asking out (each Auto, Ask or Off). Before each Autopilot message, the panel gives you a 10-second window to cancel it. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause in the header stops everything at once. Autopilot and auto-swipe are not available in the EU, EEA and UK."
+      "body": "Autopilot is off by default and takes a second tap to switch on. You choose what may run alone: chatting, follow-ups and asking out (each Auto, Ask or Off). Before each Autopilot message, the panel gives you a 10-second window to cancel it. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause in the header stops everything at once. Autopilot is not available in the EU, EEA and UK."
     },
     "device": {
       "title": "What is stored on your device, and what a draft sends",
@@ -333,11 +333,11 @@
     },
     "risk": {
       "title": "The real risk",
-      "body": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder's terms may limit or forbid automated use, and Tinder may warn, limit, suspend or ban an account that uses automation, most of all Autopilot and auto-swipe. We cannot promise that will not happen, and we cannot undo it if it does."
+      "body": "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder's terms may limit or forbid automated use, and Tinder may warn, limit, suspend or ban an account that uses automation, most of all Autopilot. We cannot promise that will not happen, and we cannot undo it if it does."
     },
     "lower": {
       "title": "How to lower the risk",
-      "body": "Stay in Copilot and send each message yourself. Leave swiping Off. If you try Autopilot, keep it to a few chats and watch the panel. Pause as soon as Tinder shows a warning or acts oddly. We can also switch YOVLO's automatic actions off remotely if a Tinder change stops them working as intended."
+      "body": "Stay in Copilot and send each message yourself. If you try Autopilot, keep it to a few chats and watch the panel. Pause as soon as Tinder shows a warning or acts oddly. We can also switch YOVLO's automatic actions off remotely if a Tinder change stops them working as intended."
     },
     "report": {
       "title": "Report abuse or a problem",
@@ -353,8 +353,8 @@
   },
   "pricingSummary": {
     "link": "See plans and prices",
-    "body": "Use the AI built into your browser, one on your computer, or your own key. No account needed.",
-    "free": "With an account you also get 20 drafts from YOVLO's AI, once, no card. You turn it on yourself.",
+    "body": "Sign in and get 20 drafts from YOVLO Cloud, once. No card.",
+    "free": "Or use the AI on your computer. It is free, and you need no account.",
     "later": "YOVLO Plus comes later."
   },
   "sample": {

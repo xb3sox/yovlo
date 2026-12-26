@@ -11,7 +11,7 @@ export const appConfig = {
   theme: {
     mode: env.VITE_THEME_MODE,
     color: env.VITE_THEME_COLOR,
-    radius: ThemeRadius.MEDIUM,
+    radius: ThemeRadius.LARGE,
     font: ThemeFont.SANS,
   },
 } as const;

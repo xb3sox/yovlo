@@ -352,8 +352,17 @@ export const builtinStatus = async (): Promise<BuiltinStatus> => {
 };
 
 /** Starts the one-time model download (needs the user's click). */
-export const downloadBuiltin = async () => {
-  const session = await languageModel()?.create({});
+export const downloadBuiltin = async (
+  /** How much is there, 0 to 1. */
+  onProgress?: (part: number) => void,
+) => {
+  const session = await languageModel()?.create({
+    monitor: (m) =>
+      m.addEventListener("downloadprogress", (e) => {
+        const { loaded } = e as Event & { loaded?: number };
+        if (typeof loaded === "number") onProgress?.(Math.min(1, loaded));
+      }),
+  });
   session?.destroy();
 };
 

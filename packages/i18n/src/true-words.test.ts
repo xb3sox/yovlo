@@ -95,7 +95,7 @@ describe("what stays on the device", () => {
 
 describe("directions that match the product", () => {
   it.each(locales)("%s dashboard names the panel's own menu", (locale) => {
-    const path = ["title", "tab.app", "privacy", "sync"]
+    const path = ["title", "privacy", "sync"]
       .map((key) => text(locale, "extension", `settings.${key}`))
       .join(locale === "ar" ? " ← " : " → ");
     for (const key of ["tester", "steps.sync"])

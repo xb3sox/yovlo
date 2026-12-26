@@ -1,90 +1,90 @@
 {
   "chats-en": {
-    "y": 247.5,
-    "height": 72,
-    "width": 348,
-    "end": 16
+    "y": 465,
+    "height": 64,
+    "width": 338,
+    "end": 21
   },
   "draft-en": {
-    "y": 321.25,
-    "height": 122,
-    "width": 314,
-    "end": 33
+    "y": 342.125,
+    "height": 124,
+    "width": 338,
+    "end": 21
   },
   "plan-en": {
-    "y": 345,
+    "y": 441,
     "height": 144,
     "width": 314,
     "end": 33
   },
   "modes-en": {
-    "y": 62,
-    "height": 64,
-    "width": 348,
-    "end": 16
+    "y": 143,
+    "height": 52,
+    "width": 314,
+    "end": 33
   },
   "stored-en": {
-    "y": 86,
+    "y": 131,
     "height": 44,
     "width": 314,
     "end": 33
   },
   "chats-es": {
-    "y": 305.5,
-    "height": 72,
-    "width": 348,
-    "end": 16
+    "y": 425,
+    "height": 64,
+    "width": 338,
+    "end": 21
   },
   "draft-es": {
-    "y": 321.25,
-    "height": 122,
-    "width": 314,
-    "end": 33
+    "y": 342.125,
+    "height": 124,
+    "width": 338,
+    "end": 21
   },
   "plan-es": {
-    "y": 345,
+    "y": 441,
     "height": 144,
     "width": 314,
     "end": 33
   },
   "modes-es": {
-    "y": 62,
-    "height": 64,
-    "width": 348,
-    "end": 16
+    "y": 143,
+    "height": 52,
+    "width": 314,
+    "end": 33
   },
   "stored-es": {
-    "y": 86,
+    "y": 115,
     "height": 44,
     "width": 314,
     "end": 33
   },
   "chats-ar": {
-    "y": 247.5,
-    "height": 72,
-    "width": 348,
-    "end": 16
+    "y": 425,
+    "height": 64,
+    "width": 338,
+    "end": 21
   },
   "draft-ar": {
-    "y": 321.25,
+    "y": 342.125,
     "height": 112,
-    "width": 314,
-    "end": 33
+    "width": 338,
+    "end": 21
   },
   "plan-ar": {
-    "y": 345,
+    "y": 441,
     "height": 144,
     "width": 314,
     "end": 33
   },
   "modes-ar": {
-    "y": 62,
-    "height": 64,
-    "width": 348,
-    "end": 16
+    "y": 143,
+    "height": 52,
+    "width": 314,
+    "end": 33
   },
   "stored-ar": {
-    "y": 86,
+    "y": 131,
     "height": 44,
     "width": 314,
     "end": 33

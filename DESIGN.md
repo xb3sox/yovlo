@@ -7,7 +7,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 ## Direction
 
 - **Feel (3 words):** calm, warm, honest.
-- **Direction:** the hand-lettered wordmark, ink actions, white pages (near black in dark), and peach only for what
+- **Direction:** the hand-lettered wordmark, ink actions, white cards on a soft grey page (near black in dark), and peach only for what
   is not sent or not confirmed yet.
 - **Product:** a dating assistant in a narrow browser side panel next to the dating site.
   It sorts chats, drafts replies in the user's voice and tracks dates. The user approves
@@ -19,12 +19,20 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - Side panel, 380 px wide, full height. Single column. No horizontal scroll.
 - 16 px page padding. 12 px gap between cards.
 - Keep the site switcher, pause control and settings beside the wordmark.
-- Today, Chats and Dates stay in the bottom bar. Matches and Insights open from Today.
-- Today leads with one next step. Its button names the step and starts it: "Write a reply" writes,
-  "Plan the date" opens the planner. Tools for meeting people sit under Matches.
-- The reply card has one order: tone, text, Send, Write another / Not like me, other options. The text box is always
+- Two places, Chats and Dates, in a floating bar at the bottom, with a round search button beside it. "This week" opens from Dates.
+- Chats leads with how many people wait, then one next step. Its button names the step and starts it: "Write a reply" writes,
+  "Plan the date" opens the planner. Under it, each person once: possible scams, your turn, sent automatically, everyone else.
+- One notice at a time, above the screen, safety first: a message about to go out, one that may have gone out, automatic
+  messages stopped, paused, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
+- Anything that runs by itself says so on Chats, and Pause stays in the header.
+- A chat and the date planner have no bottom bar: Back leads out. Everything rare is behind "…": ask for a number,
+  Snapchat or Instagram, Notes, Open in Tinder.
+- The reply sits at the bottom in one order: tone, text, versions, Send, Write another / Not like me. The text box is always
   there, with or without a draft or an AI. Words the user typed are never lost: they stay until sent, and can be
   restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
+- After Send: "Sent to Noa" and who is next, until they answer.
+- Dates leads with the next confirmed date as one green ticket, then "Did you meet?" once per date, then what waits,
+  "This week", and past dates on tap.
 - Moods are words, never emoji.
 - English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
 
@@ -33,15 +41,16 @@ website and dashboard. Colors, type, shapes, components and voice live in
 All in [`docs/BRAND.md`](docs/BRAND.md): the peach rule, the color table with token names, type
 faces, shapes, icons and one rule per component. Voice too. Do not copy values here.
 
-- **Panel type sizes:** screen title 30 px / 800, card title 14 px / 600, meta line 12 px / 400 with a
+- **Panel type sizes:** screen title 30 px / 800, setup title 36 px / 800, card title 14 px / 600, meta line 12 px / 400 with a
   12 px leading icon, button 14 px / 600, label 12 px / 500. No letter spacing in Arabic.
 - **Panel controls:** small buttons are 32 px tall with a 44 px tap area, icons 16 px. Buttons in a row
   share the width equally.
-- **Two-way switch:** grey track; the selected side is a raised pill with a count ("Upcoming 1").
+- **Switch between two or three:** grey pill track; the selected side is a raised pill ("Ask", "Off").
+- **Settings:** one list in two groups. A row is an icon tile, a name, what is set now, and a chevron; it opens a page of its own.
 - **Row or card of a person:** avatar (44 px circle), then title and meta lines, then a state label at
   the trailing edge. A button row sits under it.
-- **Empty state** (`EmptyState` in the panel kit): dashed 1 px border, `rounded-xl` radius,
-  32 px vertical / 16 px side padding, 12 px gap, centred. A 24 px icon in ink, then
+- **Empty state** (`EmptyState` in the panel kit): a card, 36 px vertical / 20 px side padding,
+  12 px gap, centred. A 24 px ink icon on a 48 px grey tile, then
   one line of 14 px quiet text that says what will show here, then at most one small button as
   the way forward. Never a blank screen.
 
@@ -141,7 +150,7 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 
 ### Depth and motion
 
-- Flat, as in the panel: 1 px borders, no glass, no card shadows.
+- As in the panel: white cards on the soft grey page with `shadow-soft`. No glass.
 - No washes and no gradients, also not in the hero.
 - Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
   per element) or the sample reply. No parallax, no scroll-linked animation, no auto-playing

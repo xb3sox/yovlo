@@ -2,6 +2,13 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-26 - No auto-swipe
+
+- **Status:** Accepted (owner), part of `docs/specs/redesign.md`. Replaces every mention of auto-swipe below.
+- **Decision:** YOVLO never swipes. It is off for everyone, also for who had it on, who is told once. Learning from swipes and reading Tinder's search settings stop too.
+- **Why:** it carries the most risk for the user's Tinder account and does not help with the first reply or the date.
+- **To undo:** the choice is not kept, so everyone would have to turn it on again.
+
 ## 2026-12-24 - Only Copilot in the EU, EEA and UK
 
 - **Status:** In force until counsel clears it (#183), #367. The owner lifts it with `YOVLO_AUTOMATION_EU_UK=on` (`docs/runbook.md`).

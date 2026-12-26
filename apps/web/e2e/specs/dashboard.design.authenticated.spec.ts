@@ -89,9 +89,12 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     if (size.width < 640) {
       const metric = activityChart.getByRole("combobox");
       await expect(metric).toHaveValue("sent");
-      await metric.selectOption("likes");
+      await metric.selectOption("dates");
       await expect(
-        activityChart.getByRole("columnheader", { name: "Likes", exact: true }),
+        activityChart.getByRole("columnheader", {
+          name: "Confirmed dates",
+          exact: true,
+        }),
       ).toHaveCount(1);
       await metric.selectOption("all");
     } else {
@@ -102,14 +105,20 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
         activityChart.getByRole("button", { name: "Messages", exact: true }),
       ).toHaveAttribute("aria-pressed", "true");
       await expect(
-        activityChart.getByRole("columnheader", { name: "Likes", exact: true }),
+        activityChart.getByRole("columnheader", {
+          name: "Confirmed dates",
+          exact: true,
+        }),
       ).toHaveCount(0);
       await activityChart
         .getByRole("button", { name: "All", exact: true })
         .click();
     }
     await expect(
-      activityChart.getByRole("columnheader", { name: "Likes", exact: true }),
+      activityChart.getByRole("columnheader", {
+        name: "Confirmed dates",
+        exact: true,
+      }),
     ).toHaveCount(1);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,

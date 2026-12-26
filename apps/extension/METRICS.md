@@ -10,21 +10,22 @@ What YOVLO measures, which event feeds each number, how to read it, and the targ
 
 ## Events
 
-| Event                        | When                                   | Properties                                |
-| ---------------------------- | -------------------------------------- | ----------------------------------------- |
-| `yovlo_date_confirmed`       | A date turns confirmed (once per date) | none                                      |
-| `yovlo_draft_sent`           | A panel Send, once Tinder shows it     | `as`: `asis`, `edited`, `own`; `at` (ms)  |
-| `yovlo_not_like_me`          | "Not like me" on a draft               | none                                      |
-| `yovlo_paused`               | Pause or Resume                        | `paused`, `from`: header, settings, today |
-| `yovlo_autopilot_off`        | Autopilot left (preset or one action)  | none                                      |
-| `yovlo_restriction_reported` | Settings → Report a Tinder restriction | none (sent only with usage stats on)      |
-| `yovlo_selector_broken`      | DOM canary paused auto (panel open)    | `which`: main, composer, thread; `at`     |
-| `yovlo_activity`             | Counts since the last flush            | `kind`, `via`, `count`                    |
-| `yovlo_mode_changed`         | A mode preset is picked                | `mode`                                    |
-| `yovlo_onboarded`            | First run finished                     | none                                      |
-| `yovlo_onboarding_step`      | A first-run step shown                 | `step`: welcome … mode (see Funnel)       |
-| `yovlo_survey_answered`      | Tester survey sent (once, day 7+)      | `score`: 0-10; `reason`: a fixed label    |
-| `yovlo_survey_dismissed`     | Tester survey closed without an answer | none                                      |
+| Event                        | When                                          | Properties                                      |
+| ---------------------------- | --------------------------------------------- | ----------------------------------------------- |
+| `yovlo_date_confirmed`       | A date turns confirmed (once per date)        | none                                            |
+| `yovlo_draft_sent`           | A panel Send, once Tinder shows it            | `as`: `asis`, `edited`, `own`; `at` (ms)        |
+| `yovlo_not_like_me`          | "Not like me" on a draft                      | none                                            |
+| `yovlo_paused`               | Pause or Resume                               | `paused`, `from`: header, settings, chats       |
+| `yovlo_autopilot_off`        | Autopilot left (preset or one action)         | none                                            |
+| `yovlo_restriction_reported` | Settings → Help → Report a Tinder restriction | none (sent only with usage stats on)            |
+| `yovlo_selector_broken`      | DOM canary paused auto (panel open)           | `which`: main, composer, thread; `at`           |
+| `yovlo_activity`             | Counts since the last flush                   | `kind`, `via`, `count`                          |
+| `yovlo_mode_changed`         | The levels now match a mode                   | `mode`                                          |
+| `yovlo_onboarded`            | First run finished                            | none                                            |
+| `yovlo_onboarding_step`      | A first-run step shown                        | `step`: welcome … cloud (see Funnel); `version` |
+| `yovlo_ai_picked`            | First run ended on this choice                | `ai`: builtin, cloud, skip; `version`           |
+| `yovlo_survey_answered`      | Tester survey sent (once, day 7+)             | `score`: 0-10; `reason`: a fixed label          |
+| `yovlo_survey_dismissed`     | Tester survey closed without an answer        | none                                            |
 
 ## Weekly per-tester query (PostHog SQL)
 
@@ -67,12 +68,12 @@ Where people drop between the landing page and a first date. Each step counts di
 | --- | -------------------- | ----------------------------------------------- | --------------------------------------------------- |
 | 1   | Landing page viewed  | `landing_view` (`locale`, `utm_*`)              | Web home page, after cookie consent (`measurement`) |
 | 2   | Store button clicked | `install_click` (`store`, `locale`, `utm_*`)    | Web hero and footer, after cookie consent           |
-| 3   | First-run step shown | `yovlo_onboarding_step` (`step`, in this order) | Panel: welcome, disclosure, connect, mode           |
+| 3   | First-run step shown | `yovlo_onboarding_step` (`step`, in this order) | Panel: welcome, disclosure, ai, cloud               |
 | 4   | First run finished   | `yovlo_onboarded`                               | Panel                                               |
 | 5   | First draft sent     | first `yovlo_draft_sent` (`as` asis or edited)  | Panel                                               |
 | 6   | First date confirmed | first `yovlo_date_confirmed`                    | Panel                                               |
 
-- **Consent:** web events need the cookie banner's measurement consent (`src/modules/marketing/analytics/funnel.ts` in `apps/web`); `utm_*` is kept only as a short lowercase slug, and nothing a visitor typed is sent. Extension events need usage stats on, so step 3 counts only testers with usage stats on while the step is shown; a fresh install can only turn it on at `mode`, the last step (an optional switch, off by default), so the extension funnel is read from `mode` on; earlier steps count returning testers only.
+- **Consent:** web events need the cookie banner's measurement consent (`src/modules/marketing/analytics/funnel.ts` in `apps/web`); `utm_*` is kept only as a short lowercase slug, and nothing a visitor typed is sent. Extension events need usage stats on, so step 3 counts only testers with usage stats on while the step is shown; a fresh install can first turn it on at `disclosure` (an optional switch, off by default), so the extension funnel is read from `ai` on; earlier steps count returning testers only. `cloud` is shown only to people who pick YOVLO Cloud.
 - **Web provider:** steps 1-2 go to the web app's analytics provider. With PostHog on the web (`packages/analytics/web/src/providers/index.tsx`) the query below covers the whole funnel; with Vercel Analytics, read steps 1-2 in its Events view and run the query for steps 3-6.
 
 ```sql
@@ -101,6 +102,39 @@ SELECT toStartOfWeek(reached) AS week, step, count() AS people
 FROM firsts
 GROUP BY week, step
 ORDER BY week DESC, step
+```
+
+### Activation: first YOVLO draft sent within 7 days (target 30%)
+
+One row per week that people finished first run. Each person counts once, against their own 7 days; people whose 7 days are not over are left out.
+
+```sql
+WITH people AS (
+  SELECT
+    person_id,
+    minIf(timestamp, event = 'yovlo_onboarded') AS started,
+    argMinIf(properties.ai, timestamp, event = 'yovlo_ai_picked') AS ai,
+    -- A send can be reported late: its own `at` says when it happened.
+    minIf(
+      if(properties.at IS NOT NULL, fromUnixTimestamp64Milli(toInt64(properties.at)), timestamp),
+      event = 'yovlo_draft_sent' AND properties.as IN ('asis', 'edited')
+    ) AS first_draft,
+    countIf(event = 'yovlo_onboarded') AS finished,
+    countIf(event = 'yovlo_draft_sent' AND properties.as IN ('asis', 'edited')) AS drafts
+  FROM events
+  WHERE event IN ('yovlo_onboarded', 'yovlo_ai_picked', 'yovlo_draft_sent')
+  GROUP BY person_id
+)
+SELECT
+  toStartOfWeek(started) AS week,
+  ai,
+  count() AS finished_first_run,
+  countIf(drafts > 0 AND first_draft <= started + INTERVAL 7 DAY) AS activated,
+  round(100 * activated / finished_first_run) AS percent
+FROM people
+WHERE finished > 0 AND started <= now() - INTERVAL 7 DAY
+GROUP BY week, ai
+ORDER BY week DESC, ai
 ```
 
 - **Drop-off:** `people` of a step divided by the step before it in the same week (step 3 rows in first-run order).
@@ -146,7 +180,7 @@ These need a source outside PostHog, or combine two:
 
 ## Tester survey
 
-- **What:** two questions in the side panel's Today screen: how likely the tester is to recommend YOVLO (NPS, 0-10) and what almost made them quit (one fixed choice: setup, trust, drafts, speed, bugs, price, nothing, other).
+- **What:** two questions in the side panel's Chats screen: how likely the tester is to recommend YOVLO (NPS, 0-10) and what almost made them quit (one fixed choice: setup, trust, drafts, speed, bugs, price, nothing, other).
 - **When:** once, 7 days after the tester first opens the panel after onboarding. Answering or tapping "No thanks" ends it for good.
 - **Privacy:** shown only with usage stats on (`telemetryConsent`). Fixed choices only, no free text, so no names, chats or places can be sent. Code: `apps/extension/src/modules/yovlo/lib/survey.ts`.
 - **Events:** `yovlo_survey_answered` (`score`, `reason`) and `yovlo_survey_dismissed`.
@@ -220,7 +254,7 @@ Any Tinder restriction report is urgent: it can mean Tinder changed its detectio
 
 1. **Insight:** Product analytics → New insight → Trends. Series: event `yovlo_restriction_reported`, Total count. Interval: Day. Date range: last 7 days. Save as "Tinder restriction reports".
 2. **Alert:** on the saved insight, Alerts → New alert. Name "Tinder restriction reported". Condition: series value **is above 0** (absolute value), checked **hourly**, for the current interval (today). Notify: the owner's email (and a Slack channel if connected under Settings → Integrations). Enable.
-3. **Test:** with usage stats on in a dev build, Settings → Report a Tinder restriction once; the alert fires within the next hourly check. Prefer a dev build pointed at a separate PostHog project; if it goes to production, note the test so the weekly review does not count it.
+3. **Test:** with usage stats on in a dev build, Settings → Help → Report a Tinder restriction once; the alert fires within the next hourly check. Prefer a dev build pointed at a separate PostHog project; if it goes to production, note the test so the weekly review does not count it.
 4. **On alert:** check the weekly per-tester query for `restrictions`, contact the tester, and if two or more arrive within 24 hours set `YOVLO_AUTOMATION=off` and redeploy via `CI / Publish / Web`.
 
 PostHog menu names change; if a step does not match, follow PostHog's Alerts docs for Trends insights with the same condition.

@@ -17,14 +17,7 @@ import {
   canaryRound,
 } from "~/modules/yovlo/lib/canary";
 import { mayReadPage } from "~/modules/yovlo/lib/disclosure";
-import { startAutoSwipe } from "~/modules/yovlo/lib/engine";
 import { removeGlow, setGlow } from "~/modules/yovlo/lib/glow";
-import {
-  findHubButton,
-  hubNameOf,
-  isExplorePage,
-  isHubPage,
-} from "~/modules/yovlo/lib/hubs";
 import {
   DEFAULT_PLATFORM,
   PLATFORMS,
@@ -32,33 +25,13 @@ import {
   requiredSiteHosts,
   waitFor,
 } from "~/modules/yovlo/lib/platforms";
-import {
-  isTinderSettingsPage,
-  readTinderPrefs,
-} from "~/modules/yovlo/lib/prefs";
 import { hasAuto, storage } from "~/modules/yovlo/lib/storage";
-import { cardTraits } from "~/modules/yovlo/lib/taste";
 import { syncMatchList, syncOpenThread } from "~/modules/yovlo/lib/tinder-sync";
 
 import type { Platform } from "~/modules/yovlo/lib/platforms";
-import type { Signal } from "~/modules/yovlo/lib/taste";
-
-/** Tinder's own swipe shortcuts and buttons → what the user meant. */
-const KEY_SIGNAL: Record<string, Signal> = {
-  ArrowRight: "like",
-  ArrowLeft: "pass",
-  Enter: "superLike",
-};
-const BUTTON_SIGNAL: Record<string, Signal> = {
-  like: "like",
-  nope: "pass",
-  "super like": "superLike",
-};
 
 /** This tab's site; set from the page URL when the script starts. */
 let platform: Platform = PLATFORMS[DEFAULT_PLATFORM];
-
-const cardText = () => platform.stackText(document);
 
 /** Pages the panel may open in place: Tinder's own /app/… routes only. */
 const SAFE_PATH = /^\/app\/[\w/-]{1,80}$/;
@@ -92,9 +65,6 @@ const goTo = async (path: string) => {
   return waitFor(() => location.pathname === path, 2000);
 };
 
-/** Data disclosure accepted, as of the last tick (sync reads like swipe learning use it). */
-let pageReadable = false;
-
 /** Runs `tick` every `ms` while the extension lives, logging (not dying on) failures. */
 const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
   void (async () => {
@@ -102,8 +72,7 @@ const every = (ms: number, name: string, tick: () => Promise<unknown>) => {
       await new Promise((r) => setTimeout(r, ms));
       if (!alive()) return; // reloaded: the new copy takes over, quietly
       // Nothing is read from the page until the data disclosure is accepted.
-      pageReadable = await mayReadPage().catch(() => false);
-      if (!pageReadable) continue;
+      if (!(await mayReadPage().catch(() => false))) continue;
       await tick().catch((error: unknown) => {
         if (alive()) logger.warn(`[yovlo] ${name} failed`, error);
       });
@@ -167,25 +136,6 @@ export default defineContentScript({
       }
       return true;
     });
-
-    // First Impressions: the panel reads the card and fills Tinder's box.
-    onMessage(Message.CARD_INFO, ({ sender }) => {
-      if (sender.id !== chrome.runtime.id || !platform.isSwipePage(document))
-        return null;
-      const text =
-        platform.stackText(document) || platform.recsProfileText(document);
-      return text
-        ? { ...platform.cardIdentity(text), text: text.slice(0, 4000) }
-        : null;
-    });
-    onMessage(
-      Message.FILL_IMPRESSION,
-      ({ data: text, sender }) =>
-        sender.id === chrome.runtime.id &&
-        typeof text === "string" &&
-        text.length <= 500 &&
-        platform.fillImpression(document, text),
-    );
 
     // Autopilot's chat round: when the user has left Tinder alone a while,
     // open one chat that has a ready, safe draft, let it send, come back.
@@ -284,104 +234,6 @@ export default defineContentScript({
       )
         return;
       await storage.setProfile({ ...parsed, importedAt: Date.now() });
-    });
-
-    // Tinder's discovery settings (age, distance, who): read only those fields.
-    every(2000, "prefs import", async () => {
-      if (!isTinderSettingsPage(location.href)) return;
-      const read = readTinderPrefs(document);
-      if (!read) return; // page still loading
-      const saved = await storage.getTinderPrefs();
-      if (
-        saved &&
-        JSON.stringify({ ...saved, at: 0 }) ===
-          JSON.stringify({ ...read, at: 0 })
-      )
-        return;
-      await storage.setTinderPrefs(read);
-    });
-
-    // The user's own swipes teach YOVLO their taste. YOVLO's swipes are
-    // synthetic (untrusted) events, so they never count.
-    let opened = { text: "", at: 0 };
-    every(800, "card watch", async () => {
-      if (platform.isCardOpen(document))
-        opened = { text: cardText(), at: Date.now() };
-    });
-    const learn = (signal: Signal) => {
-      if (!pageReadable || !platform.isRecsPage(location.href)) return;
-      // An opened card shows its lifestyle and interests; a closed one rarely
-      // does, so use the card they opened a moment ago when there is one.
-      const text =
-        !platform.isCardOpen(document) && Date.now() - opened.at < 60_000
-          ? opened.text
-          : cardText();
-      opened = { text: "", at: 0 };
-      void storage.learnSwipe(cardTraits(text), signal);
-    };
-    window.addEventListener(
-      "keydown",
-      (e) => {
-        if (!e.isTrusted || e.repeat) return;
-        const signal = KEY_SIGNAL[e.key];
-        if (signal) learn(signal);
-      },
-      true,
-    );
-    window.addEventListener(
-      "click",
-      (e) => {
-        if (!e.isTrusted || !(e.target instanceof Element)) return;
-        const button = e.target.closest("button");
-        const label = (
-          button?.innerText.trim() ||
-          button?.getAttribute("aria-label") ||
-          ""
-        ).toLowerCase();
-        const signal = BUTTON_SIGNAL[label];
-        if (signal) learn(signal);
-      },
-      true,
-    );
-
-    // Explore hubs: open the one the panel asked for; remember each hub's path.
-    every(1500, "explore", async () => {
-      if (isHubPage(location.href)) {
-        const name = hubNameOf(document.querySelector("main")?.innerText ?? "");
-        const paths = await storage.getHubPaths();
-        const path = location.pathname.replace(/\/profile$/, "");
-        if (name && paths[name] !== path)
-          await storage.setHubPaths({ ...paths, [name]: path });
-        return;
-      }
-      if (!isExplorePage(location.href)) return;
-      const request = await storage.getHubRequest();
-      if (!request) return;
-      if (Date.now() - request.at > 60_000) {
-        // Never opened: the hub isn't spent for today, retry it later.
-        await storage.setHubRequest(null);
-        const { hubsDone = {} } = await storage.getAutoSwipe();
-        const day = new Date(request.at).toISOString().slice(0, 10);
-        if (hubsDone[request.hub] === day) {
-          const { [request.hub]: _missed, ...rest } = hubsDone;
-          await storage.setAutoSwipe({ hubsDone: rest });
-        }
-        return;
-      }
-      const button = findHubButton(document, request.hub);
-      if (!button) return; // grid still loading
-      await storage.setHubRequest(null);
-      if (button instanceof HTMLElement) button.click();
-    });
-
-    // Watchdog: (re)starts the swipe engine whenever auto-swipe is on, on recs.
-    every(4000, "auto-swipe", async () => {
-      if (
-        platform.isSwipePage(document) &&
-        (await storage.getSettings()).actions.swipe === "auto"
-      ) {
-        void startAutoSwipe(platform);
-      }
     });
   },
 });

@@ -3,11 +3,11 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { appConfig } from "~/config/app";
 import { getTranslation } from "~/lib/i18n";
-import { PanelAvatar, PanelTabs } from "~/modules/marketing/home/panel";
+import { PanelAvatar } from "~/modules/marketing/home/panel";
 import { SampleReply } from "~/modules/marketing/home/sample-reply";
 
 const bubble = "w-fit max-w-[300px] rounded-[20px] px-3.5 py-2.5";
-const theirs = "bg-theirs text-theirs-foreground rounded-es-md";
+const theirs = "bg-card text-card-foreground shadow-soft rounded-es-md";
 
 /**
  * The panel, docked where the browser docks it. Its words are the extension's
@@ -40,18 +40,8 @@ export const SampleChat = async () => {
         <span className="flex-1 text-lg font-bold">
           {t("marketing:sample.name")}
         </span>
-        <Icons.ExternalLink className="size-5 rtl:-scale-x-100" />
+        <Icons.Ellipsis className="size-5" />
       </div>
-      <div
-        aria-hidden="true"
-        className="bg-muted text-muted-foreground mx-4 hidden grid-cols-2 rounded-xl p-1 text-center text-[13px] leading-9 font-semibold lg:grid"
-      >
-        <span className="bg-background text-foreground rounded-[9px]">
-          {t("extension:chat.chat")}
-        </span>
-        <span>{t("extension:chat.memory")}</span>
-      </div>
-
       <div className="grid gap-2 rounded-[20px] border p-4 text-[15px] leading-[22px] md:gap-3 md:rounded-none md:border-0 md:p-0 lg:gap-2 lg:px-4 lg:pt-2.5 lg:pb-4">
         <p className="text-muted-foreground text-[13px] leading-[18px] lg:hidden">
           {label}
@@ -101,6 +91,28 @@ export const SampleChat = async () => {
               <Icons.ChevronDown className="size-4" />
             </span>
           }
+          options={
+            <div
+              aria-hidden="true"
+              className="hidden grid-cols-2 gap-2 lg:grid"
+            >
+              {[t("marketing:sample.draft"), t("marketing:sample.option")].map(
+                (option, i) => (
+                  <span
+                    key={option}
+                    className={cn(
+                      "truncate rounded-full border px-4 py-2.5 text-[13px]",
+                      i
+                        ? "text-muted-foreground"
+                        : "border-foreground font-medium",
+                    )}
+                  >
+                    {option}
+                  </span>
+                ),
+              )}
+            </div>
+          }
           extras={
             <div aria-hidden="true" className="hidden lg:block">
               <div className="text-muted-foreground flex min-h-11 items-center justify-between text-[13px] font-semibold">
@@ -113,20 +125,9 @@ export const SampleChat = async () => {
                   {t("extension:chat.dislike")}
                 </span>
               </div>
-              <div className="mt-2 hidden border-t pt-3 pb-0.5 [@media(min-height:880px)]:block">
-                <p className="text-muted-foreground mb-2 text-[13px]">
-                  {t("extension:chat.options")}
-                </p>
-                <p className="text-muted-foreground">
-                  {t("marketing:sample.option")}
-                </p>
-              </div>
             </div>
           }
         />
-      </div>
-      <div aria-hidden="true" className="mt-auto hidden lg:block">
-        <PanelTabs />
       </div>
     </aside>
   );

@@ -36,8 +36,8 @@ Edit the bracketed parts. Sign with your first name.
 > cannot lift a restriction; only Tinder can. You can appeal in the Tinder app
 > (Settings → Help).
 >
-> To keep it from happening again: tap **Pause** in the YOVLO panel, set Swipe
-> to Off and keep chat on Ask, so nothing goes out without your tap. Tinder may
+> To keep it from happening again: tap **Pause** in the YOVLO panel, or
+> keep Settings → Advanced → Autopilot on Copilot, so nothing goes out without your tap. Tinder may
 > restrict automation, and we never promise it is safe.
 >
 > If you tell us your YOVLO version and what was on Auto when it happened, we
@@ -48,7 +48,7 @@ Edit the bracketed parts. Sign with your first name.
 > Hi [name], thanks for the report. YOVLO only drafts with an AI you set up.
 > Please check:
 >
-> 1. Settings → AI: at least one AI is set up and its test passes (an API key,
+> 1. Settings → AI (your own: "Use my own AI"): at least one AI is set up and its test passes (an API key,
 >    Ollama, or Chrome's built-in model). With no AI, there is no draft.
 > 2. Your key still has credit with that provider.
 > 3. The Tinder tab is open and visible; automatic drafting starts only there.

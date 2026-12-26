@@ -7,6 +7,7 @@ import {
   expectTheme,
   watchErrors,
 } from "../helpers/a11y";
+import { saveRepliesOnAuto } from "../helpers/region";
 
 /** Labels per panel language. */
 const LOCALES = {
@@ -54,6 +55,7 @@ for (const [locale, l] of Object.entries(LOCALES))
         (data) => chrome.storage.local.set(data),
         seed(locale, mode),
       );
+      await saveRepliesOnAuto(context, page);
       await page.reload();
       await expectTheme(page, mode);
       await expect(page.getByText(l.paused)).toBeVisible({ timeout: 15_000 });
@@ -98,6 +100,7 @@ test("a pause that lifts by itself never flashes its banner", async ({
     (data) => chrome.storage.local.set(data),
     seed("en", "dark"),
   );
+  await saveRepliesOnAuto(context, page);
   await page.reload();
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
 

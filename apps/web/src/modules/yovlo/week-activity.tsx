@@ -34,7 +34,7 @@ export function WeekTotal({
   activity,
   now,
   kind,
-}: WeekActivityProps & { kind: "sent" | "likes" | "dates" }) {
+}: WeekActivityProps & { kind: "sent" | "dates" }) {
   const { i18n } = useTranslation("dashboard");
   const days = dailyActivity(activity, now, useBrowserTimeZone());
 

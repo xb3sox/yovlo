@@ -580,7 +580,7 @@ const PlanForm = ({
           )}
         </Card>
       ) : (
-        <div className="bg-background sticky bottom-20 z-[5] border-t pt-2 pb-1">
+        <div className="bg-background sticky bottom-0 z-[5] border-t pt-2 pb-3">
           {needsAi && !busy ? (
             <AiNotice
               isAnswer

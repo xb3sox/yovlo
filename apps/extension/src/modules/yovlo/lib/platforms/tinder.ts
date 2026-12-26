@@ -1,31 +1,13 @@
 import {
-  LIKES_BACK_AFTER,
-  cardIdentity,
-  closeCard,
   composerValue,
   currentMatchName,
-  dispatchSwipe,
   extractThread,
-  fillImpression,
-  hasRecsCard,
-  isCardOpen,
   isConversationPage,
   isOwnProfilePage,
-  isRecsPage,
-  isSwipePage,
-  likesGone,
   loggedOutState,
-  nextPhoto,
-  openCard,
   parseProfileText,
-  readCardSignals,
   readMatchList,
-  recsFingerprint,
-  recsProfileText,
   sendIntoComposer,
-  stackText,
-  superLike,
-  superLikesLeft,
   tinderMatchId,
 } from "../tinder";
 import { SITES } from "./sites";
@@ -39,7 +21,6 @@ export const tinder: Platform = {
 
   matches: (url) => TINDER_URL.test(url ?? ""),
   isConversationPage,
-  isRecsPage,
   isOwnProfilePage,
   loggedOutState: (doc) => loggedOutState(doc),
   matchId: tinderMatchId,
@@ -47,8 +28,6 @@ export const tinder: Platform = {
   paths: {
     recs: "/app/recs",
     profile: "/app/profile",
-    settings: "/app/settings",
-    explore: "/app/explore",
     thread: (matchId) => `/app/messages/${matchId}`,
   },
 
@@ -58,24 +37,6 @@ export const tinder: Platform = {
 
   composerValue,
   sendIntoComposer,
-  fillImpression,
 
-  isSwipePage,
-  hasRecsCard,
-  isCardOpen,
-  stackText,
-  recsProfileText,
-  recsFingerprint,
-  cardIdentity,
-  readCardSignals,
   parseProfileText,
-  openCard,
-  closeCard,
-  nextPhoto,
-  swipe: dispatchSwipe,
-  superLike,
-
-  likesGone,
-  superLikesLeft,
-  likesBackAfter: LIKES_BACK_AFTER,
 };

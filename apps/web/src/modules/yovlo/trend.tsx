@@ -24,6 +24,7 @@ interface YovloTrendProps {
   isPremium: boolean;
 }
 export const YovloTrend = async ({ weeks, isPremium }: YovloTrendProps) => {
+  if (!isPremium && !isPlusOnSale()) return null;
   const { t, i18n } = await getTranslation({ ns: ["dashboard", "billing"] });
   const title = t("user.yovlo.trend.title");
   if (!isPremium)
@@ -43,23 +44,17 @@ export const YovloTrend = async ({ weeks, isPremium }: YovloTrendProps) => {
             {t("user.yovlo.trend.premium")}
           </p>
         </div>
-        {isPlusOnSale() ? (
-          <TurboLink
-            href={pathsConfig.dashboard.user.settings.billing}
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "col-start-2 justify-self-start sm:ms-auto",
-            })}
-          >
-            {t("user.yovlo.trend.upgrade")}
-            <Icons.ArrowUpRight className="size-4" aria-hidden />
-          </TurboLink>
-        ) : (
-          <span className="text-muted-foreground col-start-2 justify-self-start text-sm sm:ms-auto">
-            {t("billing:comingLater")}
-          </span>
-        )}
+        <TurboLink
+          href={pathsConfig.dashboard.user.settings.billing}
+          className={buttonVariants({
+            variant: "outline",
+            size: "sm",
+            className: "col-start-2 justify-self-start sm:ms-auto",
+          })}
+        >
+          {t("user.yovlo.trend.upgrade")}
+          <Icons.ArrowUpRight className="size-4" aria-hidden />
+        </TurboLink>
       </Card>
     );
   const number = new Intl.NumberFormat(intlLocale(i18n.language));

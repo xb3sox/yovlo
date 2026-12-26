@@ -47,9 +47,9 @@
       "height": 800,
       "file": "apps/extension/store-assets/{lang}/screenshot-2-1280x800.png",
       "alt": {
-        "en": "The YOVLO chat list: a possible scam on top, a reply that is ready and a plan that is pending",
-        "es": "La lista de chats de YOVLO: una posible estafa arriba, una respuesta lista y un plan pendiente",
-        "ar": "قائمة المحادثات في YOVLO: احتيال محتمل في الأعلى، ورد جاهز، وموعد بانتظار الرد"
+        "en": "The YOVLO chat list: a date to confirm on top, then a possible scam",
+        "es": "La lista de chats de YOVLO: una cita por confirmar arriba y, debajo, una posible estafa",
+        "ar": "قائمة المحادثات في YOVLO: موعد ينتظر التأكيد في الأعلى، وتحته احتيال محتمل"
       }
     },
     {
@@ -112,9 +112,9 @@
       "height": 800,
       "file": "apps/web/public/images/panel/modes-{lang}.png",
       "alt": {
-        "en": "The mode setting in the YOVLO panel: Copilot is on, and Autopilot is not available in the EU, EEA and UK",
-        "es": "El modo en los ajustes de YOVLO: Copilot está activado y Autopilot no está disponible en la UE, el EEE ni el Reino Unido",
-        "ar": "إعداد الوضع في لوحة YOVLO: وضع المساعد مفعّل، والوضع التلقائي غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة"
+        "en": "Automatic messages in the YOVLO panel, set to Ask. Autopilot is not available in the EU, EEA and UK",
+        "es": "Los mensajes automáticos en YOVLO, en Preguntar. Autopilot no está disponible en la UE, el EEE ni el Reino Unido",
+        "ar": "الرسائل التلقائية في لوحة YOVLO على خيار «اسألني». الوضع التلقائي غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة"
       }
     },
     {

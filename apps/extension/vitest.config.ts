@@ -12,7 +12,7 @@ export default mergeConfig(baseConfig, {
       // CONSTRAINTS.md → Coverage. Raise these, never lower them.
       thresholds: {
         lines: 72,
-        "src/modules/yovlo/lib/engine.ts": { lines: 80 },
+        "src/modules/yovlo/lib/auto-draft.ts": { lines: 80 },
         "src/modules/yovlo/lib/sync.ts": { lines: 80 },
       },
     },

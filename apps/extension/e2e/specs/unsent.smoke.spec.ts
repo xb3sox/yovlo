@@ -52,19 +52,21 @@ test("a typed reply survives Notes and Back", async ({
   extensionId,
 }) => {
   const page = await openPanel(context, extensionId);
-  const row = page.getByRole("listitem").filter({ hasText: "Lea" });
-  await row.getByRole("button").click();
+  const row = page.locator('[data-match="m-draft"]');
+  await row.click();
   const box = page.getByRole("textbox", { name: "Suggested reply" });
   await box.fill("My own words");
 
-  await page.getByRole("radio", { name: "Notes" }).click();
-  await page.getByRole("radio", { name: "Chat" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Notes" }).click();
+  await expect(page.getByRole("heading", { name: "Notes: Lea" })).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
   await expect(box).toHaveValue("My own words");
 
   await page.getByRole("button", { name: "Back" }).click();
   // The keyboard is back on the row it came from.
-  await expect(row.getByRole("button")).toBeFocused();
-  await row.getByRole("button").click();
+  await expect(row).toBeFocused();
+  await row.click();
   await expect(box).toHaveValue("My own words");
 
   // Kept in memory only: nothing typed reaches storage.
@@ -123,8 +125,8 @@ test("a reply can be written with no draft and no AI", async ({
 
 test("a half-planned date survives Back", async ({ context, extensionId }) => {
   const page = await openPanel(context, extensionId);
-  await page.getByText("Lea", { exact: true }).click();
-  const askOut = page.getByRole("button", { name: /^Ask out/ });
+  await page.locator('[data-match="m-draft"]').click();
+  const askOut = page.getByRole("button", { name: /^Ask Lea out/ });
   await askOut.click();
   await page.getByRole("radio", { name: "Dinner" }).click();
   await page.getByRole("radio", { name: /^9/ }).click();
@@ -185,6 +187,8 @@ test("sent words stay until they arrive, then the box is empty", async ({
       ),
     });
   });
+  await expect(page.getByText("Sent to Sam")).toBeVisible();
+  await page.getByRole("button", { name: "Write Sam another message" }).click();
   await expect(box).toHaveValue("");
 });
 
@@ -238,7 +242,7 @@ test("a sent invitation is kept until it arrives", async ({
   extensionId,
 }) => {
   const page = await openPanel(context, extensionId);
-  await page.getByText("Lea", { exact: true }).click();
+  await page.locator('[data-match="m-draft"]').click();
   const when = new Date(Date.now() + 2 * 86_400_000);
   when.setHours(19, 0, 0, 0);
   // A failed invitation opens the plan with its text.
@@ -257,9 +261,11 @@ test("a sent invitation is kept until it arrives", async ({
     .fill("Dinner with me on Friday?");
   await page.getByRole("button", { name: "Send invitation" }).click();
   // Another send took the slot and this one never arrived.
-  await expect(page.getByRole("button", { name: /^Ask out/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Ask Lea out/ }),
+  ).toBeVisible();
   await page.evaluate(() => chrome.storage.local.set({ outbox: null }));
-  await page.getByRole("button", { name: /^Ask out/ }).click();
+  await page.getByRole("button", { name: /^Ask Lea out/ }).click();
   await expect(page.getByRole("textbox", { name: "Invitation" })).toHaveValue(
     "Dinner with me on Friday?",
   );

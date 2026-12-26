@@ -34,6 +34,12 @@ describe("what someone without a working AI has to do", () => {
       },
       "connect",
     ],
+    ["a browser AI on its way", { builtin: "downloading" }, "downloading"],
+    [
+      "a browser AI on its way, and free drafts to turn on",
+      { builtin: "downloading", account: left(20) },
+      "cloudOff",
+    ],
     ["a browser AI to download first", { builtin: "downloadable" }, "connect"],
     [
       "a hosted AI without its key",

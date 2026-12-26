@@ -9,15 +9,12 @@ never chose YOVLO, and can send messages on the user's behalf.
 
 ## 1. Inference of orientation from "who you want"
 
-**What is processed.** On Tinder's settings page the content script reads
-Tinder's discovery settings: age range, distance and the "Looking for" value
-("Women", "Men", "Everyone")
-(`apps/extension/src/modules/yovlo/lib/prefs.ts`, `readTinderPrefs`;
-`apps/extension/src/app/content/index.ts`, "prefs import"). It is stored as
-`tinderPrefs` in extension storage
-(`apps/extension/src/modules/yovlo/lib/storage.ts`, `KEYS.tinderPrefs`) and
-shown in the "Who you want" panel
-(`apps/extension/src/modules/yovlo/components/panel/prefs.tsx`).
+**What is processed.** Nothing new since auto-swipe was removed (2026-12-26):
+YOVLO no longer reads Tinder's discovery settings. A device that ran an older
+version may still hold what it read then: age range, distance and the "Looking
+for" value ("Women", "Men", "Everyone"), as `tinderPrefs` in extension storage
+(`apps/extension/src/modules/yovlo/lib/storage.ts`, `KEYS.tinderPrefs`). It is
+no longer shown or used.
 
 **Risk.** "Looking for" combined with the user's own gender reveals sexual
 orientation, a special category.
@@ -29,10 +26,8 @@ orientation, a special category.
   prompt (`lib/ai.ts`, `lib/ask.ts`) or telemetry (`lib/telemetry.ts`).
 - The imported user profile has no gender field (`storage.ts`, `Profile`:
   name, lookingFor (relationship goal), bio, interests).
-- YOVLO's own filters are lifestyle and intent only: "never looks, body,
-  race or ethnicity" (`lib/prefs.ts` header, `Preferences`). The learned
-  taste model uses card words only and never reads photos (`lib/taste.ts`
-  header).
+- YOVLO filters nobody and no longer learns from swipes. The picks an older
+  version saved (`lib/prefs.ts`) are lifestyle and intent only, unused.
 - Deletable: **Settings → App → Delete all data**
   (`lib/delete-all.test.ts`) and exportable (`lib/export.ts`). A cloud copy
   that couldn't be deleted is retried (`lib/sync.test.tsx`). The device keeps
@@ -90,7 +85,8 @@ before drafting; sending on its own only when `settings.actions[...] ===
   text is content only, and never to share links or contact details unless
   asked; contact asks are filtered (`lib/ai.ts`, `unaskedOffApp`).
 - AI keys never reach the Tinder tab (`lib/secrets.ts`, `isTrusted`).
-- Telemetry is opt-in and carries no names, chats or photos
+- Telemetry is opt-in and carries no names, chats or photos; first run adds
+  only fixed labels (the step, and who writes drafts) and the app version
   (`packages/analytics/extension/src/providers/data-collection.ts`).
 
 ## Risks and actions

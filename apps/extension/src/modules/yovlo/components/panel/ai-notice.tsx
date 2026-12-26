@@ -9,13 +9,14 @@ import { markCheckout } from "~/modules/yovlo/lib/plan-refresh";
 
 import { BILLING_URL, PRICING_URL, SIGN_IN_URL } from "./account";
 import { CloudConsent } from "./consent";
-import { useNav } from "./kit";
+import { HIT, useNav } from "./kit";
 
 import type { AiNeed } from "~/modules/yovlo/lib/ai-need";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 
 /** What happened, in words. */
 export const AI_NEED_TEXT = {
+  downloading: "ai.downloading",
   connect: "ai.pick",
   signIn: "ai.pick",
   cloudOff: "ai.cloudOff",
@@ -120,7 +121,9 @@ export const AiNotice = ({
           </>
         ) : null}
       </p>
-      {need === "cloudOff" ? (
+      {need === "downloading" ? (
+        write
+      ) : need === "cloudOff" ? (
         <>
           <CloudConsent
             onTurnedOn={() => {
@@ -153,7 +156,7 @@ export const AiNotice = ({
             <Button
               size="lg"
               className={cn(WIDE, "px-3")}
-              onClick={() => nav.open({ screen: "settings", tab: "app" })}
+              onClick={() => nav.open({ screen: "settings", page: "ai" })}
             >
               {write ? null : <Icons.Sparkles />} {t("ai.connect")}
             </Button>
@@ -192,13 +195,27 @@ export const DraftProblem = ({
   onReady: () => void;
 }) => {
   const { t } = useT();
+  const nav = useNav();
   const needsAi = useNeedsAi(failed);
   if (!failed) return null;
   if (needsAi)
     return hasNotice ? null : <AiNotice isAnswer onReady={onReady} />;
   return (
-    <p id={id} role="alert" className="text-destructive text-xs">
-      {t(failed)}
-    </p>
+    <>
+      <p id={id} role="alert" className="text-destructive text-xs">
+        {t(failed)}
+      </p>
+      {/* The browser asks only where this AI is set up. */}
+      {failed === "ai.err.permission" ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className={cn(HIT, "self-start")}
+          onClick={() => nav.open({ screen: "settings", page: "ai" })}
+        >
+          {t("ai.open")}
+        </Button>
+      ) : null}
+    </>
   );
 };

@@ -47,9 +47,6 @@ export const openChat = (matchId?: string) => {
   );
 };
 
-/** Opens the swipe stack (where Tinder's own Boost button is). */
-export const openSwipe = () => void openTinder(platform.paths.recs);
-
 /** First run done: on to Tinder, off the profile page the import opened. */
 export const openAfterFirstRun = async () => {
   const tab = await tinderTab();
@@ -66,21 +63,6 @@ export const openAfterFirstRun = async () => {
 
 /** Opens the user's own tinder profile; the content script imports it. */
 export const openTinderProfile = () => void openTinder(platform.paths.profile);
-
-/**
- * Opens an Explore hub: straight to its page once YOVLO has seen it, else
- * via the Explore grid (the tinder tab clicks the hub by name).
- */
-export const openHub = async (hub: string) => {
-  const path = (await storage.getHubPaths())[hub];
-  if (path) return openTinder(path);
-  await storage.setHubRequest({ hub, at: Date.now() });
-  await openTinder(platform.paths.explore);
-};
-
-/** Opens tinder's settings; the content script reads only the discovery fields. */
-export const openTinderSettings = () =>
-  void openTinder(platform.paths.settings);
 
 /** Reverse image search (Google Lens) of a match's photo: is it someone else's? */
 export const checkPhoto = (photo: string) =>
