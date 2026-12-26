@@ -45,6 +45,25 @@ describe("who gets a like", () => {
     );
   });
 
+  // The chips are stored in English; the lines are Tinder's own.
+  it.each([
+    ["no kids", "Family Plans\nI don’t want children", "skip"],
+    ["no kids", "Family Plans\nI want children", "like"],
+    ["no kids", "Family Plans\nI have children and want more", "like"],
+    ["long distance", "Up for long-distance", "skip"],
+    ["long distance", "No long distance please", "like"],
+    ["married", "Happily married, just looking", "skip"],
+    ["married", "Not married", "like"],
+    ["smoker", "Smoking\nSmoker when drinking", "skip"],
+    ["smoker", "Smoking\nTrying to quit", "like"],
+    ["smoker", "Fumadora social", "skip"],
+    ["smoker", "No fumadora", "like"],
+    ["smoker", "غير مدخنة", "like"],
+    ["long distance", "علاقة عن بُعد", "skip"],
+  ])("deal-breaker chip %j on %j: %s", (chip, text, choice) => {
+    expect(decideCard(text, { ...ANYONE, boundaries: [chip] })).toBe(choice);
+  });
+
   it("reads a deal-breaker as plain words, never as a pattern", () => {
     const boundaries = ["c++ (daily)"];
     expect(decideCard("I write C++ (daily)", { ...ANYONE, boundaries })).toBe(

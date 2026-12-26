@@ -678,7 +678,7 @@
   },
   "like": {
     "title": "Dar likes por mí",
-    "desc": "Hasta {{max}} likes al día. Omite estafas y lo que no aceptas.",
+    "desc": "Hasta {{max}} likes al día. Omite estafas, lo que no aceptas y a quien busca otra cosa.",
     "count": "{{n}} de {{max}} likes hoy",
     "warn": "YOVLO da like a hasta {{max}} personas al día por ti. Tinder puede limitar o bloquear tu cuenta.",
     "waiting": "Abre la página principal de Tinder y déjala visible",

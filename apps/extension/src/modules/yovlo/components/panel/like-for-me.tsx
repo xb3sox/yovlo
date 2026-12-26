@@ -14,7 +14,7 @@ import { AutoConfirm, Card, SwitchRow } from "./kit";
 
 /** Outside the component, so it runs once and not on every render. */
 const showAll = (box: HTMLElement | null) =>
-  box?.scrollIntoView({ block: "center" });
+  box?.scrollIntoView?.({ block: "center" });
 
 /** The one switch for automatic likes: off until the user says yes here. */
 export const LikeForMe = () => {

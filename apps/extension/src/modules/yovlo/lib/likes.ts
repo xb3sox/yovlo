@@ -38,20 +38,56 @@ export const likesToday = (
   now = Date.now(),
 ) => (day === dayOf(now) ? { likes, skips } : { likes: 0, skips: 0 });
 
-const escaped = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * The one-tap deal-breakers in Tinder's own words: they are stored in English
+ * (`deal-breakers.ts`). English lines were checked on Tinder (2026-11);
+ * Spanish and Arabic are best-effort.
+ */
+const SAID_AS: ReadonlyMap<string, string[]> = new Map([
+  ["smoker", ["fumador", "fumadora", "مدخن", "مدخنة"]],
+  ["married", ["casado", "casada", "متزوج", "متزوجة"]],
+  ["long distance", ["a distancia", "larga distancia", "عن بعد"]],
+  [
+    "no kids",
+    [
+      "don't want children",
+      "don't want kids",
+      "childfree",
+      "child free",
+      "no quiero hijos",
+      "no quiero tener hijos",
+      "لا أريد أطفال",
+      "لا أريد أطفالا",
+    ],
+  ],
+]);
 
-/** The profile says this word about them: "Non-smoker" is no smoker. */
+const plain = (text: string) =>
+  text
+    .normalize("NFKD")
+    // Accents and Arabic vowel marks: "عن بُعد" is "عن بعد".
+    .replace(/\p{M}/gu, "")
+    .replace(/[’‘]/g, "'");
+
+const pattern = (words: string) =>
+  plain(words)
+    .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    .replace(/[\s-]+/g, "[\\s-]+");
+
+/** The profile says this about them: "Non-smoker" is no smoker. */
 const says = (text: string, word: string) =>
-  new RegExp(
-    `(?<!\\p{L}|\\p{N}|\\b(?:non|not|not a|no|never)[\\s-])${escaped(word)}(?!\\p{L}|\\p{N})`,
-    "iu",
-  ).test(text);
+  [word, ...(SAID_AS.get(word.toLowerCase()) ?? [])].some((words) =>
+    new RegExp(
+      `(?<!\\p{L}|\\p{N}|(?<!\\p{L})(?:non|not|not a|no|never|غير)[\\s-])${pattern(words)}(?!\\p{L}|\\p{N})`,
+      "iu",
+    ).test(plain(text)),
+  );
 
 /** Tinder's "Looking for" answers that clash with the user's goal. */
 const CLASH: Record<Settings["intent"], RegExp> = {
-  serious: /short-term fun|new friends/i,
-  casual: /^long-term partner$|new friends/i,
-  open: /new friends/i,
+  serious: /short-term fun|new friends|corto plazo|amig[oa]s/i,
+  casual: /^long-term partner$|new friends|amig[oa]s/i,
+  open: /new friends|amig[oa]s/i,
 };
 
 const lookingFor = (text: string) => {
@@ -59,7 +95,7 @@ const lookingFor = (text: string) => {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  const at = lines.indexOf("Looking for");
+  const at = lines.findIndex((l) => /^(looking for|busco)$/i.test(l));
   // An emoji line sits between the heading and the words.
   return at < 0
     ? ""

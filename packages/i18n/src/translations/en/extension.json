@@ -678,7 +678,7 @@
   },
   "like": {
     "title": "Like for me",
-    "desc": "Up to {{max}} likes a day. Skips scams and your deal-breakers.",
+    "desc": "Up to {{max}} likes a day. Skips scams, your deal-breakers and different goals.",
     "count": "{{n}} of {{max}} likes today",
     "warn": "YOVLO likes up to {{max}} people a day for you. Tinder may limit or ban your account.",
     "waiting": "Open Tinder's main page and keep it visible",

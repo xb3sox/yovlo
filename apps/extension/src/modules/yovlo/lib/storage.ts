@@ -356,7 +356,7 @@ export interface LikeState {
   day: string;
   likes: number;
   skips: number;
-  /** When the last like went out: they are spread over the day. */
+  /** When the last like went out: they go out a minute apart. */
   likedAt?: number;
   /** Tinder said the free likes ran out: nothing before this time. */
   likesOutUntil?: number;

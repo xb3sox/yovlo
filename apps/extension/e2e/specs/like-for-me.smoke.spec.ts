@@ -36,6 +36,29 @@ const text = (key: string, values: Record<string, number>) =>
 const pressed = (tinder: Page) =>
   tinder.evaluate(() => (window as unknown as { pressed: string[] }).pressed);
 
+/** `actions.like` in the panel's own copy and in the one Tinder's tab reads. */
+const savedLikes = (page: Page) =>
+  page.evaluate(async () => {
+    interface Saved {
+      actions?: { like?: string };
+    }
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("yovlo-secrets", 1);
+      open.addEventListener("success", () => resolve(open.result));
+      open.addEventListener("error", () => reject(open.error));
+    });
+    const own = await new Promise<Saved>((resolve, reject) => {
+      const read = db.transaction("keys").objectStore("keys").get("settings");
+      read.addEventListener("success", () => resolve(read.result as Saved));
+      read.addEventListener("error", () => reject(read.error));
+    });
+    db.close();
+    const { settings } = await chrome.storage.local.get<{ settings: Saved }>(
+      "settings",
+    );
+    return [own.actions?.like, settings.actions?.like];
+  });
+
 test("likes only after the switch and the risk tick, and stops on Pause", async ({
   context,
   extensionId,
@@ -90,6 +113,16 @@ test("likes only after the switch and the risk tick, and stops on Pause", async 
     }>("likeState");
     await chrome.storage.local.set({ likeState: { ...likeState, likedAt: 0 } });
   });
+  await tinder.waitForTimeout(12_000);
+  expect(await pressed(tinder)).toHaveLength(3);
+
+  // Off for good: in both saved copies, after a reload, and with Pause lifted.
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.getByRole("button", { name: en.status.resume }).first().click();
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  expect(await savedLikes(page)).toEqual([undefined, undefined]);
   await tinder.waitForTimeout(12_000);
   expect(await pressed(tinder)).toHaveLength(3);
   expect(errors).toEqual([]);
