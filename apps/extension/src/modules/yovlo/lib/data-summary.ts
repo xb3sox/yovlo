@@ -107,9 +107,12 @@ export const summarizeData = (input: DataInput): DataRow[] => {
     keys: input.keyCount,
   };
   // Sync uploads activity (kind and time only); everything else stays local.
-  return DATA_KINDS.map((kind) => ({
-    kind,
-    count: counts[kind],
-    place: kind === "activity" ? input.cloud : "device",
-  }));
+  // Taste came from swiping, which is gone: shown only while some is left.
+  return DATA_KINDS.filter((kind) => kind !== "taste" || counts.taste > 0).map(
+    (kind) => ({
+      kind,
+      count: counts[kind],
+      place: kind === "activity" ? input.cloud : "device",
+    }),
+  );
 };

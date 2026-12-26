@@ -20,11 +20,24 @@ const rowOf = (input: DataInput, kind: string) =>
 
 describe("summarizeData", () => {
   it("lists every kind once, in a fixed order", () => {
-    expect(summarizeData(EMPTY).map((row) => row.kind)).toEqual([
+    const taste = {
+      ...EMPTY.taste,
+      counts: { "interest:coffee": { like: 1, pass: 0 } },
+    };
+    expect(summarizeData({ ...EMPTY, taste }).map((row) => row.kind)).toEqual([
       "chats",
       "activity",
       "profile",
       "taste",
+      "keys",
+    ]);
+  });
+
+  it("names Taste only while some is left from swiping", () => {
+    expect(summarizeData(EMPTY).map((row) => row.kind)).toEqual([
+      "chats",
+      "activity",
+      "profile",
       "keys",
     ]);
   });

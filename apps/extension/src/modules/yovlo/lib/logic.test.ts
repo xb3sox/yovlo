@@ -391,6 +391,7 @@ describe("dates + next move", () => {
       "Si puedo te digo",
       "¿Qué día?",
       "ما يناسبني",
+      "لا يناسبني",
     ])
       expect(said(text)).toBe(false);
   });

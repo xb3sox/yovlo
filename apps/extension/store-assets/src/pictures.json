@@ -112,9 +112,9 @@
       "height": 800,
       "file": "apps/web/public/images/panel/modes-{lang}.png",
       "alt": {
-        "en": "The mode setting in the YOVLO panel: Copilot is on, and Autopilot is not available in the EU, EEA and UK",
-        "es": "El modo en los ajustes de YOVLO: Copilot está activado y Autopilot no está disponible en la UE, el EEE ni el Reino Unido",
-        "ar": "إعداد الوضع في لوحة YOVLO: وضع المساعد مفعّل، والوضع التلقائي غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة"
+        "en": "Automatic messages in the YOVLO panel, set to Ask. Autopilot is not available in the EU, EEA and UK",
+        "es": "Los mensajes automáticos en YOVLO, en Preguntar. Autopilot no está disponible en la UE, el EEE ni el Reino Unido",
+        "ar": "الرسائل التلقائية في لوحة YOVLO على خيار «اسألني». الوضع التلقائي غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة"
       }
     },
     {

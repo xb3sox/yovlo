@@ -97,7 +97,7 @@ AFTER SIGN-IN (Cloud only)    CHAT
 | Decisions in first run (Cloud adds one)                                | 7       | 5           | 5      |
 | Settings controls before Advanced                                      | 117     | 35 or fewer | 57     |
 
-A new install has read no chats yet, so add one tap ("Open in Tinder") to every number. The browser AI path is walked by `journey.smoke.spec.ts`; the Cloud path is counted from code, because it needs a real sign-in. **Settings missed its target:** each choice in a list counts as one, and 27 of the 57 are on "Your drafts". Fewer would mean cutting goals, styles or ways to ask.
+A new install has read no chats yet, so add one tap ("Open in Tinder") to every number. The browser AI path is walked by `journey.smoke.spec.ts`; the Cloud path is counted from code, because it needs a real sign-in. The two Settings numbers were counted in different ways, so read them as "about half". **Settings missed its target:** each choice in a list counts as one, and 27 of the 57 are on "Your drafts". Fewer would mean cutting goals, styles or ways to ask.
 
 ## Decisions for the owner
 
