@@ -450,12 +450,14 @@ const wholeControls = (page: Page) =>
     const bar = document.querySelector("nav")!.getBoundingClientRect();
     const floor = bar.height ? bar.top : window.innerHeight;
     return [
-      ...document.querySelectorAll("button, a[href], textarea, input"),
+      ...document.querySelectorAll(
+        "button, a[href], textarea, input, [role=switch]",
+      ),
     ].filter((el) => {
       const box = el.getBoundingClientRect();
       return (
         !el.closest("nav") &&
-        // A select keeps a 1 px input nobody sees.
+        // Selects and switches keep a hidden input nobody sees.
         !el.closest("[aria-hidden=true]") &&
         box.width > 0 &&
         box.top >= 0 &&
