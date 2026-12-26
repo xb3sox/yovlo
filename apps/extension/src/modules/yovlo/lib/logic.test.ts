@@ -373,6 +373,28 @@ describe("dates + next move", () => {
       needsInsight(convo(warm, { insight: { ...insight, messages: 2 } })),
     ).toBe(true);
   });
+  it("hears a yes in every language, and not a no", () => {
+    const said = (text: string) =>
+      looksConfirmed(
+        convo([them(text)], { date: { stage: "proposed", at: NOW } }),
+      );
+    for (const text of [
+      "Saturday works!",
+      "Sí, me apunto",
+      "¡El sábado me va bien!",
+      "Vale, nos vemos",
+      "السبت يناسبني!",
+    ])
+      expect(said(text)).toBe(true);
+    for (const text of [
+      "No me va bien",
+      "Si puedo te digo",
+      "¿Qué día?",
+      "ما يناسبني",
+    ])
+      expect(said(text)).toBe(false);
+  });
+
   it("reads a yes after a proposal", () =>
     expect(
       looksConfirmed(

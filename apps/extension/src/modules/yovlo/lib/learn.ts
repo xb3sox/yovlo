@@ -275,7 +275,7 @@ export const dateReady = (c: Conversation, now = Date.now()) =>
   dateReadiness(c, now) === "ready";
 
 const YES =
-  /\b(yes|yeah|sure|ok(?:ay)?|deal|sounds good|let'?s do it|works)\b|تمام|اوكي|أكيد|اكيد|يلا|ماشي|موافق/i;
+  /\b(yes|yeah|sure|ok(?:ay)?|deal|sounds good|let'?s do it|works)\b|(?<!\p{L})(?:sí|vale|claro|dale|perfecto|genial|de acuerdo|(?<!no )me va bien)(?!\p{L})|تمام|اوكي|أكيد|اكيد|يلا|ماشي|موافق|(?<!ما )يناسبني/iu;
 
 /** After a proposal, their latest reply reads like a yes. */
 export const looksConfirmed = (c: Conversation) =>

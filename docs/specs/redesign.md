@@ -90,14 +90,14 @@ AFTER SIGN-IN (Cloud only)    CHAT
 | Skipped, or Cloud not turned on              | The text box works; one line offers an AI                              |
 | Free drafts used up, payment due, plan ended | "This computer" if it works, then own AI; Plus only while on sale      |
 
-| Path to the first sent draft (Tinder open, chat already read)          | Now     | Target      |
-| ---------------------------------------------------------------------- | ------- | ----------- |
-| Browser AI ready                                                       | 7 taps  | 6 taps      |
-| YOVLO Cloud, new account (plus web form, and an inbox link with email) | 10 taps | 7 taps      |
-| Decisions in first run (Cloud adds one)                                | 7       | 5           |
-| Settings controls before Advanced                                      | 117     | 35 or fewer |
+| Path to the first sent draft (Tinder open, chat already read)          | Before  | Target      | Now    |
+| ---------------------------------------------------------------------- | ------- | ----------- | ------ |
+| Browser AI ready                                                       | 7 taps  | 6 taps      | 6 taps |
+| YOVLO Cloud, new account (plus web form, and an inbox link with email) | 10 taps | 7 taps      | 7 taps |
+| Decisions in first run (Cloud adds one)                                | 7       | 5           | 5      |
+| Settings controls before Advanced                                      | 117     | 35 or fewer | 57     |
 
-A new install has read no chats yet, so add one tap ("Open in Tinder") to every number, now and after. Only the Cloud path up to the sign-in link was measured (7 taps); the rest is counted from code.
+A new install has read no chats yet, so add one tap ("Open in Tinder") to every number. The browser AI path is walked by `journey.smoke.spec.ts`; the Cloud path is counted from code, because it needs a real sign-in. **Settings missed its target:** each choice in a list counts as one, and 27 of the 57 are on "Your drafts". Fewer would mean cutting goals, styles or ways to ask.
 
 ## Decisions for the owner
 

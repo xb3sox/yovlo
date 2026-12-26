@@ -622,6 +622,8 @@ const enlarge =
     const parts = find(page);
     await parts.at(-1).evaluate(
       (node, extra) => {
+        // Its place is read right away: no moving there.
+        node.style.transition = "none";
         if (extra) node.style.minHeight = `${node.offsetHeight + extra}px`;
         else node.style.marginBlock = "14px";
       },
@@ -639,9 +641,12 @@ const enlarge =
     const { x, y, width: wide, height: tall } = all.at(-1);
     if (!isDrawn) {
       const [scene, locale] = name.split("-");
+      const scrolled = await page.evaluate(() => window.scrollY);
       await parts
         .at(-1)
         .screenshot({ path: path.join(out, `${scene}-pop-${locale}.png`) });
+      // Taking it can scroll the page.
+      await page.evaluate((top) => window.scrollTo(0, top), scrolled);
     }
     return {
       y: top,
@@ -724,11 +729,12 @@ const main = async () => {
         [
           `chats-${locale}`,
           (p) => p.locator("nav button").first().click(),
-          enlarge((p) => [text(p, t.flag.money).locator("xpath=ancestor::li")]),
+          enlarge((p) => [p.locator('[data-match="p1"]')]),
         ],
         [
           `draft-${locale}`,
-          (p) => text(p, s.name).click(),
+          // Her chat, as the top card or as a row.
+          (p) => p.locator('[data-match="p2"]').click(),
           enlarge((p) => [text(p, t.chat.draftUnsent), p.locator("textarea")], {
             isDrawn: true,
             room: 8,
@@ -738,7 +744,9 @@ const main = async () => {
           `plan-${locale}`,
           async (p) => {
             await p
-              .getByRole("button", { name: new RegExp(`^${t.ask.date}`) })
+              .getByRole("button", {
+                name: t.chat.askOut.replace("{{name}}", s.name),
+              })
               .click();
             await p.locator('input:not([type="search"])').fill(s.place);
             await p
@@ -768,13 +776,12 @@ const main = async () => {
             await settings(p, "data");
             await scrollTo(text(p, t.settings.data.title), 40);
             // The cards after this one start under the bottom bar, whole.
-            await p
-              .locator("#usage-consent")
+            await text(p, t.settings.data.title)
               .locator(
-                "xpath=ancestor::div[contains(@class, 'rounded-2xl')][1]",
+                "xpath=ancestor::div[contains(@class, 'shadow-soft')][1]",
               )
               .evaluate((card) => {
-                card.style.marginBottom = "120px";
+                card.style.marginBottom = "240px";
               });
           },
           enlarge((p) => [
