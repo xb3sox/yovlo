@@ -19,12 +19,6 @@ import {
 import { mayReadPage } from "~/modules/yovlo/lib/disclosure";
 import { removeGlow, setGlow } from "~/modules/yovlo/lib/glow";
 import {
-  findHubButton,
-  hubNameOf,
-  isExplorePage,
-  isHubPage,
-} from "~/modules/yovlo/lib/hubs";
-import {
   DEFAULT_PLATFORM,
   PLATFORMS,
   activePlatform,
@@ -143,25 +137,6 @@ export default defineContentScript({
       return true;
     });
 
-    // First Impressions: the panel reads the card and fills Tinder's box.
-    onMessage(Message.CARD_INFO, ({ sender }) => {
-      if (sender.id !== chrome.runtime.id || !platform.isSwipePage(document))
-        return null;
-      const text =
-        platform.stackText(document) || platform.recsProfileText(document);
-      return text
-        ? { ...platform.cardIdentity(text), text: text.slice(0, 4000) }
-        : null;
-    });
-    onMessage(
-      Message.FILL_IMPRESSION,
-      ({ data: text, sender }) =>
-        sender.id === chrome.runtime.id &&
-        typeof text === "string" &&
-        text.length <= 500 &&
-        platform.fillImpression(document, text),
-    );
-
     // Autopilot's chat round: when the user has left Tinder alone a while,
     // open one chat that has a ready, safe draft, let it send, come back.
     let lastInput = Date.now();
@@ -259,36 +234,6 @@ export default defineContentScript({
       )
         return;
       await storage.setProfile({ ...parsed, importedAt: Date.now() });
-    });
-
-    // Explore hubs: open the one the panel asked for; remember each hub's path.
-    every(1500, "explore", async () => {
-      if (isHubPage(location.href)) {
-        const name = hubNameOf(document.querySelector("main")?.innerText ?? "");
-        const paths = await storage.getHubPaths();
-        const path = location.pathname.replace(/\/profile$/, "");
-        if (name && paths[name] !== path)
-          await storage.setHubPaths({ ...paths, [name]: path });
-        return;
-      }
-      if (!isExplorePage(location.href)) return;
-      const request = await storage.getHubRequest();
-      if (!request) return;
-      if (Date.now() - request.at > 60_000) {
-        // Never opened: the hub isn't spent for today, retry it later.
-        await storage.setHubRequest(null);
-        const { hubsDone = {} } = await storage.getAutoSwipe();
-        const day = new Date(request.at).toISOString().slice(0, 10);
-        if (hubsDone[request.hub] === day) {
-          const { [request.hub]: _missed, ...rest } = hubsDone;
-          await storage.setAutoSwipe({ hubsDone: rest });
-        }
-        return;
-      }
-      const button = findHubButton(document, request.hub);
-      if (!button) return; // grid still loading
-      await storage.setHubRequest(null);
-      if (button instanceof HTMLElement) button.click();
     });
   },
 });

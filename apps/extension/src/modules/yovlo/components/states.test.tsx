@@ -14,7 +14,6 @@ import { MODES, storage } from "../lib/storage";
 import { checkSurvey } from "../lib/survey";
 import { unsentPlans, unsentReplies } from "../lib/unsent";
 import { AutoHoldBar } from "./panel/auto-hold";
-import { FirstImpression } from "./panel/first-impression";
 import { ChoiceCard, NavContext } from "./panel/kit";
 import { TesterSurvey } from "./panel/survey";
 import { ChatScreen } from "./screens/chat";
@@ -76,7 +75,7 @@ vi.mock("./panel/shared", async (original) => ({
 const background = (type: string, data?: unknown) =>
   type === Message.OUTBOX
     ? runOutboxOp(data as OutboxOp)
-    : Promise.resolve(null);
+    : Promise.resolve(false);
 
 const NOW = new Date(2026, 11, 24, 10, 0).getTime();
 const HOUR = 3_600_000;
@@ -895,20 +894,6 @@ describe("what you picked is ink", () => {
   it("a picked choice card", async () => {
     await show(<ChoiceCard on title="Copilot" onPick={() => undefined} />, []);
     expect(fillOf(host.querySelector('[role="radio"]'))).toBe("bg-primary");
-  });
-
-  it("a picked opener in First Impression", async () => {
-    vi.mocked(sendMessage).mockResolvedValue({ name: "Ana", text: "Hiker" });
-    vi.mocked(draftFor).mockResolvedValue({
-      text: "Which trail?",
-      options: ["Which trail?", "Coffee after?"],
-    });
-    await show(<FirstImpression />, []);
-    await act(async () => host.querySelector("button")?.click());
-    await act(() => vi.advanceTimersByTimeAsync(100));
-    expect(fillOf(byText("Which trail?"))).toBe("bg-primary");
-    expect(fillOf(byText("Coffee after?"))).not.toMatch(/primary|draft/);
-    expect(peach()).toEqual([]);
   });
 
   it("the picked score and reason in the survey", async () => {

@@ -368,19 +368,6 @@
     "refresh": "Update notes",
     "unreadable": "The AI answered but the notes didn't come out right. Try again, or pick a stronger AI in Settings."
   },
-  "skip": {
-    "fake": "may be fake",
-    "ai": "may be fake (AI check)",
-    "taste": "not your type",
-    "age": "age",
-    "goal": "other goal",
-    "smoking": "smoking",
-    "drinking": "drinking",
-    "kids": "kids",
-    "bio": "no bio",
-    "unverified": "not verified",
-    "inactive": "not active lately"
-  },
   "flag": {
     "phone": "Shares a number",
     "snapchat": "Pushes Snapchat",
@@ -534,10 +521,6 @@
     "syncRetry": "Retry",
     "dismiss": "Dismiss"
   },
-  "hubs": {
-    "title": "Explore hubs for you",
-    "sub": "Tinder Explore hubs that fit your goal and interests."
-  },
   "ask": {
     "title": "Take it further",
     "sub": "Pick your usual. YOVLO suggests the best one per match.",
@@ -556,12 +539,6 @@
       "snapchat": "Your Snapchat (optional)",
       "instagram": "Your Instagram (optional)"
     }
-  },
-  "boost": {
-    "now": "Good time to Boost now",
-    "next": "Best time to Boost: {{when}}",
-    "learned": "When your matches write most. You tap Boost in Tinder.",
-    "usual": "Tinder's usual peak, until YOVLO learns yours. You tap Boost in Tinder."
   },
   "check": {
     "since": "On Tinder since {{when}}",
@@ -653,18 +630,6 @@
     "both": "Everyone",
     "new": "New matches",
     "replies": "Ongoing chats"
-  },
-  "impression": {
-    "title": "Write before you match",
-    "desc": "A First Impression for the profile on screen. You send it in Tinder.",
-    "write": "Write a First Impression",
-    "fill": "Put it in Tinder",
-    "copy": "Copy",
-    "them": "them",
-    "noCard": "Open a profile on Tinder's swipe screen first.",
-    "notOpen": "Tap First Impressions in Tinder first, then try again. Or copy it.",
-    "filled": "It's in Tinder's box. Check it, then send it there yourself.",
-    "copied": "Copied. Paste it in Tinder's First Impressions box."
   },
   "survey": {
     "title": "Two quick questions",

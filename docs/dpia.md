@@ -26,9 +26,8 @@ orientation, a special category.
   prompt (`lib/ai.ts`, `lib/ask.ts`) or telemetry (`lib/telemetry.ts`).
 - The imported user profile has no gender field (`storage.ts`, `Profile`:
   name, lookingFor (relationship goal), bio, interests).
-- YOVLO's own filters are lifestyle and intent only: "never looks, body,
-  race or ethnicity" (`lib/prefs.ts` header, `Preferences`). YOVLO no longer
-  learns from swipes.
+- YOVLO filters nobody and no longer learns from swipes. The picks an older
+  version saved (`lib/prefs.ts`) are lifestyle and intent only, unused.
 - Deletable: **Settings → App → Delete all data**
   (`lib/delete-all.test.ts`) and exportable (`lib/export.ts`). A cloud copy
   that couldn't be deleted is retried (`lib/sync.test.tsx`). The device keeps

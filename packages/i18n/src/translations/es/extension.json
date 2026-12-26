@@ -368,19 +368,6 @@
     "refresh": "Actualizar notas",
     "unreadable": "La IA respondió, pero las notas no salieron bien. Inténtalo de nuevo o elige una IA más potente en Ajustes."
   },
-  "skip": {
-    "fake": "podría ser falso",
-    "ai": "podría ser falso (según la IA)",
-    "taste": "no es tu tipo",
-    "age": "edad",
-    "goal": "busca otra cosa",
-    "smoking": "tabaco",
-    "drinking": "alcohol",
-    "kids": "hijos",
-    "bio": "sin biografía",
-    "unverified": "sin verificar",
-    "inactive": "sin actividad reciente"
-  },
   "flag": {
     "phone": "Comparte un número",
     "snapchat": "Insiste con Snapchat",
@@ -534,10 +521,6 @@
     "syncRetry": "Reintentar",
     "dismiss": "Descartar"
   },
-  "hubs": {
-    "title": "Secciones de Explore para ti",
-    "sub": "Secciones de Explore de Tinder que encajan con tu meta e intereses."
-  },
   "ask": {
     "title": "Dar el siguiente paso",
     "sub": "Elige tu forma habitual. YOVLO sugiere la mejor para cada match.",
@@ -556,12 +539,6 @@
       "snapchat": "Tu Snapchat (opcional)",
       "instagram": "Tu Instagram (opcional)"
     }
-  },
-  "boost": {
-    "now": "Buen momento para un Boost",
-    "next": "Mejor momento para un Boost: {{when}}",
-    "learned": "Cuando más te escriben tus matches. Tú pulsas Boost en Tinder.",
-    "usual": "El pico habitual de Tinder, hasta que YOVLO aprenda el tuyo. Tú pulsas Boost en Tinder."
   },
   "check": {
     "since": "En Tinder desde {{when}}",
@@ -653,18 +630,6 @@
     "both": "Todos",
     "new": "Matches nuevos",
     "replies": "Chats en curso"
-  },
-  "impression": {
-    "title": "Escribe antes del match",
-    "desc": "Una First Impression para el perfil en pantalla. Tú la envías en Tinder.",
-    "write": "Escribir una First Impression",
-    "fill": "Ponerla en Tinder",
-    "copy": "Copiar",
-    "them": "esa persona",
-    "noCard": "Abre primero un perfil en la pantalla de swipe de Tinder.",
-    "notOpen": "Pulsa First Impressions en Tinder y vuelve a intentarlo. O cópiala.",
-    "filled": "Ya está en la casilla de Tinder. Revísala y envíala tú allí.",
-    "copied": "Copiada. Pégala en la casilla de First Impressions de Tinder."
   },
   "survey": {
     "title": "Dos preguntas rápidas",

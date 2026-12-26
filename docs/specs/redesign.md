@@ -123,7 +123,7 @@ Every step: tests for new logic, en/es/ar, light and dark, 320 px, keyboard, 0 a
 | 5    | Dates (done)              | "Did you meet?" and "This week"; a test proves neither is synced                                                                                                                                                                                               |
 | 6    | Settings (done)           | Six rows and Advanced. Upgrade test from 0.4.0 data. Texts that name old paths updated (privacy policy, dashboard, `STORE.md`, `support.md`)                                                                                                                   |
 | 7    | Website, dashboard (done) | Same story on home, `/welcome` and store text; organizations hidden; samples match the panel; Arabic read by a native reader (#362)                                                                                                                            |
-| 8    | Approved removals         | Swipe code and texts gone. Its old data is in the export for one release, then erased; "Delete all" still clears those keys                                                                                                                                    |
+| 8    | Approved removals (done)  | Swipe code and texts gone. Its old data is in the export for one release, then erased; "Delete all" still clears those keys                                                                                                                                    |
 
 **AI choice (owner, 2026-12-26):** setup shows only "This computer" and "YOVLO Cloud". Your own AI moves to Advanced and keeps working. Taking it away from new users once Plus is on sale is a later decision of its own.
 

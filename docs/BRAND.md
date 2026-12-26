@@ -19,11 +19,11 @@ Plain, warm, honest. Short everyday words, sentence case, one idea per line. Say
 
 | Language | Do                                                                       | Don't                                             |
 | -------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
-| English  | "Nothing is sent or swiped until you resume."                            | "Automation has been suspended."                  |
+| English  | "Nothing is sent until you resume."                                      | "Automation has been suspended."                  |
 | English  | "Not sent. Open the chat in Tinder and try again."                       | "Oops! Something went wrong 😅"                   |
-| Spanish  | "No se envía ni desliza nada hasta que reanudes."                        | "La automatización ha sido suspendida."           |
+| Spanish  | "No se envía nada hasta que reanudes."                                   | "La automatización ha sido suspendida."           |
 | Spanish  | "No enviado. Abre el chat en Tinder e inténtalo de nuevo."               | "¡Ups! Ha ocurrido un error inesperado."          |
-| Arabic   | <span dir="rtl">«لا إرسال ولا سحب حتى تستأنف.»</span>                      | <span dir="rtl">«تم تعليق عمليات الأتمتة.»</span>  |
+| Arabic   | <span dir="rtl">«لا يُرسل شيء حتى تستأنف.»</span>                          | <span dir="rtl">«تم تعليق عمليات الأتمتة.»</span>  |
 | Arabic   | <span dir="rtl">«لم يُرسل. افتح المحادثة في تيندر وحاول مرة أخرى.»</span> | <span dir="rtl">«عذرًا! حدث خطأ غير متوقع.»</span> |
 
 ### Short text

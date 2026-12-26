@@ -242,7 +242,7 @@ const reviewState = (locale) => ({
     riskAccepted: true,
     disclosureAccepted: 1,
     intent: "serious",
-    actions: { swipe: "auto", chat: "auto", followUp: "auto", askOut: "ask" },
+    actions: { swipe: "off", chat: "auto", followUp: "auto", askOut: "ask" },
     locale,
   },
   automation: { paused: false },

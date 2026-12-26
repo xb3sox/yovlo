@@ -10,7 +10,6 @@ import { NAMESPACE, isRtl, toLocale } from "./i18n";
 import { platformFor, platformTabUrls } from "./platforms";
 import { storage } from "./storage";
 import {
-  DEFAULT_AUTO_SWIPE,
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
   DEFAULT_KILL_SWITCHES,
@@ -25,13 +24,11 @@ import { EMPTY_TASTE } from "./taste";
 
 import type { CLOUD_MARKS, CloudMarks } from "./cloud-marks";
 import type { Locale } from "./i18n";
-import type { TinderPrefs } from "./prefs";
 import type { SendRecords } from "./sends";
 import type {
   AutoHold,
   AutomationState,
   AutoRegion,
-  AutoSwipeState,
   Conversation,
   Goal,
   KillSwitches,
@@ -139,8 +136,6 @@ export const useSiteConversations = () => {
   const view = useSiteView();
   return useMemo(() => forSite(list, view), [list, view]);
 };
-export const useAutoSwipe = () =>
-  useWatch<AutoSwipeState>(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE);
 export const useAutomation = () =>
   useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
 
@@ -162,8 +157,6 @@ export const useSends = () => useWatch<SendRecords>(KEYS.sends, NO_RECORDS);
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
-export const useTinderPrefs = () =>
-  useWatch<TinderPrefs | null>(KEYS.tinderPrefs, null);
 export const useTaste = () => useWatch<Taste>(KEYS.taste, EMPTY_TASTE);
 /** null = no AI call made yet; false = last call found no provider. */
 export const useAiOk = () => useWatch<boolean | null>(KEYS.aiOk, null);

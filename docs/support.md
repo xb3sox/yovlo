@@ -36,8 +36,8 @@ Edit the bracketed parts. Sign with your first name.
 > cannot lift a restriction; only Tinder can. You can appeal in the Tinder app
 > (Settings → Help).
 >
-> To keep it from happening again: tap **Pause** in the YOVLO panel, set Swipe
-> to Off and keep chat on Ask, so nothing goes out without your tap. Tinder may
+> To keep it from happening again: tap **Pause** in the YOVLO panel, or
+> keep Settings → Advanced → Autopilot on Copilot, so nothing goes out without your tap. Tinder may
 > restrict automation, and we never promise it is safe.
 >
 > If you tell us your YOVLO version and what was on Auto when it happened, we

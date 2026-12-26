@@ -23,19 +23,17 @@ import {
   setKeys,
   setUrls,
 } from "./secrets";
-import { EMPTY_TASTE, forget, learnSwipe } from "./taste";
 
 import type { AskWay } from "./ask";
 import type { PlatformId } from "./platforms";
-import type { Preferences, TinderPrefs } from "./prefs";
+import type { Preferences } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
 import type { SendLog, SendRecords } from "./sends";
-import type { Signal, Taste, Trait } from "./taste";
 
 export type { Provider } from "./providers";
 
 export interface AutomationState {
-  /** Master switch — pauses everything (drafts, swipes, sending). */
+  /** Master switch — pauses everything (drafts, sending). */
   paused: boolean;
   /** Last Pause tap: a panel Send queued before it is never sent. */
   pausedAt?: number;
@@ -194,11 +192,11 @@ export interface Settings {
   tone: Flavor;
   /** The goal: what the user is looking for. */
   intent: "casual" | "serious" | "open";
-  /** The goal in the user's own words (optional), for swipes and drafts. */
+  /** The goal in the user's own words (optional), for drafts. */
   goalNote: string;
-  /** Who the user wants to meet, on top of Tinder's own settings. */
+  /** No longer used, like every auto-swipe setting below (see `prefs.ts`). */
   prefs: Preferences;
-  /** Auto-swipe follows the taste learned from the user's own swipes. */
+  /** No longer used: auto-swipe followed the learned taste. */
   useTaste: boolean;
   /** The user's own notes on how drafts should sound; they override the learned style. */
   styleNotes: string;
@@ -217,13 +215,13 @@ export interface Settings {
   disclosureAccepted: number;
   /** Per-action permissions; the engine reads only these. */
   actions: Actions;
-  /** Max auto-swipes per day. */
+  /** No longer used: the daily auto-swipe limit. */
   autoSwipeCap: number;
   /** Who autopilot messages: new matches (openers), ongoing chats, or both. */
   autoTo: AutoTo;
-  /** Tinder Explore categories auto-swipe visits when the main stack runs out. */
+  /** No longer used: Explore categories for auto-swipe. */
   exploreHubs: string[];
-  /** Super Likes auto-swipe may use per day on top-fit cards (0 = never). Free ones only. */
+  /** No longer used: Super Likes auto-swipe could spend per day. */
   superLikes: number;
   /** Opt-in: a match's main photo informs openers (never judges looks). */
   usePhotos: boolean;
@@ -344,15 +342,6 @@ export interface Conversation {
 
 export type AutoTo = "both" | "new" | "replies";
 
-export interface AutoSwipeState {
-  lastAction: string | null;
-  status: "idle" | "running" | "cap" | "noProfiles" | "paused" | "outOfLikes";
-  /** Tinder said the free likes ran out: no auto-swipe before this time. */
-  likesOutUntil?: number;
-  /** Explore categories already swiped through, by day (YYYY-MM-DD). */
-  hubsDone?: Record<string, string>;
-}
-
 export const DEFAULT_SETTINGS: Settings = {
   aiProvider: "auto",
   ollamaUrl: OLLAMA_URL,
@@ -380,11 +369,6 @@ export const DEFAULT_SETTINGS: Settings = {
   superLikes: 0,
   usePhotos: false,
   cloudSync: false,
-};
-
-export const DEFAULT_AUTO_SWIPE: AutoSwipeState = {
-  lastAction: null,
-  status: "idle",
 };
 
 /** A mood on top of the user's own voice. */
@@ -552,15 +536,15 @@ export const KEYS = {
   autoSwipe: "autoSwipe",
   automation: "automation",
   profile: "profile",
-  /** Tinder's discovery settings (age, distance, who), read from /app/settings. */
+  /** Old auto-swipe data: Tinder's discovery settings. Kept only for the export. */
   tinderPrefs: "tinderPrefs",
   /** The tinder tab shows its login page (true) or the app (false). Local only. */
   tinderLoggedOut: "tinderLoggedOut",
-  /** Traits of the people the user likes / skips by hand. */
+  /** Old auto-swipe data: what it learned. Kept only for the export. */
   taste: "taste",
-  /** The panel asked the tinder tab to open an Explore hub by name. */
+  /** Old auto-swipe data. Kept only for the export. */
   hubRequest: "hubRequest",
-  /** Hub name → its page path, learned on visit, for opening it directly. */
+  /** Old auto-swipe data. Kept only for the export. */
   hubPaths: "hubPaths",
   /** Last AI call result — drives the "connect AI" banner. */
   aiOk: "aiOk",
@@ -583,7 +567,7 @@ export const KEYS = {
   opening: "opening",
   /** Autopilot's next send, shown in the panel with a few seconds to cancel. */
   autoHold: "autoHold",
-  /** What happened, newest first (Recent activity, Insights, daily swipe cap). */
+  /** What happened, newest first (Your week). */
   activity: "activity",
   /** Newest activity already sent to analytics (counts only, never names). */
   trackedAt: "trackedAt",
@@ -755,7 +739,6 @@ export const storage = {
   },
   getGoal: () => get<Goal | null>(KEYS.goal, null),
   setGoal: (goal: Goal) => set(KEYS.goal, goal),
-  clearGoal: () => browserStorage.removeItem(local(KEYS.goal)),
   /** With each chat's manual Sends merged in (see KEYS.manualSends). */
   getConversations: async () => {
     const [list, manual] = await Promise.all([
@@ -957,36 +940,10 @@ export const storage = {
     ),
   getProfile: () => get<Profile | null>(KEYS.profile, null),
   setProfile: (profile: Profile) => set(KEYS.profile, profile),
-  getTinderPrefs: () => get<TinderPrefs | null>(KEYS.tinderPrefs, null),
-  setTinderPrefs: (prefs: TinderPrefs) => set(KEYS.tinderPrefs, prefs),
   getTinderLoggedOut: () => get<boolean>(KEYS.tinderLoggedOut, false),
   setTinderLoggedOut: (loggedOut: boolean) =>
     set(KEYS.tinderLoggedOut, loggedOut),
-  getTaste: () => getMerged(KEYS.taste, EMPTY_TASTE),
-  setTaste: (taste: Taste) => set(KEYS.taste, taste),
-  /** One of the user's own swipes (never YOVLO's): learn from its traits. */
-  learnSwipe: (traits: Trait[], signal: Signal) =>
-    serial(async () => {
-      const taste = await getMerged(KEYS.taste, EMPTY_TASTE);
-      await set(KEYS.taste, learnSwipe(taste, traits, signal));
-    }),
-  /** The user removed a trait from their taste: forget it for good. */
-  forgetTrait: (trait: Trait) =>
-    serial(async () => {
-      const taste = await getMerged(KEYS.taste, EMPTY_TASTE);
-      await set(KEYS.taste, forget(taste, trait));
-    }),
-  resetTaste: () => set(KEYS.taste, EMPTY_TASTE),
-  getHubRequest: () =>
-    get<{ hub: string; at: number } | null>(KEYS.hubRequest, null),
-  setHubRequest: (request: { hub: string; at: number } | null) =>
-    set(KEYS.hubRequest, request),
-  getHubPaths: () => get<Record<string, string>>(KEYS.hubPaths, {}),
-  setHubPaths: (paths: Record<string, string>) => set(KEYS.hubPaths, paths),
   setAiOk: (ok: boolean | null) => set(KEYS.aiOk, ok),
-  getAutoSwipe: () => getMerged(KEYS.autoSwipe, DEFAULT_AUTO_SWIPE),
-  setAutoSwipe: (patch: Partial<AutoSwipeState>) =>
-    merge(KEYS.autoSwipe, patch, DEFAULT_AUTO_SWIPE),
   /** As the sender and panel see it: a Send queued before a Pause is "not sent". */
   getOutbox: async () =>
     cancelQueued(
