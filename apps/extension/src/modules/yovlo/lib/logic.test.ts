@@ -599,11 +599,19 @@ describe("journey", () => {
         { kind: "invite", name: "", at: NOW - 3000 },
         { kind: "like", name: "", at: NOW - 9 * 86_400_000 },
       ],
-      [convo([me("hi"), them("yo")])],
+      [
+        convo([me("hi", daysAgo(1)), them("yo")]),
+        convo([me("hey", daysAgo(2))]),
+        // First messages from before this week don't count.
+        convo([me("hello", daysAgo(60)), them("hi")]),
+      ],
       NOW,
     );
-    expect([i.swiped, i.liked, i.sent, i.replyRate]).toEqual([2, 1, 1, 1]);
-    expect(i.perDay.at(-1)).toBe(3);
+    expect([i.sent, i.replyRate]).toEqual([1, 0.5]);
+    expect(
+      insightsOf([], [convo([me("hi", daysAgo(9)), them("yo")])], NOW)
+        .replyRate,
+    ).toBeNull();
   });
 });
 

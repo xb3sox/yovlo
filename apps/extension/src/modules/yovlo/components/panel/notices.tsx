@@ -67,7 +67,7 @@ export const Notices = ({
 }) => {
   const isHolding = useHold() !== null;
   const unsure = useUnsure(matchId);
-  const status = useStatus(isHome);
+  const status = useStatus(isHome, matchId !== undefined);
 
   return (
     <>
@@ -81,7 +81,7 @@ export const Notices = ({
 };
 
 /** What stops YOVLO, or what it does by itself. Null: nothing to say. */
-const useStatus = (isHome: boolean): ReactNode => {
+const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
   const { t } = useT();
   const nav = useNav();
   const { automation, region } = useYovloFlags();
@@ -112,7 +112,8 @@ const useStatus = (isHome: boolean): ReactNode => {
         text={t(isOff ? "status.autoDisabledDesc" : "status.autoPausedDesc")}
       />
     );
-  if (isHome && paused)
+  // In a chat too: Send waits until Resume.
+  if ((isHome || isInChat) && paused)
     return (
       <Notice
         icon={<Icons.Pause />}

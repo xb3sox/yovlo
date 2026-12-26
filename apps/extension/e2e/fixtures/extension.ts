@@ -55,6 +55,9 @@ export const test = base.extend<ExtensionFixtures>({
       args: [
         `--disable-extensions-except=${extensionBuildPath}`,
         `--load-extension=${extensionBuildPath}`,
+        // A tab the extension opens can load before `context.route` sees it:
+        // Tinder's address must not lead to the real site from any test.
+        "--host-resolver-rules=MAP tinder.com ~NOTFOUND, MAP *.tinder.com ~NOTFOUND",
         ...(process.env.CI ? ["--no-sandbox"] : []),
       ],
     });

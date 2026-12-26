@@ -64,7 +64,11 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 /** Autopilot on, where it is offered, with Tinder open; then `more` on top. */
 const show = async (
   more: Record<string, unknown> = {},
-  { isHome = true, ai = READY }: { isHome?: boolean; ai?: AiNeedState } = {},
+  {
+    isHome = true,
+    ai = READY,
+    matchId,
+  }: { isHome?: boolean; ai?: AiNeedState; matchId?: string } = {},
 ) => {
   await storage.setSettings({ actions: MODES.autopilot, onboarded: true });
   await storage.setKillSwitches({ automation: true, photos: true });
@@ -88,7 +92,7 @@ const show = async (
       <QueryClientProvider client={new QueryClient()}>
         <NavContext.Provider value={nav}>
           <AiNeedContext.Provider value={ai}>
-            <Notices isHome={isHome} />
+            <Notices isHome={isHome} matchId={matchId} />
           </AiNeedContext.Provider>
         </NavContext.Provider>
       </QueryClientProvider>,
@@ -183,6 +187,14 @@ describe("one notice at a time, safety first", () => {
   it("never says Autopilot is on while no AI can write", async () => {
     await show({}, { ai: { ...READY, need: "connect" } });
     expect(shown()).toEqual([]);
+  });
+
+  it("says it is paused in a chat too, where Send would only wait", async () => {
+    await show(
+      { automation: { paused: true } },
+      { isHome: false, matchId: "lea" },
+    );
+    expect(shown()).toEqual(["paused"]);
   });
 
   it("keeps how YOVLO is doing off the other screens", async () => {

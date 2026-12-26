@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
@@ -80,6 +80,13 @@ export const FirstRun = () => {
         ? "disclosure"
         : "ai");
 
+  // The button just pressed is gone: the keyboard and screen reader go on at
+  // the new step. Not on the first paint, which nobody asked for.
+  const screen = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (moved) screen.current?.focus({ preventScroll: true });
+  }, [moved]);
+
   // Funnel: each step shown (fixed labels only; sent with usage stats on).
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -99,7 +106,9 @@ export const FirstRun = () => {
   return (
     <main
       key={step}
-      className="yovlo-screen relative flex min-h-screen min-w-0 flex-col gap-5 overflow-x-clip px-5 pt-5 pb-5"
+      ref={screen}
+      tabIndex={-1}
+      className="yovlo-screen relative flex min-h-screen min-w-0 flex-col gap-5 overflow-x-clip px-5 pt-5 pb-5 outline-none"
     >
       {step === "welcome" ? (
         <Welcome onNext={() => setStep("disclosure")} />
@@ -511,8 +520,7 @@ const TurnOnCloud = ({
   onDone: () => void;
 }) => {
   const { t } = useT();
-  const { user, cloudAi, freeDrafts, isPending } = useAccount();
-  const { refetch } = authClient.useSession();
+  const { user, cloudAi, freeDrafts, isPending, retry } = useAccount();
   const gets = [
     [Icons.MessageCircle, "onb.cloud.chats"],
     [Icons.Pencil, "onb.cloud.notes"],
@@ -568,7 +576,7 @@ const TurnOnCloud = ({
             {t("onb.cloud.on")}
           </Button>
         ) : (
-          <Button size="lg" className={WIDE} onClick={() => void refetch()}>
+          <Button size="lg" className={WIDE} onClick={retry}>
             {t("common.tryAgain")}
           </Button>
         )}

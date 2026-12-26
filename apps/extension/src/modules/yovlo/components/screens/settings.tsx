@@ -303,6 +303,7 @@ const AiPage = () => {
 
 const DataPage = () => {
   const { t } = useT();
+  const nav = useNav();
   const { user } = useAccount();
   const { place: cloud, isOn: isSyncing } = useCloudCopy();
   const [wipe, setWipe] = useState(false);
@@ -310,6 +311,8 @@ const DataPage = () => {
   /** The panel goes back to first run after this: a failure is a toast. */
   const deleteAll = async () => {
     const left = await deleteAllData(user?.id ?? null).catch(() => null);
+    // The next first run ends on Chats, not back here.
+    if (left !== null) nav.go("chats");
     if (left === "done") return;
     toast.add({
       type: "error",

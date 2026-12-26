@@ -12,7 +12,7 @@ import { KEYS, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
 import { SettingsScreen } from "./screens/settings";
 
-import type { Detail, Nav, SettingsPage } from "./panel/kit";
+import type { Detail, Nav, SettingsPage, Tab } from "./panel/kit";
 import type { Root } from "react-dom/client";
 
 const account = vi.hoisted(() => ({
@@ -49,6 +49,11 @@ vi.mock("../lib/account", async (original) => ({
   ...(await original<object>()),
   useAccount: () => account.now,
 }));
+vi.mock("../lib/sync", async (original) => ({
+  ...(await original<object>()),
+  // Its own rules are in `delete-all.test.ts`.
+  deleteAllData: () => Promise.resolve("done"),
+}));
 // CI has no site address: the help link is not what we test.
 vi.mock("~/config/app", () => ({
   appConfig: {
@@ -61,10 +66,11 @@ vi.mock("~/config/app", () => ({
 }));
 
 const open = vi.fn<(detail: Detail) => void>();
+const go = vi.fn<(tab: Tab) => void>();
 const nav: Nav = {
   tab: "chats",
   detail: null,
-  go: () => undefined,
+  go,
   open,
   back: () => undefined,
 };
@@ -113,6 +119,21 @@ afterEach(async () => {
   host.remove();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("Delete all data", () => {
+  it("ends on Chats, so the next first run does too", async () => {
+    await show("data");
+    const wipe = () =>
+      [...host.querySelectorAll("button")].find(
+        (el) => el.textContent?.trim() === en.settings.wipe,
+      );
+    await act(async () => wipe()?.click());
+    expect(go).not.toHaveBeenCalled();
+    await act(async () => wipe()?.click());
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(go).toHaveBeenCalledWith("chats");
+  });
 });
 
 describe("the Settings list", () => {

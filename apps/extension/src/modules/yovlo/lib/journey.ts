@@ -60,20 +60,17 @@ export const insightsOf = (
   const count = (...kinds: Activity["kind"][]) =>
     recent.filter((a) => kinds.includes(a.kind)).length;
   const openers = learnOpeners(conversations);
-  // Oldest → newest, one bucket per day.
-  const perDay = Array.from({ length: 7 }, (_, i) => {
-    const end = now - (6 - i) * DAY;
-    return recent.filter((a) => a.at > end - DAY && a.at <= end).length;
-  });
+  const opened = learnOpeners(
+    conversations.filter(
+      (c) => Date.parse(c.messages[0]?.sentAt ?? "") > now - 7 * DAY,
+    ),
+  );
 
   return {
-    swiped: count("like", "superLike", "pass"),
-    liked: count("like", "superLike"),
     sent: count("sent", "followUp", "invite"),
     dates: count("date"),
-    perDay,
     openers,
-    /** Share of the user's openers that got any reply (null: none sent yet). */
-    replyRate: openers.sent ? openers.replied / openers.sent : null,
+    /** Share of this week's openers that got any reply (null: none sent). */
+    replyRate: opened.sent ? opened.replied / opened.sent : null,
   };
 };
