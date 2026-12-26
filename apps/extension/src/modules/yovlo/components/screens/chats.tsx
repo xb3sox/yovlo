@@ -19,6 +19,7 @@ import {
   lastLine,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
+import { useAwayNotice } from "~/modules/yovlo/components/panel/notices";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
 import { prefetchPhotoNotes } from "~/modules/yovlo/lib/ai";
@@ -69,6 +70,7 @@ export const Chats = () => {
   const { t } = useT();
   const [isLong, setIsLong] = useState(false);
   const { all, next, waiting, scams, yours, auto, rest } = useInbox();
+  const away = useAwayNotice();
   const matches = useMemo(() => matchesOf(all), [all]);
   useEffect(() => void prefetchPhotoNotes(matches), [matches]);
   const shown = isLong ? rest : rest.slice(0, SHORT_LIST);
@@ -85,9 +87,12 @@ export const Chats = () => {
           icon={<Icons.MessageCircle />}
           text={t("chats.empty")}
           action={
-            <Button size="lg" onClick={() => openChat()}>
-              {t("common.openTinder")}
-            </Button>
+            // The notice above already has this button.
+            away ? undefined : (
+              <Button size="lg" onClick={() => openChat()}>
+                {t("common.openTinder")}
+              </Button>
+            )
           }
         />
       )}

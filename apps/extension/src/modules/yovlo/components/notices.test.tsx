@@ -12,6 +12,7 @@ import { checkDone } from "../lib/checked.fake";
 import { MODES, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
 import { Notices } from "./panel/notices";
+import { Chats } from "./screens/chats";
 
 import type { AiNeedState } from "../lib/ai-need";
 import type { Nav } from "./panel/kit";
@@ -93,6 +94,7 @@ const show = async (
         <NavContext.Provider value={nav}>
           <AiNeedContext.Provider value={ai}>
             <Notices isHome={isHome} matchId={matchId} />
+            {isHome ? <Chats /> : null}
           </AiNeedContext.Provider>
         </NavContext.Provider>
       </QueryClientProvider>,
@@ -182,6 +184,19 @@ describe("one notice at a time, safety first", () => {
     tinderTabs([]);
     await show();
     expect(shown()).toEqual(["closed"]);
+  });
+
+  it.each([
+    ["Tinder is closed", {}],
+    ["it is paused as well", { automation: { paused: true } }],
+  ])("has one Open Tinder button without chats: %s", async (_, more) => {
+    tinderTabs([]);
+    await show({ conversations: [], ...more });
+    expect(
+      [...host.querySelectorAll("button")].filter(
+        (button) => button.textContent === en.common.openTinder,
+      ),
+    ).toHaveLength(1);
   });
 
   it("never says Autopilot is on while no AI can write", async () => {

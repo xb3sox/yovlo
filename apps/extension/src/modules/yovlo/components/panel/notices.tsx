@@ -80,13 +80,32 @@ export const Notices = ({
   );
 };
 
+/** Why nothing goes out by itself, whatever the user picked. */
+const useAutoStop = () => {
+  const { automation, region } = useYovloFlags();
+  const { actions } = useSavedSettings();
+  const hasChanged = useLasting(Boolean(useTinderChanged()), SHOW_AFTER_MS);
+  if (region && !automation) return "off";
+  return hasChanged && hasAuto(actions) ? "changed" : null;
+};
+
+/** Chats says Tinder is closed or signed out, with the button to open it. */
+export const useAwayNotice = () => {
+  const stop = useAutoStop();
+  const { paused } = useAutomation();
+  const isClosed = useTinderOpen() === false;
+  const isLoggedOut = useTinderLoggedOut();
+  if (stop || paused) return null;
+  return isClosed ? "coaching" : isLoggedOut ? "loggedOut" : null;
+};
+
 /** What stops YOVLO, or what it does by itself. Null: nothing to say. */
 const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
   const { t } = useT();
   const nav = useNav();
-  const { automation, region } = useYovloFlags();
-  const isOff = region && !automation;
-  const hasChanged = useLasting(Boolean(useTinderChanged()), SHOW_AFTER_MS);
+  const { region } = useYovloFlags();
+  const stop = useAutoStop();
+  const away = useAwayNotice();
   const wasMoved = useCopilotNotice();
   const saved = useSavedSettings();
   // Lasting: no flash while the first answer is on its way.
@@ -97,19 +116,19 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
   const hadSwipe = useSwipeNotice();
   const { paused } = useAutomation();
   const { actions } = useSettings();
-  const isTinderClosed = useTinderOpen() === false;
-  const isLoggedOut = useTinderLoggedOut();
   const { need } = useAiNeed();
   const aiOk = useAiOk();
 
   // It stops what goes out by itself: nothing to say where that is off.
-  if (isOff || (hasChanged && hasAuto(saved.actions)))
+  if (stop)
     return (
       <Notice
         icon={<Icons.TriangleAlert />}
         isAlert
         title={t("status.autoPausedTitle")}
-        text={t(isOff ? "status.autoDisabledDesc" : "status.autoPausedDesc")}
+        text={t(
+          stop === "off" ? "status.autoDisabledDesc" : "status.autoPausedDesc",
+        )}
       />
     );
   // In a chat too: Send waits until Resume.
@@ -126,8 +145,7 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
         }
       />
     );
-  if (isHome && (isTinderClosed || isLoggedOut)) {
-    const away = isTinderClosed ? "coaching" : "loggedOut";
+  if (isHome && away)
     return (
       <Notice
         icon={<Icons.Flame />}
@@ -140,7 +158,6 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
         }
       />
     );
-  }
   if (isCopilotOnly)
     return (
       <Notice
