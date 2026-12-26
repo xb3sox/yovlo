@@ -1,21 +1,20 @@
 import { useState } from "react";
 
+import { FREE_CLOUD_DRAFTS } from "@workspace/billing";
 import { cn } from "@workspace/ui";
 import { ThemeMode } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@workspace/ui-web/tabs";
 import { toast } from "@workspace/ui-web/toast";
 
 import { appConfig } from "~/config/app";
 import { StorageKey, useStorage } from "~/lib/storage";
-import { AccountCard } from "~/modules/yovlo/components/panel/account";
-import { AiSetup } from "~/modules/yovlo/components/panel/ai-setup";
+import {
+  AccountCard,
+  SIGN_IN_URL,
+  UpgradePrompt,
+} from "~/modules/yovlo/components/panel/account";
+import { AiSetup, useAiName } from "~/modules/yovlo/components/panel/ai-setup";
 import {
   CloudConsent,
   UsageConsent,
@@ -25,12 +24,13 @@ import {
   Card,
   ConfirmInline,
   HIT,
-  ModePicker,
+  ROWS,
   ScreenHeader,
   Section,
   Segmented,
   SettingRow,
   SwitchRow,
+  useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import {
   AskPicker,
@@ -40,14 +40,12 @@ import {
   StylePicker,
 } from "~/modules/yovlo/components/panel/prefs";
 import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
-import { SitesCard } from "~/modules/yovlo/components/panel/sites";
 import { YourData } from "~/modules/yovlo/components/panel/your-data";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { downloadExport } from "~/modules/yovlo/lib/export";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import { helpUrl } from "~/modules/yovlo/lib/help";
 import {
-  useAutomation,
   useProfile,
   useSetLocale,
   useSettings,
@@ -61,59 +59,253 @@ import {
 } from "~/modules/yovlo/lib/sync";
 import {
   reportRestriction,
-  setPaused,
   trackModeChange,
 } from "~/modules/yovlo/lib/telemetry";
 
+import type { ReactNode } from "react";
+import type { SettingsPage } from "~/modules/yovlo/components/panel/kit";
 import type { Actions, Level } from "~/modules/yovlo/lib/storage";
 
-/** Everything YOVLO may do by itself. */
-type AutoAction = Exclude<keyof Actions, "swipe">;
+/** One short list; each row opens a page of its own. */
+export const SettingsScreen = ({ page }: { page?: SettingsPage }) => {
+  const { t } = useT();
+  if (!page) return <Hub />;
+  const Page = PAGES[page];
+  return (
+    <div className="flex flex-col gap-4">
+      <ScreenHeader title={t(TITLES[page])} />
+      <Page />
+    </div>
+  );
+};
 
-const ACTION_ROWS: Array<[AutoAction, Level[]]> = [
-  ["chat", ["auto", "ask", "off"]],
-  ["followUp", ["auto", "ask", "off"]],
-  ["askOut", ["auto", "ask", "off"]],
-];
+const TITLES = {
+  account: "account.title",
+  drafts: "settings.drafts",
+  ai: "settings.ai.title",
+  data: "settings.privacy",
+  look: "settings.look",
+  help: "settings.helpTitle",
+  advanced: "settings.advanced",
+  ownAi: "settings.ownAi",
+} as const satisfies Record<SettingsPage, string>;
 
-const TABS = ["goal", "me", "safety", "app"] as const;
-type SettingsTab = (typeof TABS)[number];
+const LANGUAGES = [
+  ["en", "English"],
+  ["ar", "العربية"],
+  ["es", "Español"],
+] as const;
 
-/** Everything adjustable, in four tabs: what you want, who you are, what YOVLO may do, the app. */
-export const SettingsScreen = ({
-  initialTab = "goal",
-}: {
-  initialTab?: SettingsTab;
-}) => {
+const Hub = () => {
   const { t, locale } = useT();
-  const setLocale = useSetLocale();
-  const settings = useSettings();
-  const { paused } = useAutomation();
+  const { tone } = useSettings();
+  const { user, cloudAi, freeDrafts, isPending } = useAccount();
+  const { automation } = useYovloFlags();
+  const aiName = useAiName();
+  return (
+    <div className="flex flex-col gap-5">
+      <ScreenHeader title={t("settings.title")} />
+      {freeDrafts === null ? null : <DraftsLeft left={freeDrafts} />}
+      <Section title={t("settings.you")}>
+        <ul className={ROWS}>
+          <PageRow
+            page="account"
+            icon={<Icons.UserRound />}
+            value={
+              isPending
+                ? null
+                : t(
+                    user
+                      ? cloudAi
+                        ? "account.pro"
+                        : "account.free"
+                      : "account.signIn",
+                  )
+            }
+          />
+          <PageRow
+            page="drafts"
+            icon={<Icons.Pencil />}
+            value={t(`style.${tone}`)}
+          />
+          <PageRow page="ai" icon={<Icons.Sparkles />} value={aiName} />
+        </ul>
+      </Section>
+      <Section title={t("settings.app")}>
+        <ul className={ROWS}>
+          <PageRow
+            page="data"
+            icon={<Icons.ShieldCheck />}
+            value={t("settings.privacyHint")}
+          />
+          <PageRow
+            page="look"
+            icon={<Icons.Globe2 />}
+            value={LANGUAGES.find(([l]) => l === locale)?.[1]}
+          />
+          <PageRow page="help" icon={<Icons.LifeBuoy />} />
+          <PageRow
+            page="advanced"
+            icon={<Icons.Settings />}
+            value={t(
+              automation ? "settings.advancedHint" : "settings.advancedOwn",
+            )}
+          />
+        </ul>
+      </Section>
+    </div>
+  );
+};
+
+/** A row that opens a page, with what is set now at its end. */
+const PageRow = ({
+  page,
+  icon,
+  value,
+}: {
+  page: SettingsPage;
+  icon: ReactNode;
+  value?: ReactNode;
+}) => {
+  const { t } = useT();
+  const nav = useNav();
+  return (
+    <li>
+      <button
+        type="button"
+        data-page={page}
+        onClick={() => nav.open({ screen: "settings", page })}
+        className="hover:bg-muted flex min-h-14 w-full items-center gap-3 rounded-[1.25rem] px-3 py-2 text-start transition-colors"
+      >
+        <span
+          aria-hidden
+          className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-xl [&>svg]:size-4.5"
+        >
+          {icon}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-sm font-semibold">{t(TITLES[page])}</span>
+          {value ? (
+            <span className="text-muted-foreground text-xs">{value}</span>
+          ) : null}
+        </span>
+        <Icons.ChevronRight
+          aria-hidden
+          className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+        />
+      </button>
+    </li>
+  );
+};
+
+/** The free drafts as a bar; the words say the same. */
+const DraftsLeft = ({ left }: { left: number }) => {
+  const { t } = useT();
+  return (
+    <Card className="flex flex-col gap-2.5 p-4">
+      <p className="text-sm font-semibold">
+        {t("settings.freeOf", { left, total: FREE_CLOUD_DRAFTS })}
+      </p>
+      <span aria-hidden className="bg-muted h-2 overflow-hidden rounded-full">
+        <span
+          className="bg-primary block h-full rounded-full"
+          style={{ width: `${(left / FREE_CLOUD_DRAFTS) * 100}%` }}
+        />
+      </span>
+    </Card>
+  );
+};
+
+const AccountPage = () => <AccountCard />;
+
+/** Everything that shapes a draft. */
+const DraftsPage = () => {
+  const { t } = useT();
+  const { usePhotos } = useSettings();
   const profile = useProfile();
-  const [wipe, setWipe] = useState(false);
-  const flags = useYovloFlags();
+  const { photos } = useYovloFlags();
+  return (
+    <div className="flex flex-col gap-6">
+      <Section title={t("goal.title")}>
+        <GoalPicker />
+      </Section>
+      <Section title={t("style.title")}>
+        <StylePicker />
+        <StyleNotes />
+        {photos ? (
+          <Card>
+            <SwitchRow
+              id="use-photos"
+              label={t("style.photos")}
+              desc={t("style.photosDesc")}
+              checked={usePhotos}
+              onCheckedChange={(on) =>
+                void storage.setSettings({ usePhotos: on })
+              }
+            />
+          </Card>
+        ) : null}
+      </Section>
+      <Section title={t("prefs.boundaries")}>
+        <Boundaries />
+      </Section>
+      <Section title={t("ask.title")} description={t("ask.sub")}>
+        <AskPicker />
+      </Section>
+      <Section title={t("settings.profile")}>
+        <Card>
+          <SettingRow
+            label={profile?.name ?? t("settings.noProfile")}
+            desc={profile?.lookingFor}
+          >
+            <Button
+              size="sm"
+              variant="outline"
+              className={HIT}
+              onClick={openTinderProfile}
+            >
+              {t(profile ? "settings.reimport" : "settings.import")}
+            </Button>
+          </SettingRow>
+        </Card>
+      </Section>
+    </div>
+  );
+};
+
+/** Two choices: this computer and YOVLO Cloud. The rest is one tap further. */
+const AiPage = () => {
+  const { t } = useT();
+  const { user, isPending } = useAccount();
+  return (
+    <>
+      <AiSetup isShort />
+      <Card className="flex flex-col gap-3">
+        <CloudConsent />
+        {user || isPending ? null : (
+          <a
+            href={SIGN_IN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants(), "h-11")}
+          >
+            {t("account.signIn")}
+          </a>
+        )}
+        <UpgradePrompt />
+      </Card>
+      <ul className={ROWS}>
+        <PageRow page="ownAi" icon={<Icons.Key />} />
+      </ul>
+    </>
+  );
+};
+
+const DataPage = () => {
+  const { t } = useT();
   const { user } = useAccount();
   const { place: cloud, isOn: isSyncing } = useCloudCopy();
-  const [tab, setTab] = useState<SettingsTab>(initialTab);
-  // An "auto" level waiting for the one-time Tinder risk checkbox.
-  // Only the key is held: confirming applies it to the actions saved by then.
-  const [pending, setPending] = useState<AutoAction | null>(null);
-
-  const saveActions = (actions: Actions, riskAccepted?: true) => {
-    setPending(null);
-    trackModeChange(modeOf(settings.actions), modeOf(actions));
-    void storage.setSettings({
-      actions,
-      ...(riskAccepted && { riskAccepted }),
-    });
-  };
-
-  const setAction = (key: AutoAction, level: Level) => {
-    const actions = { ...settings.actions, [key]: level };
-    if (level === "auto" && needsRiskAck(settings.riskAccepted, actions))
-      return setPending(key);
-    saveActions(actions);
-  };
+  const [wipe, setWipe] = useState(false);
 
   /** The panel goes back to first run after this: a failure is a toast. */
   const deleteAll = async () => {
@@ -136,284 +328,113 @@ export const SettingsScreen = ({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <ScreenHeader title={t("settings.title")} />
-
-      <Tabs value={tab} onValueChange={(v: SettingsTab) => setTab(v)}>
-        <TabsList className="w-full [scrollbar-width:none] justify-start overflow-x-auto group-data-horizontal/tabs:h-11">
-          {TABS.map((v) => (
-            <TabsTrigger
-              key={v}
-              value={v}
-              title={t(`settings.tab.${v}`)}
-              // The tap area also covers the track's padding: 44 px in all.
-              className="text-foreground/75 shrink-0 before:absolute before:inset-x-0 before:-inset-y-1"
-            >
-              {t(`settings.tab.${v}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="goal" className="flex flex-col gap-6 pt-2">
-          <Section title={t("goal.title")}>
-            <span className="text-muted-foreground text-xs">
-              {t("goal.sub")}
-            </span>
-            <GoalPicker />
-          </Section>
-          <Section title={t("ask.title")}>
-            <span className="text-muted-foreground text-xs">
-              {t("ask.sub")}
-            </span>
-            <AskPicker />
-          </Section>
-          <Section title={t("prefs.boundaries")}>
-            <Boundaries />
-          </Section>
-        </TabsContent>
-
-        <TabsContent value="me" className="flex flex-col gap-6 pt-2">
-          <Section
-            title={t("settings.profile")}
-            action={
-              <Button
-                size="sm"
-                variant="ghost"
-                className={HIT}
-                onClick={openTinderProfile}
-              >
-                <Icons.RefreshCw /> {t("settings.reimport")}
-              </Button>
-            }
+    <>
+      <p className="text-muted-foreground px-1 text-sm">
+        {cloud === "device"
+          ? t("settings.privacyDesc")
+          : cloud === "synced"
+            ? t("settings.privacySynced")
+            : t(`settings.data.${cloud}`)}
+      </p>
+      <Card>
+        <SwitchRow
+          id="cloud-sync"
+          label={t("settings.sync")}
+          desc={user ? t("settings.syncDesc") : t("settings.syncSignIn")}
+          disabled={!user}
+          checked={isSyncing}
+          onCheckedChange={(on) => {
+            if (user) void setCloudSync(user.id, on);
+          }}
+        />
+      </Card>
+      <UsageConsent />
+      <YourData cloud={cloud} />
+      <Card className="flex flex-col gap-3">
+        <Button
+          variant="outline"
+          className="h-11 w-full"
+          aria-describedby="export-desc"
+          onClick={() => void downloadExport()}
+        >
+          <Icons.Download /> {t("settings.export")}
+        </Button>
+        <p id="export-desc" className="text-muted-foreground text-xs">
+          {t("settings.exportDesc")}
+        </p>
+        {wipe ? (
+          <ConfirmInline
+            text={t(user ? "settings.wipeWarnCloud" : "settings.wipeWarnLocal")}
+            confirm={t("settings.wipe")}
+            onCancel={() => setWipe(false)}
+            onConfirm={() => void deleteAll()}
+          />
+        ) : (
+          <Button
+            variant="outline"
+            className="text-destructive dark:bg-background dark:hover:bg-muted h-11 w-full"
+            onClick={() => setWipe(true)}
           >
-            <Card className="text-sm">
-              {profile
-                ? `${profile.name}${profile.lookingFor ? ` · ${profile.lookingFor}` : ""}`
-                : t("settings.noProfile")}
-            </Card>
-          </Section>
+            <Icons.Trash2 /> {t("settings.wipe")}
+          </Button>
+        )}
+      </Card>
+    </>
+  );
+};
 
-          <Section title={t("style.title")}>
-            <StylePicker />
-            <StyleNotes />
-            {flags.photos ? (
-              <Card>
-                <SwitchRow
-                  id="use-photos"
-                  label={t("style.photos")}
-                  desc={t("style.photosDesc")}
-                  checked={settings.usePhotos}
-                  onCheckedChange={(usePhotos) =>
-                    void storage.setSettings({ usePhotos })
-                  }
-                />
-              </Card>
-            ) : null}
-          </Section>
-        </TabsContent>
-
-        <TabsContent value="safety" className="flex flex-col gap-6 pt-2">
-          <Section title={t("settings.safety")}>
-            <Card className="flex flex-col gap-3">
-              <SwitchRow
-                id="pause-everything"
-                label={t("settings.stop")}
-                desc={t("settings.stopDesc")}
-                checked={paused}
-                onCheckedChange={(on) => void setPaused(on, "settings")}
-              />
-              <span className="text-muted-foreground flex items-start gap-2 text-xs">
-                <Icons.ShieldCheck className="text-success size-4 shrink-0" />{" "}
-                {t("settings.shield")}
-              </span>
-              <ReportRestriction />
-            </Card>
-          </Section>
-
-          <Section title={t("settings.automation")}>
-            <ModePicker />
-            <Card className="flex flex-col gap-3">
-              {flags.region ? (
-                <span className="text-muted-foreground text-xs">
-                  {t("settings.actionsDesc")}
-                </span>
-              ) : null}
-              {ACTION_ROWS.map(
-                ([key, all]) =>
-                  [
-                    key,
-                    all.filter((l) => flags.automation || l !== "auto"),
-                  ] as const,
-              )
-                .filter(([, levels]) => levels.length > 1)
-                .map(([key, levels]) => (
-                  <SettingRow key={key} label={t(`action.${key}`)}>
-                    <Segmented
-                      className="w-44 shrink-0"
-                      label={t(`action.${key}`)}
-                      value={settings.actions[key]}
-                      onChange={(v) => setAction(key, v)}
-                      options={levels.map((l) => [l, t(`level.${l}`)])}
-                    />
-                  </SettingRow>
-                ))}
-              {pending ? (
-                <AutoConfirm
-                  label={t("settings.automation")}
-                  warn={t("mode.autoWarn")}
-                  cta={t("mode.autoOn")}
-                  onConfirm={() =>
-                    saveActions(
-                      { ...settings.actions, [pending]: "auto" },
-                      true,
-                    )
-                  }
-                  onCancel={() => setPending(null)}
-                />
-              ) : null}
-              <SettingRow
-                label={t("settings.autoTo")}
-                desc={t("settings.autoToDesc")}
-                isHidden={!flags.region}
-              >
-                <Segmented
-                  className="w-full"
-                  label={t("settings.autoTo")}
-                  value={settings.autoTo}
-                  onChange={(autoTo) => void storage.setSettings({ autoTo })}
-                  options={(["both", "new", "replies"] as const).map((v) => [
-                    v,
-                    t(`autoTo.${v}`),
-                  ])}
-                />
-              </SettingRow>
-            </Card>
-          </Section>
-        </TabsContent>
-
-        <TabsContent value="app" className="flex flex-col gap-6 pt-2">
-          <Section title={t("account.title")}>
-            <AccountCard />
-          </Section>
-
-          <Section title={t("settings.ai.title")}>
-            <Card>
-              <AiSetup />
-            </Card>
-          </Section>
-
-          <Section title={t("site.title")} description={t("site.desc")}>
-            <SitesCard />
-          </Section>
-
-          <Section title={t("settings.language")}>
-            <Segmented
-              label={t("settings.language")}
-              value={locale}
-              onChange={(l) => void setLocale(l)}
-              options={[
-                ["en", "English"],
-                ["ar", "العربية"],
-                ["es", "Español"],
-              ]}
-            />
-          </Section>
-
-          <AppearanceSection />
-
-          <Section
-            title={t("settings.privacy")}
-            description={
-              cloud === "device"
-                ? t("settings.privacyDesc")
-                : cloud === "synced"
-                  ? t("settings.privacySynced")
-                  : t(`settings.data.${cloud}`)
-            }
-          >
-            <Card className="flex flex-col gap-3">
-              <SwitchRow
-                id="cloud-sync"
-                label={t("settings.sync")}
-                desc={user ? t("settings.syncDesc") : t("settings.syncSignIn")}
-                disabled={!user}
-                checked={isSyncing}
-                onCheckedChange={(on) => {
-                  if (user) void setCloudSync(user.id, on);
-                }}
-              />
-              <CloudConsent />
-            </Card>
-            <YourData cloud={cloud} />
-            <UsageConsent />
-            <Card>
-              <SettingRow
-                label={t("settings.export")}
-                desc={t("settings.exportDesc")}
-              >
-                <Button
-                  variant="outline"
-                  className={HIT}
-                  onClick={() => void downloadExport()}
-                >
-                  <Icons.Download /> {t("settings.export")}
-                </Button>
-              </SettingRow>
-            </Card>
-          </Section>
-
-          <Section
-            title={t("settings.help")}
-            description={t("settings.helpDesc")}
-          >
-            <a
-              href={helpUrl(appConfig.url, {
-                version: appConfig.version,
-                locale,
-              })}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline" }), HIT)}
-            >
-              <Icons.LifeBuoy /> {t("settings.help")}
-            </a>
-          </Section>
-
-          <Section
-            title={t("settings.danger")}
-            description={t("settings.dangerDesc")}
-          >
-            <Card className="border-destructive/40">
-              {wipe ? (
-                <ConfirmInline
-                  text={t(
-                    user ? "settings.wipeWarnCloud" : "settings.wipeWarnLocal",
-                  )}
-                  confirm={t("settings.wipe")}
-                  onCancel={() => setWipe(false)}
-                  onConfirm={() => void deleteAll()}
-                />
-              ) : (
-                <Button
-                  variant="outline"
-                  className={cn(
-                    HIT,
-                    "text-destructive dark:bg-background dark:hover:bg-muted w-full",
-                  )}
-                  onClick={() => setWipe(true)}
-                >
-                  <Icons.Trash2 /> {t("settings.wipe")}
-                </Button>
-              )}
-            </Card>
-          </Section>
-
-          <p className="text-muted-foreground text-xs">
-            {t("settings.notAffiliated")}
-          </p>
-        </TabsContent>
-      </Tabs>
+const LookPage = () => {
+  const { t, locale } = useT();
+  const setLocale = useSetLocale();
+  const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
+  return (
+    <div className="flex flex-col gap-6">
+      <Section title={t("settings.language")}>
+        <Segmented
+          label={t("settings.language")}
+          value={locale}
+          onChange={(l) => void setLocale(l)}
+          options={LANGUAGES.map(([l, name]) => [l, name])}
+        />
+      </Section>
+      <Section title={t("theme.title")}>
+        <Segmented
+          label={t("theme.title")}
+          value={theme.mode}
+          onChange={(mode) => setTheme({ ...theme, mode })}
+          options={[
+            [ThemeMode.SYSTEM, t("theme.system")],
+            [ThemeMode.LIGHT, t("theme.light")],
+            [ThemeMode.DARK, t("theme.dark")],
+          ]}
+        />
+      </Section>
     </div>
+  );
+};
+
+const HelpPage = () => {
+  const { t, locale } = useT();
+  return (
+    <>
+      <Card className="flex flex-col gap-3">
+        <p className="text-muted-foreground text-sm">
+          {t("settings.helpDesc")}
+        </p>
+        <a
+          href={helpUrl(appConfig.url, { version: appConfig.version, locale })}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(buttonVariants(), "h-11")}
+        >
+          {t("settings.help")}
+        </a>
+      </Card>
+      <ReportRestriction />
+      <p className="text-muted-foreground px-1 text-xs">
+        {t("settings.notAffiliated")}
+      </p>
+    </>
   );
 };
 
@@ -430,48 +451,125 @@ const ReportRestriction = () => {
     setBusy(false);
   };
 
-  if (done === "sent")
-    return (
-      <p role="status" className="text-muted-foreground text-xs">
-        {t("settings.restrictionDone")}
-      </p>
-    );
   return (
-    <>
-      {done === "off" ? (
-        <p role="status" className="text-muted-foreground text-xs">
-          {t("settings.restrictionOff")}
+    <Card className="flex flex-col gap-3">
+      {done ? (
+        <p role="status" className="text-sm">
+          {t(
+            done === "sent"
+              ? "settings.restrictionDone"
+              : "settings.restrictionOff",
+          )}
         </p>
       ) : null}
-      <Button
-        size="sm"
-        variant="outline"
-        className={cn(HIT, "self-start")}
-        disabled={busy}
-        onClick={() => void report()}
-      >
-        <Icons.ShieldAlert /> {t("settings.restriction")}
-      </Button>
+      {done === "sent" ? null : (
+        <Button
+          variant="outline"
+          className="h-11"
+          disabled={busy}
+          onClick={() => void report()}
+        >
+          <Icons.ShieldAlert /> {t("settings.restriction")}
+        </Button>
+      )}
+    </Card>
+  );
+};
+
+/** Everything YOVLO may do by itself. */
+type AutoAction = Exclude<keyof Actions, "swipe">;
+const ACTIONS: AutoAction[] = ["chat", "followUp", "askOut"];
+const LEVELS: Level[] = ["auto", "ask", "off"];
+
+const AdvancedPage = () => {
+  const { t } = useT();
+  const { actions, autoTo, riskAccepted } = useSettings();
+  const { automation, region } = useYovloFlags();
+  // An "auto" level waiting for the one-time Tinder risk checkbox.
+  // Only the key is held: confirming applies it to the actions saved by then.
+  const [pending, setPending] = useState<AutoAction | null>(null);
+
+  const save = (next: Actions, accepted?: true) => {
+    setPending(null);
+    trackModeChange(modeOf(actions), modeOf(next));
+    void storage.setSettings({
+      actions: next,
+      ...(accepted && { riskAccepted: accepted }),
+    });
+  };
+
+  const setAction = (key: AutoAction, level: Level) => {
+    const next = { ...actions, [key]: level };
+    if (level === "auto" && needsRiskAck(riskAccepted, next))
+      return setPending(key);
+    save(next);
+  };
+
+  return (
+    <>
+      <Section title={t("settings.auto")}>
+        <Card className="flex flex-col gap-3">
+          {ACTIONS.map((key) => (
+            <SettingRow key={key} label={t(`action.${key}`)}>
+              <Segmented
+                className="shrink-0"
+                label={t(`action.${key}`)}
+                value={actions[key]}
+                onChange={(level) => setAction(key, level)}
+                options={LEVELS.filter((l) => automation || l !== "auto").map(
+                  (l) => [l, t(`level.${l}`)],
+                )}
+              />
+            </SettingRow>
+          ))}
+          {pending ? (
+            <AutoConfirm
+              label={t("settings.auto")}
+              warn={t("mode.autoWarn")}
+              cta={t("mode.autoOn")}
+              onConfirm={() => save({ ...actions, [pending]: "auto" }, true)}
+              onCancel={() => setPending(null)}
+            />
+          ) : null}
+          {region ? (
+            <SettingRow label={t("settings.autoTo")}>
+              <Segmented
+                className="w-full"
+                label={t("settings.autoTo")}
+                value={autoTo}
+                onChange={(to) => void storage.setSettings({ autoTo: to })}
+                options={(["both", "new", "replies"] as const).map((v) => [
+                  v,
+                  t(`autoTo.${v}`),
+                ])}
+              />
+            </SettingRow>
+          ) : null}
+          <p className="text-muted-foreground text-xs">
+            {t(region ? "settings.autoHint" : "mode.region")}
+          </p>
+        </Card>
+      </Section>
+      <ul className={ROWS}>
+        <PageRow page="ownAi" icon={<Icons.Key />} />
+      </ul>
     </>
   );
 };
 
-/** Light, dark or follow the system (moved here from the panel header). */
-const AppearanceSection = () => {
-  const { t } = useT();
-  const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
-  return (
-    <Section title={t("theme.title")}>
-      <Segmented
-        label={t("theme.title")}
-        value={theme.mode}
-        onChange={(mode) => setTheme({ ...theme, mode })}
-        options={[
-          [ThemeMode.SYSTEM, t("theme.system")],
-          [ThemeMode.LIGHT, t("theme.light")],
-          [ThemeMode.DARK, t("theme.dark")],
-        ]}
-      />
-    </Section>
-  );
-};
+const OwnAiPage = () => (
+  <Card>
+    <AiSetup />
+  </Card>
+);
+
+const PAGES = {
+  account: AccountPage,
+  drafts: DraftsPage,
+  ai: AiPage,
+  data: DataPage,
+  look: LookPage,
+  help: HelpPage,
+  advanced: AdvancedPage,
+  ownAi: OwnAiPage,
+} satisfies Record<SettingsPage, () => ReactNode>;

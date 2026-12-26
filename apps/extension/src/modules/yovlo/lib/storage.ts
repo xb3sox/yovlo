@@ -325,6 +325,8 @@ export interface Conversation {
     place?: string;
     /** A new time for a date already counted toward the goal. */
     counted?: boolean;
+    /** "Did you meet?": the user's answer. Never synced (`toSnapshot`). */
+    met?: boolean;
   };
   /** The user asked for a date or a contact (number, Snapchat, Instagram). */
   askedFor?: { way: AskWay; at: number };
@@ -948,6 +950,11 @@ export const storage = {
     });
     return true;
   },
+  /** The user's answer to "Did you meet?". */
+  setMet: (matchId: string, met: boolean) =>
+    storage.updateConversation(matchId, (c) =>
+      c.date ? { ...c, date: { ...c.date, met } } : c,
+    ),
   getProfile: () => get<Profile | null>(KEYS.profile, null),
   setProfile: (profile: Profile) => set(KEYS.profile, profile),
   getTinderPrefs: () => get<TinderPrefs | null>(KEYS.tinderPrefs, null),

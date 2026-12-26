@@ -16,6 +16,7 @@ import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 
 /** What happened, in words. */
 export const AI_NEED_TEXT = {
+  downloading: "ai.downloading",
   connect: "ai.pick",
   signIn: "ai.pick",
   cloudOff: "ai.cloudOff",
@@ -120,7 +121,9 @@ export const AiNotice = ({
           </>
         ) : null}
       </p>
-      {need === "cloudOff" ? (
+      {need === "downloading" ? (
+        write
+      ) : need === "cloudOff" ? (
         <>
           <CloudConsent
             onTurnedOn={() => {
@@ -153,7 +156,7 @@ export const AiNotice = ({
             <Button
               size="lg"
               className={cn(WIDE, "px-3")}
-              onClick={() => nav.open({ screen: "settings", tab: "app" })}
+              onClick={() => nav.open({ screen: "settings", page: "ai" })}
             >
               {write ? null : <Icons.Sparkles />} {t("ai.connect")}
             </Button>
@@ -208,7 +211,7 @@ export const DraftProblem = ({
           size="sm"
           variant="outline"
           className={cn(HIT, "self-start")}
-          onClick={() => nav.open({ screen: "settings", tab: "app" })}
+          onClick={() => nav.open({ screen: "settings", page: "ai" })}
         >
           {t("ai.open")}
         </Button>

@@ -21,6 +21,7 @@ import type { Settings } from "./storage";
 
 /**
  * What someone without a working AI has to do before YOVLO can draft:
+ * - downloading: the browser is still getting its AI: only wait
  * - connect: nothing is set up
  * - signIn: the same, signed out: an account has free drafts
  * - cloudOff: YOVLO Cloud is there (a plan or free drafts), and not turned on
@@ -29,6 +30,7 @@ import type { Settings } from "./storage";
  * - planEnded: the plan is over
  */
 export type AiNeed =
+  | "downloading"
   | "connect"
   | "signIn"
   | "cloudOff"
@@ -92,6 +94,16 @@ export const aiNeed = (input: AiNeedInput): AiNeed | null => {
   const { settings, builtin, account, consent } = input;
   if (readyAi(input) || builtin === null || account.isPending) return null;
 
+  // Unless Cloud is one tap away: then nobody has to wait.
+  const hasCloud =
+    account.cloudAi || !!account.freeDrafts || account.hasOpenSubscription;
+  if (
+    builtin === "downloading" &&
+    !hasCloud &&
+    chainOf(settings, false).includes("builtin")
+  )
+    return "downloading";
+
   // With one other AI picked, Cloud would not be tried.
   const usesCloud =
     settings.aiProvider === "auto" || settings.aiProvider === "cloud";
@@ -139,6 +151,8 @@ export const useAiNeedState = (
     queryKey: ["yovlo", "builtin", screen],
     queryFn: builtinStatus,
     networkMode: "always",
+    refetchInterval: ({ state }) =>
+      state.data === "downloading" ? 5000 : false,
     enabled: canBeAsked,
     placeholderData: keepPreviousData,
   });

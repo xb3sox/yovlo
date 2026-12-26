@@ -48,7 +48,7 @@ test("Dates shows confirmed, proposed and day-not-set cards", async ({
 
   const cards = page.getByText(/^Date with /);
   await expect(cards).toHaveText([
-    "Date with Ana",
+    "Date with Ana tomorrow",
     "Date with Bea",
     "Date with Cal",
   ]);
@@ -69,7 +69,7 @@ test("Dates shows confirmed, proposed and day-not-set cards", async ({
   await page.getByRole("button", { name: "Keep date" }).click();
   await remove.click();
   await remove.click();
-  await expect(page.getByText("Date with Ana")).toHaveCount(0);
+  await expect(page.getByText(/^Date with Ana/)).toHaveCount(0);
   await expect(page.getByText("Date with Bea")).toBeVisible();
   await page.getByRole("button", { name: "Set day" }).click();
   await expect(page.getByText("When")).toBeVisible();
@@ -110,7 +110,7 @@ test("An invitation that wasn't sent keeps its text, day and time", async ({
   );
   await page.reload();
   await page.getByRole("button", { name: "Chats", exact: true }).click();
-  await page.getByRole("button", { name: /Ana/ }).first().click();
+  await page.locator('[data-match="a"]').click();
   await page.getByRole("button", { name: "Edit date" }).click();
 
   const text = page.getByLabel("Invitation, not sent");

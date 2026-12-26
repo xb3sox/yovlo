@@ -40,7 +40,7 @@ test.describe("usage stats off (no opt-in yet)", () => {
     const page = await context.newPage();
 
     await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
-    await expect(page.getByText("Your AI dating assistant")).toBeVisible({
+    await expect(page.getByText("YOVLO writes. You press send.")).toBeVisible({
       timeout: 15_000,
     });
     await page.waitForTimeout(QUIET_MS);
@@ -64,10 +64,9 @@ test.describe("usage stats off (no opt-in yet)", () => {
     await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
     await page.getByRole("button", { name: "Get started" }).click();
     await page.getByRole("button", { name: "I understand, accept" }).click();
-    // Connect, then the mode step. No consent step: usage stats and Cloud
-    // stay off unless turned on later in Settings.
-    await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Finish" }).click();
+    // The usage switch above was left alone, and no AI is picked: both stay
+    // off unless turned on later in Settings.
+    await page.getByRole("button", { name: "Skip, I'll write myself" }).click();
     const read = () =>
       page.evaluate(() =>
         chrome.storage.local.get<StoredConsent>([

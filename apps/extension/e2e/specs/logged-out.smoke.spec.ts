@@ -23,7 +23,7 @@ const LOCALES = {
 } as const;
 
 for (const [locale, l] of Object.entries(LOCALES))
-  test(`Today asks to log in when Tinder is logged out (${locale})`, async ({
+  test(`Chats asks to log in when Tinder is logged out (${locale})`, async ({
     context,
     extensionId,
   }, testInfo) => {
@@ -50,9 +50,9 @@ for (const [locale, l] of Object.entries(LOCALES))
     await expect(
       status.getByRole("button", { name: l.openTinder }),
     ).toBeVisible();
-    await expectNoA11yViolations(panel, `today logged out (${locale})`);
+    await expectNoA11yViolations(panel, `chats logged out (${locale})`);
     await panel.screenshot({
-      path: testInfo.outputPath(`today-logged-out-${locale}.png`),
+      path: testInfo.outputPath(`chats-logged-out-${locale}.png`),
     });
     expect(errors).toEqual([]);
   });

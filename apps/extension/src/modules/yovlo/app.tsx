@@ -11,25 +11,18 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { AutoHoldBar } from "~/modules/yovlo/components/panel/auto-hold";
-import {
-  AutoPausedBanner,
-  CopilotOnlyNotice,
-  SwipeOffNotice,
-} from "~/modules/yovlo/components/panel/auto-paused";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
-import { openChat } from "~/modules/yovlo/components/panel/shared";
+import { Notices } from "~/modules/yovlo/components/panel/notices";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
 import { Chats } from "~/modules/yovlo/components/screens/chats";
 import { Dates } from "~/modules/yovlo/components/screens/dates";
 import { FirstRun } from "~/modules/yovlo/components/screens/first-run";
-import { Insights } from "~/modules/yovlo/components/screens/insights";
-import { Matches } from "~/modules/yovlo/components/screens/matches";
 import { PlanDate } from "~/modules/yovlo/components/screens/plan-date";
+import { Search } from "~/modules/yovlo/components/screens/search";
 import { SettingsScreen } from "~/modules/yovlo/components/screens/settings";
-import { Today } from "~/modules/yovlo/components/screens/today";
+import { Week } from "~/modules/yovlo/components/screens/week";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { AiNeedContext, useAiNeedState } from "~/modules/yovlo/lib/ai-need";
 import { chatListStore } from "~/modules/yovlo/lib/chat-list";
@@ -38,15 +31,11 @@ import { useFlagGuards } from "~/modules/yovlo/lib/flags";
 import {
   useAiOk,
   useAutomation,
-  useConversations,
   useLocaleMirror,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
-import { outboxOp } from "~/modules/yovlo/lib/outbox";
-import { useSendStates } from "~/modules/yovlo/lib/send-state";
-import { isSlotUnsure } from "~/modules/yovlo/lib/sends";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   setPaused,
@@ -57,61 +46,10 @@ import { forgetUnsent } from "~/modules/yovlo/lib/unsent";
 
 import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
 
-/** A message that may be out: the open chat's, else the one holding up Send. */
-const DeliveryCheck = ({ matchId }: { matchId?: string }) => {
-  const { t } = useT();
-  const { log, out } = useSendStates();
-  const conversations = useConversations();
-  const find = (id?: string) => conversations.find((c) => c.matchId === id);
-  const open = find(matchId);
-  const mine = open && out(open);
-  const slot = log.outbox;
-  const entry =
-    open && mine?.state === "unsure"
-      ? { matchId: open.matchId, text: mine.record.text }
-      : slot && isSlotUnsure(log, find(slot.matchId))
-        ? slot
-        : null;
-  if (!entry) return null;
-  const chat = find(entry.matchId);
-  return (
-    <section className="bg-muted mb-4 grid gap-2 rounded-xl p-3 text-sm">
-      <p role="status" className="break-words">
-        {chat && (
-          <strong>
-            <bdi>{chat.name}</bdi>
-            {" · "}
-          </strong>
-        )}
-        {t("chat.status.unsure")}
-      </p>
-      <Button className="min-h-11" onClick={() => openChat(entry.matchId)}>
-        <Icons.ExternalLink /> {t("common.openInTinder")}
-      </Button>
-      <Button
-        className="min-h-11"
-        variant="outline"
-        onClick={() => {
-          // This card goes away: keep the keyboard on the screen under it.
-          document.querySelector<HTMLElement>(".yovlo-screen")?.focus();
-          void outboxOp({
-            kind: "checked",
-            matchId: entry.matchId,
-            text: entry.text,
-          });
-        }}
-      >
-        {t("chat.checked")}
-      </Button>
-    </section>
-  );
-};
-
 /** How the screen on show arrived: picks its enter animation. */
 type Arrival = "none" | "tab" | "forward" | "back";
 
 const TABS = [
-  ["today", Icons.Home],
   ["chats", Icons.MessagesSquare],
   ["dates", Icons.CalendarHeart],
 ] as const;
@@ -127,7 +65,7 @@ export const App = () => {
   useSelectorBrokenTracking();
   const settings = useSettings();
   const aiOk = useAiOk();
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>("chats");
   const [stack, setStack] = useState<Detail[]>([]);
   const [arrival, setArrival] = useState<Arrival>("none");
   const detail = stack.at(-1) ?? null;
@@ -214,23 +152,28 @@ export const App = () => {
     forgetUnsent();
   }, [onboarded]);
 
+  // One job at a time: these two have their own main button at the bottom.
+  const hasBar = detail?.screen !== "chat" && detail?.screen !== "plan";
+
   const screenKey = `${stack.length}:${
     detail
-      ? `${detail.screen}${"matchId" in detail ? detail.matchId : ""}`
+      ? `${detail.screen}${"matchId" in detail ? detail.matchId : ""}${"page" in detail ? detail.page : ""}`
       : tab
   }`;
 
   const need = useAiNeedState(
     account,
     screenKey,
-    // Today shows it once a draft has failed.
-    detail !== null || tab === "matches" || (tab === "today" && aiOk === false),
+    // Chats shows it once a draft has failed.
+    detail !== null || (tab === "chats" && aiOk === false),
   );
 
   // Each keyed screen mounts once per navigation, including consecutive pushes.
   const focusScreen = useCallback(
     (node: HTMLDivElement | null) => {
-      if (arrival !== "none") node?.focus({ preventScroll: true });
+      // Search puts the keyboard in its own field.
+      if (arrival !== "none" && !node?.contains(document.activeElement))
+        node?.focus({ preventScroll: true });
     },
     [arrival],
   );
@@ -269,30 +212,21 @@ export const App = () => {
             </header>
           )}
 
-          <main className={cn("px-4 pb-24", detail && "pt-3")}>
-            {/* Today has its own title; other destinations use their localized names. */}
-            {!detail && tab !== "today" ? (
-              <h1 className="mb-4 text-3xl leading-tight font-extrabold tracking-tight rtl:tracking-normal">
-                {t(`tab.${tab}`)}
-              </h1>
-            ) : null}
-            <AutoPausedBanner />
-            <CopilotOnlyNotice />
-            <SwipeOffNotice />
-            <DeliveryCheck
-              matchId={
-                detail && "matchId" in detail ? detail.matchId : undefined
-              }
-            />
-            <AutoHoldBar />
-            <div
-              ref={focusScreen}
-              tabIndex={-1}
-              key={screenKey}
-              data-arrival={arrival}
-              className="yovlo-screen outline-none"
-            >
-              <AiNeedContext.Provider value={need}>
+          <main className={cn("px-4", hasBar && "pb-28", detail && "pt-3")}>
+            <AiNeedContext.Provider value={need}>
+              <Notices
+                matchId={
+                  detail && "matchId" in detail ? detail.matchId : undefined
+                }
+                isHome={!detail && tab === "chats"}
+              />
+              <div
+                ref={focusScreen}
+                tabIndex={-1}
+                key={screenKey}
+                data-arrival={arrival}
+                className="yovlo-screen outline-none"
+              >
                 {detail?.screen === "chat" ? (
                   <ChatScreen
                     key={detail.matchId}
@@ -302,51 +236,66 @@ export const App = () => {
                 ) : detail?.screen === "plan" ? (
                   <PlanDate matchId={detail.matchId} retry={detail.retry} />
                 ) : detail?.screen === "settings" ? (
-                  <SettingsScreen initialTab={detail.tab} />
-                ) : tab === "today" ? (
-                  <Today />
-                ) : tab === "matches" ? (
-                  <Matches />
+                  <SettingsScreen page={detail.page} />
+                ) : detail?.screen === "search" ? (
+                  <Search />
+                ) : detail?.screen === "week" ? (
+                  <Week />
                 ) : tab === "chats" ? (
                   <Chats />
-                ) : tab === "dates" ? (
-                  <Dates />
                 ) : (
-                  <Insights />
+                  <Dates />
                 )}
-              </AiNeedContext.Provider>
-            </div>
+              </div>
+            </AiNeedContext.Provider>
           </main>
 
+          {/* The bar floats: people scroll behind it, never cut by a line. */}
+          <div
+            hidden={!hasBar}
+            aria-hidden
+            className="from-background pointer-events-none fixed inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-30% to-transparent"
+          />
           <nav
             aria-label={BRAND}
-            className="bg-background/95 fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 gap-1 border-t p-2 backdrop-blur"
+            hidden={!hasBar}
+            className="fixed inset-x-4 bottom-4 z-10 flex justify-center gap-2.5 [&[hidden]]:hidden"
           >
-            {TABS.map(([value, Icon]) => {
-              const on =
-                !detail &&
-                (tab === value ||
-                  (value === "today" &&
-                    (tab === "matches" || tab === "insights")));
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-current={on ? "page" : undefined}
-                  onClick={() => nav.go(value)}
-                  className={cn(
-                    "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs wrap-anywhere transition-colors",
-                    // The bar hangs from the line above the tabs.
-                    on
-                      ? "text-foreground before:bg-foreground font-extrabold before:absolute before:-top-2 before:h-[3px] before:w-10 before:rounded-b-[3px]"
-                      : "text-muted-foreground hover:text-foreground font-semibold",
-                  )}
-                >
-                  <Icon aria-hidden className="size-5" />
-                  {t(`tab.${value}`)}
-                </button>
-              );
-            })}
+            <div className="bg-card shadow-float flex min-w-0 rounded-full p-1.5">
+              {TABS.map(([value, Icon]) => {
+                const on = !detail && tab === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-current={on ? "page" : undefined}
+                    onClick={() => nav.go(value)}
+                    className={cn(
+                      "flex min-h-11 min-w-24 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
+                      on
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Icon aria-hidden className="size-5 shrink-0" />
+                    {t(`tab.${value}`)}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              aria-label={t("chats.search")}
+              title={t("chats.search")}
+              aria-current={detail?.screen === "search" ? "page" : undefined}
+              onClick={() => {
+                chatListStore.reset();
+                if (detail?.screen !== "search") nav.open({ screen: "search" });
+              }}
+              className="bg-card shadow-float hover:bg-muted flex size-14 shrink-0 items-center justify-center rounded-full transition-colors"
+            >
+              <Icons.Search aria-hidden className="size-5" />
+            </button>
           </nav>
         </NavContext.Provider>
       )}

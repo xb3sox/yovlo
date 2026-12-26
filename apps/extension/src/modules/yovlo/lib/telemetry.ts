@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { hasUsageConsent, track } from "@workspace/analytics-extension";
 
+import { version } from "../../../../package.json";
 import { useActivity, useTinderChanged } from "./hooks";
 import { outboxOp } from "./outbox";
 import { countSince, storage } from "./storage";
@@ -18,6 +19,8 @@ export const YovloEvent = {
   ONBOARDED: "yovlo_onboarded",
   /** Funnel: a first-run step shown (`step`: its fixed label). */
   ONBOARDING_STEP: "yovlo_onboarding_step",
+  /** Funnel: who writes the drafts (`ai`: "builtin", "cloud" or "skip"). */
+  AI_PICKED: "yovlo_ai_picked",
   MODE_CHANGED: "yovlo_mode_changed",
   /** North star: a date the user confirmed. */
   DATE_CONFIRMED: "yovlo_date_confirmed",
@@ -47,9 +50,12 @@ type EventData = Record<string, string | number | boolean>;
 export const ONBOARDING_STEPS = [
   "welcome",
   "disclosure",
-  "connect",
-  "mode",
+  "ai",
+  "cloud",
 ] as const;
+
+/** What the last first-run step can end on. */
+export const AI_PICKS = ["builtin", "cloud", "skip"] as const;
 
 /** "What almost made you quit": fixed choices, never free text. */
 export const QUIT_REASONS = [
@@ -89,13 +95,16 @@ const SAFE_TEXT = new Set([
   // where Pause was tapped
   "header",
   "settings",
-  "today",
+  "chats",
   // which Tinder selector broke (DOM canary)
   "main",
   "composer",
   "thread",
   // first-run steps
   ...ONBOARDING_STEPS,
+  ...AI_PICKS,
+  // the app version, on first-run events
+  version,
   // tester survey
   ...QUIT_REASONS,
 ]);
@@ -109,6 +118,8 @@ const SAFE_KEYS: Record<string, "string" | "number" | "boolean"> = {
   from: "string",
   which: "string",
   step: "string",
+  ai: "string",
+  version: "string",
   count: "number",
   /** Tester survey NPS, 0-10. */
   score: "number",
@@ -148,7 +159,7 @@ export const sentAs = (
   return text === draft.text || options.includes(text) ? "asis" : "edited";
 };
 
-export type PauseSource = "header" | "settings" | "today";
+export type PauseSource = "header" | "settings" | "chats";
 
 /** Pause or resume everything, and record it (on/off and where only). */
 export const setPaused = async (paused: boolean, from: PauseSource) => {
@@ -173,10 +184,11 @@ export const reportRestriction = async () => {
   return true;
 };
 
-/** Leaving Autopilot, by preset or by changing one action (Custom). */
+/** The levels now match a mode, or no longer match Autopilot. */
 export const trackModeChange = (from: Mode | "custom", to: Mode | "custom") => {
-  if (from === "autopilot" && to !== "autopilot")
-    trackEvent(YovloEvent.AUTOPILOT_OFF);
+  if (from === to) return;
+  if (to !== "custom") trackEvent(YovloEvent.MODE_CHANGED, { mode: to });
+  if (from === "autopilot") trackEvent(YovloEvent.AUTOPILOT_OFF);
 };
 
 /**

@@ -1,9 +1,4 @@
-import {
-  test as base,
-  chromium,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test";
+import { test as base, chromium, type BrowserContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 import { extensionBuildPath } from "../constants";
@@ -11,7 +6,6 @@ import { extensionBuildPath } from "../constants";
 interface ExtensionFixtures {
   context: BrowserContext;
   extensionId: string;
-  optionsPage: Page;
 }
 
 interface StorageState {
@@ -86,12 +80,5 @@ export const test = base.extend<ExtensionFixtures>({
     }
 
     await use(extensionId);
-  },
-  optionsPage: async ({ context, extensionId }, use) => {
-    const options = await context.newPage();
-    await options.goto(`chrome-extension://${extensionId}/options.html`);
-    await options.waitForLoadState("domcontentloaded");
-    await use(options);
-    await options.close();
   },
 });

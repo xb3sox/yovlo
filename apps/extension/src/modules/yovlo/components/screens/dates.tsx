@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
@@ -11,18 +11,21 @@ import {
   DatePill,
   EmptyState,
   HIT,
+  Pill,
   Section,
-  Segmented,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
-import { datesView } from "~/modules/yovlo/lib/dates-view";
+import { datesView, metToAsk } from "~/modules/yovlo/lib/dates-view";
 import { useSiteConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { datesOf, whenOf } from "~/modules/yovlo/lib/journey";
+import { storage } from "~/modules/yovlo/lib/storage";
 import { confirmDate } from "~/modules/yovlo/lib/telemetry";
+
+import { ThisWeek } from "./week";
 
 import type { Conversation } from "~/modules/yovlo/lib/storage";
 
-/** Dates: what needs a step, the next one up close, past ones in a list. */
+/** Dates: the next one up close, "Did you meet?", what waits, past ones on tap. */
 export const Dates = () => {
   const { t, locale } = useT();
   const nav = useNav();
@@ -42,7 +45,7 @@ export const Dates = () => {
     [conversations, now],
   );
 
-  const [view, setView] = useState<"upcoming" | "past">("upcoming");
+  const [showsPast, setShowsPast] = useState(false);
   const fmt = new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "short",
     day: "numeric",
@@ -50,19 +53,15 @@ export const Dates = () => {
     hour: "numeric",
     minute: "2-digit",
   });
-  const rtf = new Intl.RelativeTimeFormat(intlLocale(locale), {
-    numeric: "auto",
-  });
   const open = (c: Conversation) =>
     nav.open({ screen: "chat", matchId: c.matchId });
   const { featured, needsStep, confirmed, undated } = groups;
-  const featuredAt = featured ? whenOf(featured.date?.when) : null;
   const edit = (c: Conversation) => (
     <Button
       size="sm"
       variant="outline"
       // Solid in dark: it can sit on the peach card.
-      className="text-foreground dark:bg-background dark:hover:bg-muted min-h-11 flex-1"
+      className="text-foreground dark:bg-background dark:hover:bg-muted relative flex-1 after:absolute after:inset-x-0 after:-inset-y-1"
       onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
     >
       {t("plan.edit")}
@@ -106,123 +105,46 @@ export const Dates = () => {
     />
   );
 
+  const waiting = [...needsStep, ...undated];
+
   return (
-    <div className="flex flex-col gap-3">
-      <Segmented
-        label={t("tab.dates")}
-        value={view}
-        onChange={setView}
-        options={[
-          ["upcoming", `${t("dates.upcoming")} ${upcoming.length || ""}`],
-          ["past", t("dates.past")],
-        ]}
-      />
-      {view === "past" ? (
-        past.length ? (
-          past.map((c) => (
+    <div className="flex flex-col gap-5">
+      {featured ? (
+        <NextDate c={featured} days={groups.featuredDays} />
+      ) : (
+        <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
+          {t("tab.dates")}
+        </h1>
+      )}
+      <DidYouMeet ask={metToAsk(conversations, now)} />
+      {waiting.length ? (
+        <Section title={t("dates.needsStep")}>{waiting.map(stepCard)}</Section>
+      ) : null}
+      {confirmed.length ? (
+        <Section title={t("dates.alsoConfirmed")}>
+          {confirmed.map((c) => (
             <DateCard
               key={c.matchId}
               c={c}
               fmt={fmt}
               actions={
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className={cn(HIT, "flex-1")}
-                  onClick={() => open(c)}
-                >
-                  {t("dates.openChat")}
-                </Button>
+                <>
+                  {edit(c)}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className={cn(HIT, "flex-1")}
+                    onClick={() => open(c)}
+                  >
+                    {t("dates.openChat")}
+                  </Button>
+                </>
               }
             />
-          ))
-        ) : (
-          <EmptyState
-            icon={<Icons.CalendarHeart />}
-            text={t("dates.emptyPast")}
-          />
-        )
-      ) : upcoming.length ? (
-        <>
-          {featured && featuredAt !== null ? (
-            <Card key={featured.matchId} className="flex flex-col gap-3">
-              <span className="flex items-center gap-3">
-                <Avatar
-                  name={featured.name}
-                  photo={featured.photo}
-                  className="size-12"
-                />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-xs font-semibold">
-                    {t("dates.next")} · {rtf.format(groups.featuredDays, "day")}
-                  </span>
-                  <span className="text-sm font-medium break-words">
-                    {t("dates.with", { name: featured.name })}
-                  </span>
-                </span>
-              </span>
-              <span className="flex items-center gap-1.5 text-xs font-semibold">
-                <Icons.Check aria-hidden className="size-3.5 shrink-0" />
-                {t("date.confirmed")}
-              </span>
-              <span className="bg-success text-success-foreground flex min-w-0 flex-col gap-0.5 rounded-xl px-4 py-3">
-                <span className="text-base font-semibold">
-                  {fmt.format(featuredAt)}
-                </span>
-                {featured.date?.place ? (
-                  <span className="flex min-w-0 items-center gap-1 text-sm">
-                    <Icons.MapPin className="size-3.5 shrink-0" />
-                    <span className="min-w-0 break-words">
-                      {featured.date.place}
-                    </span>
-                  </span>
-                ) : null}
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {edit(featured)}
-                <Button className="h-11 flex-1" onClick={() => open(featured)}>
-                  <Icons.MessageCircle /> {t("dates.openChat")}
-                </Button>
-              </div>
-            </Card>
-          ) : null}
-          {needsStep.length ? (
-            <Section title={t("dates.needsStep")}>
-              {needsStep.map(stepCard)}
-            </Section>
-          ) : null}
-          {confirmed.length ? (
-            <Section title={t("dates.alsoConfirmed")}>
-              {confirmed.map((c) => (
-                <DateCard
-                  key={c.matchId}
-                  c={c}
-                  fmt={fmt}
-                  actions={
-                    <>
-                      {" "}
-                      {edit(c)}
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className={cn(HIT, "flex-1")}
-                        onClick={() => open(c)}
-                      >
-                        {t("dates.openChat")}
-                      </Button>
-                    </>
-                  }
-                />
-              ))}
-            </Section>
-          ) : null}
-          {undated.length ? (
-            <Section title={t("dates.pickDay")}>
-              {undated.map(stepCard)}
-            </Section>
-          ) : null}
-        </>
-      ) : (
+          ))}
+        </Section>
+      ) : null}
+      {upcoming.length ? null : (
         <EmptyState
           icon={<Icons.CalendarHeart />}
           text={t("dates.empty")}
@@ -238,7 +160,203 @@ export const Dates = () => {
           }
         />
       )}
+      <ThisWeek />
+      {past.length ? (
+        <div className="flex flex-col gap-3">
+          <Button
+            variant="ghost"
+            className={cn(HIT, "self-start")}
+            aria-expanded={showsPast}
+            onClick={() => setShowsPast(!showsPast)}
+          >
+            {t("dates.pastDates")} ({past.length})
+            <Icons.ChevronDown
+              className={cn("transition-transform", showsPast && "rotate-180")}
+            />
+          </Button>
+          {showsPast
+            ? past.map((c) => (
+                <DateCard
+                  key={c.matchId}
+                  c={c}
+                  fmt={fmt}
+                  isPast
+                  actions={
+                    <>
+                      {c.date?.met === false ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className={cn(HIT, "flex-1")}
+                          onClick={() =>
+                            nav.open({ screen: "plan", matchId: c.matchId })
+                          }
+                        >
+                          {t("dates.newDay")}
+                        </Button>
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className={cn(HIT, "flex-1")}
+                        onClick={() => open(c)}
+                      >
+                        {t("dates.openChat")}
+                      </Button>
+                    </>
+                  }
+                />
+              ))
+            : null}
+        </div>
+      ) : null}
     </div>
+  );
+};
+
+/** The next confirmed date: the screen's title and one green ticket. */
+const NextDate = ({ c, days }: { c: Conversation; days: number }) => {
+  const { t, locale } = useT();
+  const nav = useNav();
+  const at = whenOf(c.date?.when);
+  if (at === null) return null;
+  const show = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(intlLocale(locale), options).format(at);
+  const day =
+    days < 2
+      ? new Intl.RelativeTimeFormat(intlLocale(locale), {
+          numeric: "auto",
+        }).format(days, "day")
+      : show(
+          days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" },
+        );
+
+  return (
+    <>
+      <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance break-words rtl:tracking-normal">
+        {t(days < 2 ? "dates.titleSoon" : "dates.titleOn", {
+          name: c.name,
+          day,
+        })}
+      </h1>
+      <div className="bg-success text-success-foreground shadow-soft flex flex-col gap-4 rounded-3xl p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="bg-card text-foreground flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl leading-none">
+            <b className="text-xl font-extrabold">{show({ day: "numeric" })}</b>
+            <span className="text-xs font-medium">
+              {show({ month: "short" })}
+            </span>
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <b className="text-lg font-bold">
+              {show({ hour: "numeric", minute: "2-digit" })}
+            </b>
+            {c.date?.place ? (
+              <span className="text-sm break-words">{c.date.place}</span>
+            ) : null}
+          </span>
+          <span className="flex items-center gap-1 text-xs font-semibold">
+            <Icons.Check aria-hidden className="size-3.5 shrink-0" />
+            {t("date.confirmed")}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            className="bg-card text-foreground hover:bg-muted dark:bg-card dark:hover:bg-muted h-11 flex-1 border-transparent"
+            onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
+          >
+            {t("plan.edit")}
+          </Button>
+          <Button
+            className="h-11 flex-1"
+            onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
+          >
+            {t("dates.openChat")}
+          </Button>
+        </div>
+      </div>
+    </>
+  );
+};
+
+/** Asked once, after a confirmed date. The answer stays on this computer. */
+const DidYouMeet = ({ ask }: { ask: Conversation | undefined }) => {
+  const { t, locale } = useT();
+  const nav = useNav();
+  const [answer, setAnswer] = useState<{ c: Conversation; met: boolean }>();
+  const said = useRef<HTMLParagraphElement>(null);
+  // The buttons are gone: the keyboard goes to what replaced them.
+  useEffect(() => {
+    if (answer) said.current?.focus();
+  }, [answer]);
+  // One question a visit: the answer keeps the card until you leave.
+  const c = answer?.c ?? ask;
+  const at = whenOf(c?.date?.when);
+  if (!c || at === null) return null;
+  const say = (met: boolean) => {
+    setAnswer({ c, met });
+    void storage.setMet(c.matchId, met);
+  };
+
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-3">
+        <Avatar name={c.name} photo={c.photo} className="size-12" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <h2 className="text-lg leading-snug font-bold break-words">
+            {t("dates.didYouMeet", { name: c.name })}
+          </h2>
+          <span className="text-muted-foreground text-sm break-words">
+            {new Intl.DateTimeFormat(intlLocale(locale), {
+              weekday: "long",
+              day: "numeric",
+              month: "short",
+            }).format(at)}
+            {c.date?.place ? ` · ${c.date.place}` : null}
+          </span>
+        </span>
+      </div>
+      {answer ? (
+        <>
+          <p
+            ref={said}
+            tabIndex={-1}
+            role="status"
+            className="text-sm outline-none"
+          >
+            {t(answer.met ? "dates.saved" : "dates.noRush")}
+          </p>
+          {answer.met ? null : (
+            <Button
+              variant="secondary"
+              className="h-11"
+              onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
+            >
+              {t("dates.newDay")}
+            </Button>
+          )}
+        </>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            className="h-11 flex-1"
+            onClick={() => say(false)}
+          >
+            {t("dates.metNo")}
+          </Button>
+          <Button
+            variant="secondary"
+            className="h-11 flex-1"
+            onClick={() => say(true)}
+          >
+            {t("dates.metYes")}
+          </Button>
+        </div>
+      )}
+      <p className="text-muted-foreground text-xs">{t("dates.onlyYou")}</p>
+    </Card>
   );
 };
 
@@ -246,10 +364,12 @@ export const Dates = () => {
 const DateCard = ({
   c,
   fmt,
+  isPast,
   actions,
 }: {
   c: Conversation;
   fmt: Intl.DateTimeFormat;
+  isPast?: boolean;
   actions: React.ReactNode;
 }) => {
   const { t } = useT();
@@ -280,7 +400,15 @@ const DateCard = ({
             </span>
           ) : null}
         </span>
-        <DatePill date={d} />
+        {isPast ? (
+          d.met ? (
+            <Pill tone="success">
+              <Icons.Check /> {t("dates.met")}
+            </Pill>
+          ) : null
+        ) : (
+          <DatePill date={d} />
+        )}
       </div>
       <div className="flex flex-wrap gap-2">{actions}</div>
     </Card>

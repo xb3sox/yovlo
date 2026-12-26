@@ -1289,7 +1289,13 @@ describe("toSnapshot", () => {
   it("uploads dates and activity without names or chats", () => {
     const c = convo([me("hi"), them("dinner friday?")], {
       matchId: "m1",
-      date: { stage: "confirmed", at: 5, when: "Fri 8pm", place: "Cafe" },
+      date: {
+        stage: "confirmed",
+        at: 5,
+        when: "Fri 8pm",
+        place: "Cafe",
+        met: true,
+      },
     });
     const snapshot = toSnapshot(
       null,
@@ -1305,6 +1311,8 @@ describe("toSnapshot", () => {
     expect(json).not.toContain("Sam");
     expect(json).not.toContain("dinner");
     expect(json).not.toContain("Cafe");
+    // Nor "Did you meet?".
+    expect(json).not.toContain("met");
     expect(json).not.toContain("m1");
   });
 });

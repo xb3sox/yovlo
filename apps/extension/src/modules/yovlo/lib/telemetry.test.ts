@@ -91,9 +91,9 @@ describe("telemetry", () => {
       expect(safeData({ step })).toEqual({ step });
     expect(safeData({ step: NAME })).toEqual({});
     expect(safeData({ step: 3 })).toEqual({});
-    trackEvent(YovloEvent.ONBOARDING_STEP, { step: "mode", text: TEXT });
+    trackEvent(YovloEvent.ONBOARDING_STEP, { step: "ai", text: TEXT });
     expect(track).toHaveBeenCalledWith("yovlo_onboarding_step", {
-      step: "mode",
+      step: "ai",
     });
   });
 

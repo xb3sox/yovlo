@@ -48,7 +48,7 @@ Edit the bracketed parts. Sign with your first name.
 > Hi [name], thanks for the report. YOVLO only drafts with an AI you set up.
 > Please check:
 >
-> 1. Settings → AI: at least one AI is set up and its test passes (an API key,
+> 1. Settings → AI (your own: "Use my own AI"): at least one AI is set up and its test passes (an API key,
 >    Ollama, or Chrome's built-in model). With no AI, there is no draft.
 > 2. Your key still has credit with that provider.
 > 3. The Tinder tab is open and visible; automatic drafting starts only there.

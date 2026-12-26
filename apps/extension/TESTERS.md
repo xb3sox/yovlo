@@ -10,27 +10,24 @@ Goal: more real dates, less effort. You stay in control.
 2. Chrome → `chrome://extensions`, or Edge → `edge://extensions` → **Developer mode** on → **Load unpacked** → pick the folder.
 3. Log in to tinder.com, then click the YOVLO icon.
 
-## 2. First run (4 steps)
+## 2. First run (3 steps)
 
-1. **Welcome**: language, and confirm you are 18 or older.
-2. **What YOVLO reads**: read it and accept. Nothing is read before this.
-3. **Connect**: open your Tinder profile once (YOVLO imports it read-only) and set up an AI; its test must pass (help: README, "AI setup").
-4. **Mode**: **Copilot** (recommended: YOVLO prepares, you approve), **Autopilot** (sends replies and follow-ups; asking out still needs your OK; needs a second tap). Turn on usage stats here if you want to help.
+1. **Welcome**: language, the risk to your Tinder account, and confirm you are 18 or older.
+2. **What YOVLO reads**: read it and accept. Nothing is read before this. Turn on usage stats here if you want to help.
+3. **Who writes your drafts?**: **This computer** (shown only where the browser has its own AI), **YOVLO Cloud** (20 free drafts, needs an account and its own "Turn on"), or skip. Your own AI is in Settings (help: README, "AI setup").
 
 Your goal, deal-breakers and chat style are in Settings. **My style** learns from the messages you send.
 
 ## 3. Walk the journey
 
-| Screen          | What to try                                                                                                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Today**       | Status and **Pause**. **Needs you** lists what to act on. Recent activity shows what YOVLO did.                                                                                          |
-| **Matches**     | Open it from Today. Open Tinder's Matches once. New matches → **Write an opener** → **Send**.                                                                                            |
-| **Chats**       | Filters: All, Your turn, Waiting, Quiet, Scam?. Open a chat, review the suggested reply, **Send** (opens the chat in Tinder and sends).                                                  |
-| **Chat**        | Edit the reply, get another, or "Not like me" (YOVLO learns). **Memory** shows what it knows about them. **Plan a date**, then **Confirm date** when they say yes.                       |
-| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                    |
-| **Dates**       | Upcoming and past, Pending or Confirmed.                                                                                                                                                 |
-| **Insights**    | Open it from Today. Last 7 days: messages sent, dates confirmed, openers answered, what is working, your style.                                                                          |
-| **Settings**    | Mode, Auto/Ask/Off per action, **Pause everything**, preferences, chat style, **Use photos for openers** (off by default; needs an image-capable AI), AI, language, **Delete all data**. |
+| Screen          | What to try                                                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chats**       | Opens first: how many people wait, then the next step. Open a chat, review the reply, **Send** (opens the chat in Tinder and sends). New matches say **Say hi**. The round button searches by name. |
+| **Chat**        | Edit the reply, get another, or "Not like me" (YOVLO learns). **…** has Notes and asking for a number, Snapchat or Instagram. **Ask … out**, then **Confirm date** when they say yes.               |
+| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                               |
+| **Dates**       | The next one up close. After a date: **Did you meet?** Your answer stays on this computer.                                                                                                          |
+| **This week**   | Under Dates. Last 7 days: messages sent, first messages answered, dates confirmed. Tap it for the rest.                                                                                             |
+| **Settings**    | Seven short pages: Account, Your drafts, AI, Privacy and data (export, **Delete all data**), Language and look, Help, Advanced (Auto/Ask/Off per action, **Use my own AI**).                        |
 
 The toolbar badge counts chats waiting on you.
 
@@ -38,12 +35,12 @@ The toolbar badge counts chats waiting on you.
 
 - Chats flagged **Likely scam** (phone number, WhatsApp/Telegram push, money request) are badged in Tinder's list too. YOVLO never auto-sends to them; you can mark one safe.
 - YOVLO sends at most one message per chat every 10 minutes and logs a send only once Tinder shows it went out.
-- **Pause** (Today) and **Pause everything** (Settings) stop all messages.
+- **Pause** (top of the panel) and **Pause everything** (Settings) stop all messages.
 - Autopilot is off by default. Tinder may restrict automation; use it at your own risk.
 
 ## 5. Report after 7 days
 
-Post in the Telegram group a screenshot of **Insights** and answer:
+Post in the Telegram group a screenshot of **This week** and answer:
 
 1. Did YOVLO feel trustworthy? (1 to 5)
 2. Which screen did you use most, and which never?

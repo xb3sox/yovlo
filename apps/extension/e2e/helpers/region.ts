@@ -51,3 +51,46 @@ export const answerRegion = async (
     allowed,
   );
 };
+
+const REPLIES_ON_AUTO = {
+  swipe: "off",
+  chat: "auto",
+  followUp: "ask",
+  askOut: "ask",
+};
+
+/** Replies on Auto where that is allowed, in both copies (`lib/secrets.ts`). */
+export const saveRepliesOnAuto = async (
+  context: BrowserContext,
+  page: Page,
+) => {
+  await answerRegion(context, page, true);
+  await page.evaluate(async (actions) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("yovlo-secrets", 1);
+      open.addEventListener("upgradeneeded", () =>
+        open.result.createObjectStore("keys"),
+      );
+      open.addEventListener("success", () => resolve(open.result));
+      open.addEventListener("error", () => reject(open.error));
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("keys", "readwrite");
+      const keys = tx.objectStore("keys");
+      const saved = keys.get("settings");
+      saved.addEventListener("success", () =>
+        keys.put(
+          { ...(saved.result as object | undefined), actions },
+          "settings",
+        ),
+      );
+      tx.addEventListener("complete", () => resolve());
+      tx.addEventListener("error", () => reject(tx.error));
+    });
+    db.close();
+    const { settings } = await chrome.storage.local.get("settings");
+    await chrome.storage.local.set({
+      settings: { ...(settings as object | undefined), actions },
+    });
+  }, REPLIES_ON_AUTO);
+};

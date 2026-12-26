@@ -4,12 +4,13 @@ import { logger } from "@workspace/shared/logger";
 import { themes, toHex } from "@workspace/ui";
 
 import { withTriage } from "./analyze";
+import { isOldMatch } from "./inbox";
 import { BUSY_MS, movesOf } from "./sends";
 import { KEYS, storage } from "./storage";
 
 const BADGE_ALARM = "yovlo-badge";
 
-/** Toolbar badge = chats that need the user now (opened chats only). */
+/** Toolbar badge = people who wait for the user: old matches don't pile up. */
 export const updateBadge = async () => {
   const [conversations, log] = await Promise.all([
     storage.getConversations(),
@@ -19,7 +20,7 @@ export const updateBadge = async () => {
     conversations.map((c) => withTriage(c)),
     log,
     Infinity,
-  ).filter((m) => m.conversation.messages.length > 0).length;
+  ).filter((m) => m.kind !== "revive" && !isOldMatch(m.conversation)).length;
   // White with an ink number: it counts chats, it is not a draft (never peach).
   const { card, foreground } = themes.orange.light;
   await chrome.action.setBadgeBackgroundColor({ color: toHex(card) });

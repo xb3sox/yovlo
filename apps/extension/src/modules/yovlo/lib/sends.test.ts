@@ -416,6 +416,21 @@ describe("the toolbar badge", () => {
     });
   });
 
+  it("counts a new match for a week, then no more", async () => {
+    const met = (days: number) =>
+      storage.updateConversations(() => [
+        chat({
+          messages: [],
+          draft: undefined,
+          updatedAt: NOW - days * 24 * HOUR,
+        }),
+      ]);
+    await met(6);
+    expect(await badge()).toBe("1");
+    await met(8);
+    expect(await badge()).toBe("");
+  });
+
   it.each(SENT)("does not count a chat %s", async (_, send) => {
     expect(await badge()).toBe("1");
     await send(B);

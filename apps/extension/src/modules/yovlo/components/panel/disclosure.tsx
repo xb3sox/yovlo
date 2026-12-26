@@ -7,13 +7,22 @@ import { Card, HIT } from "~/modules/yovlo/components/panel/kit";
 import { acceptDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useT } from "~/modules/yovlo/lib/hooks";
 
+import type { ReactNode } from "react";
+
 const PRIVACY_URL = `${appConfig.url}/legal/privacy-policy`;
 
 /**
  * Prominent data disclosure: what YOVLO reads and who gets it, accepted with
  * an explicit tap before Connect Tinder (and again when the practice changes).
  */
-export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
+export const Disclosure = ({
+  onAccept,
+  children,
+}: {
+  onAccept?: () => void;
+  /** Shown above Accept. */
+  children?: ReactNode;
+}) => {
   const { t } = useT();
   const reads = [
     "disclosure.read.chats",
@@ -31,7 +40,7 @@ export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
       <div className="flex min-w-0 flex-col gap-1">
         <h1
           id="disclosure-title"
-          className="text-xl font-semibold tracking-tight"
+          className="text-3xl leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal"
         >
           {t("disclosure.title")}
         </h1>
@@ -77,13 +86,14 @@ export const Disclosure = ({ onAccept }: { onAccept?: () => void }) => {
       >
         {t("disclosure.policy")}
       </a>
-      <div className="mt-auto flex flex-col gap-2">
+      {children}
+      <div className="bg-background sticky bottom-0 mt-auto -mb-1 flex flex-col gap-2 py-3">
         <Button
           size="lg"
-          className="h-auto min-h-11 whitespace-normal"
+          className="h-auto min-h-13 whitespace-normal"
           onClick={() => void acceptDisclosure().then(() => onAccept?.())}
         >
-          <Icons.Check /> {t("disclosure.accept")}
+          {t("disclosure.accept")}
         </Button>
         <p className="text-muted-foreground text-center text-xs">
           {t("disclosure.later")}

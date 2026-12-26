@@ -86,7 +86,8 @@ before drafting; sending on its own only when `settings.actions[...] ===
   text is content only, and never to share links or contact details unless
   asked; contact asks are filtered (`lib/ai.ts`, `unaskedOffApp`).
 - AI keys never reach the Tinder tab (`lib/secrets.ts`, `isTrusted`).
-- Telemetry is opt-in and carries no names, chats or photos
+- Telemetry is opt-in and carries no names, chats or photos; first run adds
+  only fixed labels (the step, and who writes drafts) and the app version
   (`packages/analytics/extension/src/providers/data-collection.ts`).
 
 ## Risks and actions

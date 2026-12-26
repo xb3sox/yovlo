@@ -1,5 +1,4 @@
 import {
-  Fragment,
   createContext,
   useContext,
   useId,
@@ -17,31 +16,35 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Switch } from "@workspace/ui-web/switch";
 
 import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
-import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import { useSettings, useT } from "~/modules/yovlo/lib/hooks";
-import { MODES, modeOf, storage } from "~/modules/yovlo/lib/storage";
-import {
-  YovloEvent,
-  trackEvent,
-  trackModeChange,
-} from "~/modules/yovlo/lib/telemetry";
-
-import { ModeDemo } from "./mode-demo";
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { TranslationKey } from "~/modules/yovlo/lib/i18n";
 import type { Outbox } from "~/modules/yovlo/lib/storage";
-import type { Conversation, Mode } from "~/modules/yovlo/lib/storage";
+import type { Conversation } from "~/modules/yovlo/lib/storage";
 
-// ── Navigation: a tab plus at most one detail screen on top. ──────────────
+// ── Navigation: a tab plus the detail screens on top. ──────────────
 
-export type Tab = "today" | "matches" | "chats" | "dates" | "insights";
+export type Tab = "chats" | "dates";
 export type Detail =
   /** `write`: the tap already asked for a reply, so start on it. */
   | { screen: "chat"; matchId: string; write?: boolean }
   /** `retry`: an invitation that wasn't sent, to edit and send again. */
   | { screen: "plan"; matchId: string; retry?: Outbox }
-  | { screen: "settings"; tab?: "goal" | "me" | "safety" | "app" };
+  | { screen: "search" }
+  | { screen: "week" }
+  /** No `page`: the list of them. */
+  | { screen: "settings"; page?: SettingsPage };
+
+export type SettingsPage =
+  | "account"
+  | "drafts"
+  | "ai"
+  | "data"
+  | "look"
+  | "help"
+  | "advanced"
+  | "ownAi";
 
 export interface Nav {
   tab: Tab;
@@ -65,9 +68,12 @@ export const useNav = () => useContext(NavContext)!;
 export const ScreenHeader = ({
   title,
   right,
+  onBack,
 }: {
   title: ReactNode;
   right?: ReactNode;
+  /** Back to a view inside this screen, not to the screen before it. */
+  onBack?: () => void;
 }) => {
   const { t } = useT();
   const { back } = useNav();
@@ -77,7 +83,7 @@ export const ScreenHeader = ({
         size="icon"
         variant="ghost"
         className="size-11 shrink-0"
-        onClick={back}
+        onClick={onBack ?? back}
         aria-label={t("common.back")}
       >
         <Icons.ArrowLeft className="rtl:rotate-180" />
@@ -190,21 +196,14 @@ export const Section = ({
 export const SettingRow = ({
   label,
   desc,
-  isHidden = false,
   children,
 }: {
   label: ReactNode;
   desc?: ReactNode;
-  isHidden?: boolean;
   children: ReactNode;
 }) => (
-  <div
-    className={cn(
-      "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2",
-      isHidden && "hidden",
-    )}
-  >
-    <span className="flex min-w-40 flex-1 flex-col">
+  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <span className="flex min-w-28 flex-1 flex-col">
       <span className="text-sm font-medium">{label}</span>
       {desc ? (
         <span className="text-muted-foreground text-xs">{desc}</span>
@@ -360,20 +359,35 @@ export const ROWS =
 export const DraftLine = ({
   text,
   label,
+  isLarge,
 }: {
   text: string;
   /** Says it is not sent, where nothing around it does. */
   label?: string;
+  /** To read, not just to recognize: up to three lines. */
+  isLarge?: boolean;
 }) => (
-  <span className="bg-draft text-draft-foreground max-w-full self-start rounded-xl rounded-ee-[4px] px-2.5 py-0.5 text-xs">
+  <span
+    className={cn(
+      "bg-draft text-draft-foreground max-w-full",
+      isLarge
+        ? "flex flex-col gap-1 rounded-2xl rounded-ee-md px-4 py-2.5 text-base"
+        : "self-start rounded-xl rounded-ee-[4px] px-2.5 py-0.5 text-xs",
+    )}
+  >
     {label ? (
-      <span className="flex items-center gap-1 font-semibold">
+      <span className="flex items-center gap-1 text-xs font-semibold">
         <Icons.Pencil aria-hidden className="size-3 shrink-0" />
         {label}
       </span>
     ) : null}
     {/* Its own direction, so it is cut at its end; the shape is the panel's. */}
-    <span dir="auto" className="block truncate">
+    <span
+      dir="auto"
+      className={
+        isLarge ? "line-clamp-3 leading-snug break-words" : "block truncate"
+      }
+    >
       {text}
     </span>
   </span>
@@ -701,152 +715,6 @@ export const ChoiceCard = ({
     </span>
   </button>
 );
-
-// ── Mode picker: Copilot / Autopilot (presets of actions). ──────────────
-
-export const MODE_ICONS = {
-  autopilot: Icons.Bot,
-  copilot: Icons.Zap,
-} as const;
-const MODE_ORDER: Mode[] = ["copilot", "autopilot"];
-
-/** Saves a mode preset and records the switch (mode names only). */
-const apply = (m: Mode, from: Mode | "custom", riskAccepted?: true) => {
-  // Only the confirm (which shows the risk tick) records acceptance.
-  void storage.setSettings({
-    actions: MODES[m],
-    ...(riskAccepted && { riskAccepted }),
-  });
-  trackEvent(YovloEvent.MODE_CHANGED, { mode: m });
-  trackModeChange(from, m);
-};
-
-/** Big cards with an example (first run, settings) or a compact strip (Today). */
-export const ModePicker = ({ compact = false }: { compact?: boolean }) => {
-  const { t } = useT();
-  const { actions } = useSettings();
-  const { automation, region } = useYovloFlags();
-  const current = modeOf(actions);
-  const [confirm, setConfirm] = useState(false);
-  // Hover or focus a mode to watch it; otherwise the one being chosen.
-  const [peek, setPeek] = useState<Mode | null>(null);
-  const demo: Mode =
-    peek ??
-    (confirm ? "autopilot" : current === "custom" ? "copilot" : current);
-  const modes = automation
-    ? MODE_ORDER
-    : MODE_ORDER.filter((m) => m !== "autopilot");
-
-  const turnOn = () => {
-    setConfirm(false);
-    apply("autopilot", current, true);
-  };
-
-  const pick = (m: Mode) => {
-    if (m === "autopilot" && current !== "autopilot") return setConfirm(true);
-    setConfirm(false);
-    apply(m, current);
-  };
-
-  return (
-    <div className="flex flex-col gap-2">
-      <RadioGroup
-        label={t("mode.label")}
-        className={cn(
-          compact
-            ? cn(
-                "bg-muted grid gap-1 rounded-xl p-1",
-                modes.length === 2 ? "grid-cols-2" : "grid-cols-1",
-              )
-            : "flex flex-col gap-2",
-        )}
-      >
-        {modes.map((m) => {
-          const Icon = MODE_ICONS[m];
-          const on = current === m;
-          return compact ? (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => pick(m)}
-              className={cn(
-                "flex flex-col items-center gap-0.5 rounded-lg px-1 py-2 text-center text-xs transition-colors",
-                on
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Icon className="size-4 shrink-0" />
-              <span className="font-medium">{t(`mode.${m}`)}</span>
-            </button>
-          ) : (
-            <Fragment key={m}>
-              <ChoiceCard
-                on={on}
-                icon={<Icon className="size-4" />}
-                title={t(`mode.${m}`)}
-                desc={t(`mode.${m}Desc`)}
-                badge={
-                  m === "copilot" ? (
-                    <Pill tone="primary">{t("mode.recommended")}</Pill>
-                  ) : null
-                }
-                onPick={() => pick(m)}
-                onPreview={(over) => setPeek(over ? m : null)}
-              />
-              {m === "autopilot" && confirm ? (
-                <AutopilotConfirm
-                  onCancel={() => setConfirm(false)}
-                  onConfirm={turnOn}
-                />
-              ) : null}
-            </Fragment>
-          );
-        })}
-      </RadioGroup>
-      {region ? null : (
-        <p className="text-muted-foreground text-xs">{t("mode.region")}</p>
-      )}
-      {compact && confirm ? (
-        <AutopilotConfirm
-          onCancel={() => setConfirm(false)}
-          onConfirm={turnOn}
-        />
-      ) : null}
-      {/* Seeing it beats reading it: the mode, played as a tiny chat. */}
-      {compact ? null : <ModeDemo key={demo} mode={demo} />}
-      {current === "custom" && !confirm ? (
-        <p className="text-muted-foreground text-xs">{t("mode.custom")}</p>
-      ) : null}
-    </div>
-  );
-};
-
-/** One calm step before Autopilot: what it does, then a clear yes or not now. */
-const AutopilotConfirm = ({
-  onConfirm,
-  onCancel,
-}: {
-  onConfirm: () => void;
-  onCancel: () => void;
-}) => {
-  const { t } = useT();
-  return (
-    <AutoConfirm
-      label={t("mode.autopilot")}
-      warn={t("mode.autopilotWarn")}
-      cta={
-        <>
-          <Icons.Bot /> {t("mode.autopilotOn")}
-        </>
-      }
-      onConfirm={onConfirm}
-      onCancel={onCancel}
-    />
-  );
-};
 
 /**
  * Turning on automation: what it does, then a clear yes or not now. Until the
