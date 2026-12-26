@@ -455,6 +455,8 @@ const wholeControls = (page: Page) =>
       const box = el.getBoundingClientRect();
       return (
         !el.closest("nav") &&
+        // A select keeps a 1 px input nobody sees.
+        !el.closest("[aria-hidden=true]") &&
         box.width > 0 &&
         box.top >= 0 &&
         box.bottom <= floor
@@ -544,7 +546,7 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         page.getByRole("heading", { name: l.chat.draftUnsent }),
       ).toBeVisible();
       // Every control there is: the rest moved into the menu.
-      await expectScreen("chat", [DRAFT], [], 9);
+      await expectScreen("chat", [DRAFT], [], 8);
 
       await open([...people, sara]);
       await tab(l.tab.dates);
