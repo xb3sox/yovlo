@@ -22,7 +22,12 @@ import {
 import { outboxOp } from "~/modules/yovlo/lib/outbox";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { isSlotUnsure } from "~/modules/yovlo/lib/sends";
-import { hasAuto, modeOf, storage } from "~/modules/yovlo/lib/storage";
+import {
+  hasAuto,
+  hasAutoMessages,
+  modeOf,
+  storage,
+} from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
 import { AI_NEED_TEXT, AiNotice } from "./ai-notice";
@@ -178,7 +183,7 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
       />
     );
   // Nothing goes out without an AI, so it isn't on either.
-  if (isHome && hasAuto(actions) && !need && aiOk !== false) {
+  if (isHome && hasAutoMessages(actions) && !need && aiOk !== false) {
     const mode = modeOf(actions);
     return (
       <Notice

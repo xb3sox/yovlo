@@ -59,7 +59,10 @@ export type Level = "auto" | "ask" | "off";
 
 /** What YOVLO may do on its own. A mode is just a preset of these. */
 export interface Actions {
+  /** The old auto-swipe, bundled with Autopilot: always off (see `like`). */
   swipe: "auto" | "off";
+  /** Like for me: its own switch, never part of a mode. Missing = off. */
+  like?: "auto";
   /** First messages and replies. */
   chat: Level;
   followUp: Level;
@@ -75,9 +78,9 @@ export const MODES: Record<Mode, Actions> = {
 export const needsRiskAck = (riskAccepted: boolean, actions: Actions) =>
   !riskAccepted && Object.values(actions).includes("auto");
 
-/** The user turned every action off: YOVLO does nothing by itself. */
-export const isAllOff = (actions: Actions) =>
-  Object.values(actions).every((level) => level === "off");
+/** The user turned every message action off: YOVLO writes nothing by itself. */
+export const isAllOff = ({ like: _like, ...messages }: Actions) =>
+  Object.values(messages).every((level) => level === "off");
 
 /** Automation switched off remotely: nothing runs on its own, "auto" becomes "ask". */
 export const withoutAuto = (actions: Actions): Actions => ({
@@ -89,6 +92,10 @@ export const withoutAuto = (actions: Actions): Actions => ({
 
 export const hasAuto = (actions: Actions) =>
   Object.values(actions).some((level) => level === "auto");
+
+/** Messages go out by themselves (Like for me alone sends none). */
+export const hasAutoMessages = ({ like: _like, ...messages }: Actions) =>
+  hasAuto(messages);
 
 /** A selector the Tinder DOM canary checks (a fixed label, safe for analytics). */
 export type BrokenSelector = "main" | "composer" | "thread";
@@ -162,10 +169,10 @@ export const killSwitchPatch = (
   return Object.keys(patch).length ? patch : null;
 };
 
-/** The preset these actions match, or "custom". */
+/** The preset these actions match, or "custom". Like for me is not part of it. */
 export const modeOf = (actions: Actions): Mode | "custom" =>
   (Object.keys(MODES) as Mode[]).find((m) =>
-    (Object.keys(actions) as (keyof Actions)[]).every(
+    (Object.keys(MODES[m]) as (keyof Actions)[]).every(
       (k) => MODES[m][k] === actions[k],
     ),
   ) ?? "custom";
@@ -341,6 +348,26 @@ export interface Conversation {
 }
 
 export type AutoTo = "both" | "new" | "replies";
+
+/** Like for me: where it is, and today's counts. No names, no profiles. */
+export interface LikeState {
+  status: "waiting" | "running" | "done" | "outOfLikes" | "stuck";
+  /** The local day the counts are for (see `dayOf`). */
+  day: string;
+  likes: number;
+  skips: number;
+  /** When the last like went out: they are spread over the day. */
+  likedAt?: number;
+  /** Tinder said the free likes ran out: nothing before this time. */
+  likesOutUntil?: number;
+}
+
+export const DEFAULT_LIKE_STATE: LikeState = {
+  status: "waiting",
+  day: "",
+  likes: 0,
+  skips: 0,
+};
 
 export const DEFAULT_SETTINGS: Settings = {
   aiProvider: "auto",
@@ -533,7 +560,10 @@ export const KEYS = {
   siteView: "siteView",
   goal: "goal",
   conversations: "conversations",
+  /** Old auto-swipe data. Kept only for the export. */
   autoSwipe: "autoSwipe",
+  /** Like for me: status and today's counts (see `LikeState`). */
+  likeState: "likeState",
   automation: "automation",
   profile: "profile",
   /** Old auto-swipe data: Tinder's discovery settings. Kept only for the export. */
@@ -943,6 +973,9 @@ export const storage = {
   getTinderLoggedOut: () => get<boolean>(KEYS.tinderLoggedOut, false),
   setTinderLoggedOut: (loggedOut: boolean) =>
     set(KEYS.tinderLoggedOut, loggedOut),
+  getLikeState: () => getMerged(KEYS.likeState, DEFAULT_LIKE_STATE),
+  setLikeState: (patch: Partial<LikeState>) =>
+    merge(KEYS.likeState, patch, DEFAULT_LIKE_STATE),
   setAiOk: (ok: boolean | null) => set(KEYS.aiOk, ok),
   /** As the sender and panel see it: a Send queued before a Pause is "not sent". */
   getOutbox: async () =>

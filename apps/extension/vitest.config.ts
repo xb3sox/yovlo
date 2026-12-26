@@ -13,6 +13,7 @@ export default mergeConfig(baseConfig, {
       thresholds: {
         lines: 72,
         "src/modules/yovlo/lib/auto-draft.ts": { lines: 80 },
+        "src/modules/yovlo/lib/likes.ts": { lines: 80 },
         "src/modules/yovlo/lib/sync.ts": { lines: 80 },
       },
     },

@@ -1,7 +1,7 @@
 /**
  * Tinder DOM adapter. Selectors come from live recon (2026-11) and lean on
  * stable BEM-ish blocks + ARIA, never hashed utility classes. Read-only
- * except `sendIntoComposer`.
+ * except `sendIntoComposer` and the four keys under "Like for me".
  */
 
 /** The chat box: the textarea in the form that has a Send (submit) button.
@@ -297,3 +297,83 @@ export const readMatchList = (doc: Document): ListEntry[] =>
       };
     })
     .filter((e) => e.matchId && e.name);
+
+// ── Like for me: Tinder's swipe stack (/app/recs). ──────────────────────
+
+export const isRecsPage = (url: string) =>
+  /^\/app\/recs(\/|$)/.test(new URL(url).pathname);
+
+/**
+ * A card's own controls, per UI language. English is from live recon
+ * (2026-11); Arabic and Spanish are best-effort. A miss only means no likes.
+ */
+const CARD_CONTROLS = [
+  "open profile",
+  "abrir perfil",
+  "فتح الملف الشخصي",
+  "super like",
+  "سوبر لايك",
+];
+
+const mainText = (doc: Document) =>
+  doc.querySelector<HTMLElement>("main")?.innerText ?? "";
+
+/** A profile is on the stack, with Tinder's own buttons. */
+export const hasCard = (doc: Document) => {
+  const text = doc.body.innerText.toLowerCase();
+  return (
+    CARD_CONTROLS.some((label) => text.includes(label)) &&
+    // Card photos render as CSS backgrounds (2026-11), older builds used <img>.
+    Boolean(doc.querySelector('main img, main [style*="background-image"]'))
+  );
+};
+
+/** The card's words; its full profile once it is open. */
+export const cardText = mainText;
+
+/** Open to its full profile: Tinder offers "Report <name>" there. */
+export const isCardOpen = (doc: Document) => /^Report \S/m.test(mainText(doc));
+
+/**
+ * Tinder's "out of likes" upsell (free accounts). YOVLO reads it to stop; it
+ * never taps anything in it.
+ */
+const OUT_OF_LIKES =
+  /out of likes|you'?re out of|unlimited likes|get tinder (plus|gold|platinum)|sin likes|likes ilimitados|consigue tinder (plus|gold|platinum)|نفدت الإعجابات|إعجابات غير محدودة/i;
+
+const popups = (doc: Document) => [
+  ...doc.querySelectorAll<HTMLElement>('[role="dialog"], [aria-modal="true"]'),
+];
+
+export const likesGone = (doc: Document) =>
+  popups(doc).some((d) => OUT_OF_LIKES.test(d.innerText));
+
+/** Any popup (a match, an offer): it is the user's to close. */
+export const hasPopup = (doc: Document) => popups(doc).length > 0;
+
+/** A free account's likes come back after about 12 hours. */
+export const LIKES_BACK_AFTER = 12 * 60 * 60_000;
+
+/** Tinder's own shortcuts: ↑ opens the profile, ↓ closes it, → Like, ← Nope. */
+const CARD_KEYS = {
+  open: ["ArrowUp", 38],
+  close: ["ArrowDown", 40],
+  like: ["ArrowRight", 39],
+  skip: ["ArrowLeft", 37],
+} as const;
+
+/** Tinder listens on body: events sent to document never reach it. */
+export const pressCard = (doc: Document, action: keyof typeof CARD_KEYS) => {
+  const [key, keyCode] = CARD_KEYS[action];
+  for (const type of ["keydown", "keyup"] as const)
+    doc.body.dispatchEvent(
+      new KeyboardEvent(type, {
+        key,
+        code: key,
+        keyCode,
+        which: keyCode,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+};

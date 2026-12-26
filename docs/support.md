@@ -37,7 +37,7 @@ Edit the bracketed parts. Sign with your first name.
 > (Settings → Help).
 >
 > To keep it from happening again: tap **Pause** in the YOVLO panel, or
-> keep Settings → Advanced → Autopilot on Copilot, so nothing goes out without your tap. Tinder may
+> keep Settings → Advanced → Autopilot on Copilot, so nothing goes out without your tap, and turn **Like for me** off. Tinder may
 > restrict automation, and we never promise it is safe.
 >
 > If you tell us your YOVLO version and what was on Auto when it happened, we

@@ -480,7 +480,7 @@ const ReportRestriction = () => {
 };
 
 /** Everything YOVLO may do by itself. */
-type AutoAction = Exclude<keyof Actions, "swipe">;
+type AutoAction = Exclude<keyof Actions, "swipe" | "like">;
 const ACTIONS: AutoAction[] = ["chat", "followUp", "askOut"];
 const LEVELS: Level[] = ["auto", "ask", "off"];
 

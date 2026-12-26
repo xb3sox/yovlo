@@ -18,6 +18,7 @@ import {
 } from "~/modules/yovlo/lib/canary";
 import { mayReadPage } from "~/modules/yovlo/lib/disclosure";
 import { removeGlow, setGlow } from "~/modules/yovlo/lib/glow";
+import { LIKE_IDLE_MS, likeTick } from "~/modules/yovlo/lib/likes";
 import {
   DEFAULT_PLATFORM,
   PLATFORMS,
@@ -148,8 +149,15 @@ export default defineContentScript({
         },
         true,
       );
+    // One pair of hands: no chat opens while a card is being read.
+    let isLiking = false;
     every(45_000, "chat round", async () => {
-      if (document.hidden || Date.now() - lastInput < IDLE_BEFORE_ROUND) return;
+      if (
+        isLiking ||
+        document.hidden ||
+        Date.now() - lastInput < IDLE_BEFORE_ROUND
+      )
+        return;
       const [settings, automation, conversations, log] = await Promise.all([
         storage.getSettings(),
         storage.getAutomation(),
@@ -194,6 +202,16 @@ export default defineContentScript({
     });
 
     every(20_000, "auto-draft", autoDraftTick);
+
+    // Like for me: one card at a time, and never while the user is on it.
+    every(8000, "like", async () => {
+      if (platform.id !== "tinder") return;
+      isLiking = true;
+      await likeTick(
+        document,
+        () => Date.now() - lastInput < LIKE_IDLE_MS,
+      ).finally(() => (isLiking = false));
+    });
 
     // DOM canary: Tinder's markup changed → auto pauses until it reads again.
     let canary = NO_CANARY;

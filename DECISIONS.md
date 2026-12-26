@@ -2,9 +2,17 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-27 - Automatic likes come back as their own switch
+
+- **Status:** Accepted (owner). Replaces "No auto-swipe" (2026-12-26).
+- **Decision:** **Like for me** is one switch on the first screen, off for everyone until they turn it on there and accept the risk. It is in no mode: Autopilot never starts it. At most 25 likes a day and one a minute, only in a visible Tinder tab the user is not using. Pause, the kill switch and the region rule stop it too.
+- **Skips only:** the user's deal-breakers, scam signs and a clashing "Looking for". No AI, no judging of looks, no learning, no reading of Tinder's search settings. Counts are saved, people are not.
+- **Still gone:** Super Likes, Explore, Boost, First Impression, taste learning. An "auto" saved by an older version stays off.
+- **Why:** the owner wants likes, replies and dates in one flow. The Tinder account risk is real, so the limits are low and fixed.
+
 ## 2026-12-26 - No auto-swipe
 
-- **Status:** Accepted (owner), part of `docs/specs/redesign.md`. Replaces every mention of auto-swipe below.
+- **Status:** Replaced on 2026-12-27 (see above). Was accepted (owner), part of `docs/specs/redesign.md`. Replaces every mention of auto-swipe below.
 - **Decision:** YOVLO never swipes. It is off for everyone, also for who had it on, who is told once. Learning from swipes and reading Tinder's search settings stop too.
 - **Why:** it carries the most risk for the user's Tinder account and does not help with the first reply or the date.
 - **To undo:** the choice is not kept, so everyone would have to turn it on again.

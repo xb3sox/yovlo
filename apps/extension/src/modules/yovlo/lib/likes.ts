@@ -1,0 +1,166 @@
+import { detectFlags } from "./analyze";
+import { storage } from "./storage";
+import {
+  LIKES_BACK_AFTER,
+  cardText,
+  hasCard,
+  hasPopup,
+  isCardOpen,
+  isRecsPage,
+  likesGone,
+  pressCard,
+  waitFor,
+} from "./tinder";
+
+import type { LikeState, Settings } from "./storage";
+
+/**
+ * Like for me (`actions.like`): likes the people on Tinder's stack, one card
+ * per tick, and skips the user's deal-breakers and scam signs. Nothing about
+ * a person is saved or sent anywhere, and nobody is judged on looks.
+ */
+
+/** Likes a day, fixed: the panel says this number. */
+export const DAILY_LIKES = 25;
+/** Skips a day: a strict deal-breaker never burns through everyone nearby. */
+const DAILY_SKIPS = 75;
+/** At most one like in this time, so 25 never go out in one burst. */
+export const LIKE_GAP_MS = 60_000;
+/** Hands off while the user is on the page themselves. */
+export const LIKE_IDLE_MS = 10_000;
+
+/** The user's local day, so the count starts over at midnight. */
+export const dayOf = (now = Date.now()) => new Date(now).toDateString();
+
+/** Today's counts; yesterday's no longer count. */
+export const likesToday = (
+  { day, likes, skips }: Pick<LikeState, "day" | "likes" | "skips">,
+  now = Date.now(),
+) => (day === dayOf(now) ? { likes, skips } : { likes: 0, skips: 0 });
+
+const escaped = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The profile says this word about them: "Non-smoker" is no smoker. */
+const says = (text: string, word: string) =>
+  new RegExp(
+    `(?<!\\p{L}|\\p{N}|\\b(?:non|not|not a|no|never)[\\s-])${escaped(word)}(?!\\p{L}|\\p{N})`,
+    "iu",
+  ).test(text);
+
+/** Tinder's "Looking for" answers that clash with the user's goal. */
+const CLASH: Record<Settings["intent"], RegExp> = {
+  serious: /short-term fun|new friends/i,
+  casual: /^long-term partner$|new friends/i,
+  open: /new friends/i,
+};
+
+const lookingFor = (text: string) => {
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const at = lines.indexOf("Looking for");
+  // An emoji line sits between the heading and the words.
+  return at < 0
+    ? ""
+    : (lines.slice(at + 1, at + 3).find((l) => /\p{L}{3}/u.test(l)) ?? "");
+};
+
+/** Like or skip. What the profile does not say is never a reason to skip. */
+export const decideCard = (
+  text: string,
+  { boundaries, intent }: Pick<Settings, "boundaries" | "intent">,
+): "like" | "skip" =>
+  boundaries.some((b) => b.trim().length >= 3 && says(text, b.trim())) ||
+  detectFlags(text).some((flag) => flag !== "link") ||
+  CLASH[intent].test(lookingFor(text))
+    ? "skip"
+    : "like";
+
+/** The card no key could move: left alone until another one is on top. */
+let stuckOn: string | null = null;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Allowed this very moment: the switch, Pause, the page and the user's hands. */
+const mayAct = async (doc: Document, isUserBusy: () => boolean) => {
+  const [{ actions }, { paused }] = await Promise.all([
+    storage.getSettings(),
+    storage.getAutomation(),
+  ]);
+  return (
+    actions.like === "auto" &&
+    !paused &&
+    !doc.hidden &&
+    !isUserBusy() &&
+    isRecsPage(doc.location.href)
+  );
+};
+
+/** One card at most. The content script calls it every few seconds. */
+export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
+  const settings = await storage.getSettings();
+  if (settings.actions.like !== "auto") return;
+  const state = await storage.getLikeState();
+  const set = async (patch: Partial<LikeState>) => {
+    // Only a change is written: each write wakes the panel.
+    if (
+      Object.entries(patch).some(([k, v]) => state[k as keyof LikeState] !== v)
+    )
+      await storage.setLikeState(patch);
+  };
+
+  const outOfLikes = () =>
+    set({
+      status: "outOfLikes",
+      likesOutUntil: Date.now() + LIKES_BACK_AFTER,
+    });
+  if ((state.likesOutUntil ?? 0) > Date.now())
+    return set({ status: "outOfLikes" });
+  const today = likesToday(state);
+  if (today.likes >= DAILY_LIKES || today.skips >= DAILY_SKIPS)
+    return set({ status: "done" });
+  if (!(await mayAct(doc, isUserBusy))) return set({ status: "waiting" });
+  if (likesGone(doc)) return outOfLikes();
+  if (Date.now() - (state.likedAt ?? 0) < LIKE_GAP_MS)
+    return set({ status: "running" });
+  // A popup, no card, or a profile the user opened: theirs, not ours.
+  if (hasPopup(doc) || !hasCard(doc) || isCardOpen(doc))
+    return set({ status: "waiting" });
+  const card = cardText(doc);
+  if (card === stuckOn) return set({ status: "stuck" });
+
+  // The full profile holds the "Looking for" and lifestyle lines.
+  pressCard(doc, "open");
+  await sleep(1500);
+  const profile = cardText(doc);
+  if (isRecsPage(doc.location.href)) pressCard(doc, "close");
+  await sleep(600);
+  // Seconds went by: the user may have paused, left or swiped on.
+  if (
+    !(await mayAct(doc, isUserBusy)) ||
+    hasPopup(doc) ||
+    cardText(doc) !== card
+  )
+    return set({ status: "waiting" });
+
+  const choice = decideCard(profile || card, settings);
+  pressCard(doc, choice);
+  // Counted once the card is gone; the upsell or a dead key moves nothing.
+  const isGone = await waitFor(
+    () => cardText(doc) !== card || likesGone(doc),
+    3000,
+  );
+  if (likesGone(doc)) return outOfLikes();
+  if (!isGone) {
+    stuckOn = card;
+    return set({ status: "stuck" });
+  }
+  await storage.setLikeState({
+    status: "running",
+    day: dayOf(),
+    likes: today.likes + (choice === "like" ? 1 : 0),
+    skips: today.skips + (choice === "skip" ? 1 : 0),
+    ...(choice === "like" ? { likedAt: Date.now() } : null),
+  });
+};

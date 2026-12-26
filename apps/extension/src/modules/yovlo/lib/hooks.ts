@@ -13,6 +13,7 @@ import {
   DEFAULT_AUTOMATION,
   DEFAULT_SETTINGS,
   DEFAULT_KILL_SWITCHES,
+  DEFAULT_LIKE_STATE,
   KEYS,
   forSite,
   hasAuto,
@@ -32,6 +33,7 @@ import type {
   Conversation,
   Goal,
   KillSwitches,
+  LikeState,
   Profile,
   Activity,
   Outbox,
@@ -136,6 +138,8 @@ export const useSiteConversations = () => {
   const view = useSiteView();
   return useMemo(() => forSite(list, view), [list, view]);
 };
+export const useLikeState = () =>
+  useWatch<LikeState>(KEYS.likeState, DEFAULT_LIKE_STATE);
 export const useAutomation = () =>
   useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
 

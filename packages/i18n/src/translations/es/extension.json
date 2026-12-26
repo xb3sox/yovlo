@@ -676,9 +676,19 @@
     "accept": "Entiendo, acepto",
     "later": "Puedes cambiar estas opciones cuando quieras en Ajustes."
   },
+  "like": {
+    "title": "Dar likes por mí",
+    "desc": "Hasta {{max}} likes al día. Omite estafas y lo que no aceptas.",
+    "count": "{{n}} de {{max}} likes hoy",
+    "warn": "YOVLO da like a hasta {{max}} personas al día por ti. Tinder puede limitar o bloquear tu cuenta.",
+    "waiting": "Abre la página principal de Tinder y déjala visible",
+    "done": "Listo por hoy",
+    "outOfLikes": "Tinder se quedó sin likes",
+    "stuck": "Detenido. Revisa Tinder"
+  },
   "swipeOff": {
-    "title": "El swipe automático ya no está",
-    "desc": "Tú haces swipe. YOVLO te ayuda a responder."
+    "title": "Los likes automáticos están apagados",
+    "desc": "Ahora tienen su propio interruptor: Dar likes por mí. Actívalo si quieres."
   },
   "week": {
     "title": "Esta semana",

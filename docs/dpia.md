@@ -9,8 +9,9 @@ never chose YOVLO, and can send messages on the user's behalf.
 
 ## 1. Inference of orientation from "who you want"
 
-**What is processed.** Nothing new since auto-swipe was removed (2026-12-26):
-YOVLO no longer reads Tinder's discovery settings. A device that ran an older
+**What is processed.** With **Like for me** on (off by default), YOVLO reads the
+profile text on the card to like or skip it, on the device, and keeps only two
+counts for the day. YOVLO no longer reads Tinder's discovery settings. A device that ran an older
 version may still hold what it read then: age range, distance and the "Looking
 for" value ("Women", "Men", "Everyone"), as `tinderPrefs` in extension storage
 (`apps/extension/src/modules/yovlo/lib/storage.ts`, `KEYS.tinderPrefs`). It is
@@ -26,7 +27,9 @@ orientation, a special category.
   prompt (`lib/ai.ts`, `lib/ask.ts`) or telemetry (`lib/telemetry.ts`).
 - The imported user profile has no gender field (`storage.ts`, `Profile`:
   name, lookingFor (relationship goal), bio, interests).
-- YOVLO filters nobody and no longer learns from swipes. The picks an older
+- Like for me skips only the user's typed deal-breakers, scam signs and a
+  clashing relationship goal (`lib/likes.ts`): no gender, looks or ethnicity, no
+  AI, no learning. A deal-breaker word is the user's own text. The picks an older
   version saved (`lib/prefs.ts`) are lifestyle and intent only, unused.
 - Deletable: **Settings → App → Delete all data**
   (`lib/delete-all.test.ts`) and exportable (`lib/export.ts`). A cloud copy

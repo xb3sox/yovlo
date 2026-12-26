@@ -44,7 +44,7 @@ The toolbar badge counts chats waiting on you.
 - Chats flagged **Likely scam** (phone number, WhatsApp/Telegram push, money request) are badged in Tinder's list too. YOVLO never auto-sends to them; you can mark one safe.
 - YOVLO sends at most one message per chat every 10 minutes and logs a send only once Tinder shows it went out.
 - **Pause** (top of the panel) and **Pause everything** (Settings) stop all messages.
-- Autopilot is off by default. Tinder may restrict automation; use it at your own risk.
+- Autopilot and Like for me are off by default. Tinder may restrict automation; use it at your own risk.
 
 ## 5. Report after 7 days
 
