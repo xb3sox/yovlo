@@ -32,7 +32,6 @@ import {
   ScreenHeader,
   Section,
   flagText,
-  lastLine,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { PauseButton } from "~/modules/yovlo/components/panel/pause";
@@ -174,7 +173,7 @@ export const ChatScreen = ({
     );
 
   return (
-    <div className="flex min-h-[calc(100vh-0.75rem)] flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       <ScreenHeader
         title={
           <span className="flex min-w-0 items-center gap-2.5">
@@ -366,14 +365,32 @@ const Thread = ({
   const [saidNotYet, setSaidNotYet] = useState(false);
   const confirmable =
     !saidNotYet && (looksConfirmed(c) || c.date?.stage === "proposed");
-  const last = lastLine(c, t("common.you"));
+  const last = c.messages.at(-1) ?? c.preview;
+  const isMine = last?.role === "me";
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Enough to know which chat this is; the rest is in Tinder. */}
-      <p dir="auto" className="text-muted-foreground truncate text-sm">
-        {last || t("chat.newMatch")}
-      </p>
+    <div className="flex flex-1 flex-col gap-3">
+      {/* Enough to know what to answer; the rest is in Tinder. It sits at the
+          bottom, with the reply and Send. */}
+      {last ? (
+        <p
+          dir="auto"
+          className={cn(
+            BUBBLE,
+            "mt-auto line-clamp-6",
+            isMine
+              ? "bg-sent text-sent-foreground self-end rounded-ee-md"
+              : "bg-card shadow-soft self-start rounded-es-md",
+          )}
+        >
+          {isMine ? <span className="sr-only">{t("common.you")} </span> : null}
+          {last.content}
+        </p>
+      ) : (
+        <p className="text-muted-foreground mt-auto text-sm">
+          {t("chat.newMatch")}
+        </p>
+      )}
 
       {!stub && !flagged && confirmable ? (
         <Card className="flex flex-col gap-3">
@@ -443,6 +460,10 @@ const Thread = ({
     </div>
   );
 };
+
+/** One message, theirs or sent: the draft below stays the biggest thing. */
+const BUBBLE =
+  "max-w-[85%] rounded-3xl px-4 py-3 text-start text-base leading-normal wrap-anywhere whitespace-pre-line";
 
 const MAIN = "h-auto min-h-13 min-w-0 flex-1 rounded-full whitespace-normal";
 
@@ -826,10 +847,10 @@ const Suggestion = ({
           aria-busy={busy}
           aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
           className={cn(
-            "focus-visible:ring-ring/50 [field-sizing:content] max-h-60 w-full resize-none rounded-3xl rounded-ee-md border px-4 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
-            isTight ? "min-h-11 py-2" : "min-h-16 py-3",
+            "focus-visible:ring-ring/50 [field-sizing:content] max-h-60 w-full resize-none rounded-3xl rounded-ee-md border px-4 text-lg leading-snug transition-opacity outline-none focus-visible:ring-[3px]",
+            isTight ? "min-h-11 py-2" : "min-h-16 py-4",
             state === "draft"
-              ? "border-draft-edge bg-draft text-draft-foreground"
+              ? "border-draft-edge bg-draft text-draft-foreground font-semibold"
               : "border-input bg-card placeholder:text-muted-foreground",
             busy && "opacity-50",
             swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
@@ -1011,7 +1032,10 @@ const SentTo = ({
       {isSameText(c.messages.at(-1)?.content ?? "", text) ? null : (
         <p
           dir="auto"
-          className="bg-sent text-sent-foreground max-w-[85%] self-end rounded-3xl rounded-ee-md px-4 py-2.5 text-start text-[0.9375rem] leading-relaxed wrap-anywhere whitespace-pre-line"
+          className={cn(
+            BUBBLE,
+            "bg-sent text-sent-foreground self-end rounded-ee-md",
+          )}
         >
           {text}
         </p>

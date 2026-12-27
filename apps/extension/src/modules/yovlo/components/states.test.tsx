@@ -754,8 +754,20 @@ describe("a message that is out is never peach", () => {
     await show(<ChatScreen matchId="mia" />, [
       { ...mia, messages: lea.messages },
     ]);
-    expect(byText("Lazy one, lots of coffee :)")).toBeTruthy();
+    // Theirs: a bubble you can read, not a line of small print.
+    expect(fillOf(byText("Lazy one, lots of coffee :)"))).toBe("bg-card");
     expect(host.textContent).not.toContain("Great, went hiking. Yours?");
+  });
+
+  it("shows your own last message as sent", async () => {
+    await show(<ChatScreen matchId="mia" />, [
+      { ...mia, messages: [{ role: "me", content: "See you there" }] },
+    ]);
+    const mine = [...host.querySelectorAll("p")].find((p) =>
+      p.textContent?.includes("See you there"),
+    );
+    expect(fillOf(mine ?? null)).toBe("bg-sent");
+    expect(mine?.textContent).toBe("You: See you there");
   });
 });
 

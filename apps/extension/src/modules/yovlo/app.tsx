@@ -68,6 +68,8 @@ export const App = () => {
   const [stack, setStack] = useState<Detail[]>([]);
   const [arrival, setArrival] = useState<Arrival>("none");
   const detail = stack.at(-1) ?? null;
+  // A chat keeps its reply at the bottom; home fills the panel too.
+  const isFull = !detail || detail.screen === "chat";
   // Scroll offsets of the screens under the open detail, and the one to restore.
   const scrolls = useRef<number[]>([]);
   const restore = useRef<number | null>(null);
@@ -271,7 +273,8 @@ export const App = () => {
           <main
             className={cn(
               "px-4",
-              detail ? "pt-3" : "flex flex-1 flex-col",
+              detail && "pt-3",
+              isFull && "flex flex-1 flex-col",
               // These two end in their own button.
               detail &&
                 detail.screen !== "chat" &&
@@ -295,7 +298,7 @@ export const App = () => {
                 data-arrival={arrival}
                 className={cn(
                   "yovlo-screen outline-none",
-                  !detail && "flex flex-1 flex-col",
+                  isFull && "flex flex-1 flex-col",
                 )}
               >
                 {detail?.screen === "chat" ? (

@@ -20,7 +20,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - 16 px page padding. 12 px gap between cards.
 - Home is the first screen; every other page opens from it and has Back. Its header has search, Dates and Settings as
   icons beside the wordmark. "This week" opens from Dates.
-- Home leads with how many chats need an answer and one line about today. Then the next confirmed date as a green button,
+- Home leads with how many chats need an answer and one line about today. Then the next confirmed date as a pale green button,
   and one list: name, last words, and what a tap does ("Ready", "Write", "Open"). A possible scam is an ordinary row, last,
   with no such word; its chat carries the warning. Everyone else is in search.
 - The dock at the bottom of home says what runs by itself, opens Autopilot and always has Pause or Resume. The next
@@ -28,8 +28,8 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - One notice at a time, above the screen, safety first: a message about to go out, one that may have gone out, automatic
   messages stopped, paused, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
 - In a chat, everything rare is behind "…": ask for a number, Snapchat or Instagram, Not like me, Notes, Open in Tinder.
-- A chat shows only what Tinder does not: who, their last message on one line, then the draft with quiet links
-  under it (Undo, Try another, Tone), Ask out and Send. The chat itself is in Tinder, beside it.
+- A chat shows only what Tinder does not: who, the last message as a bubble (six lines at most), then the
+  draft with quiet links under it (Undo, Try another, Tone), Ask out and Send, together at the bottom. The chat itself is in Tinder, beside it.
 - The panel and Tinder show the same chat. A name tapped in the panel opens there; a chat clicked in Tinder opens its
   reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic, or off the swipe page while Like for me works.
   The text box is always there, with or without a draft or an AI. Words the user typed are never lost: they stay until
@@ -37,7 +37,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - Never more than one Pause or Resume on a screen. Home always has it; other pages only while something runs by itself
   or is paused (`one-pause.test.tsx`).
 - After Send: "Sent to Noa", Ask out and "Next: Lina", until they answer.
-- Dates leads with the next confirmed date as one green ticket, then "Did you meet?" once per date, then what waits,
+- Dates leads with the next confirmed date as one pale green ticket, then "Did you meet?" once per date, then what waits,
   "This week", and past dates on tap.
 - Moods are words, never emoji.
 - English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
