@@ -27,7 +27,7 @@ const HOME = {
     again: "Probar otra vez",
     nothingLeaves: "No sale nada de esta página",
     madeUp: "nombres y los chats de esta página son inventados",
-    region: "no están disponibles en la UE, el EEE ni el Reino Unido",
+    region: "no está disponible en la UE, el EEE ni el Reino Unido",
   },
   ar: {
     path: "/ar",
@@ -38,7 +38,7 @@ const HOME = {
     again: "جرّب مرة أخرى",
     nothingLeaves: "لا يخرج شيء من هذه الصفحة",
     madeUp: "الأسماء والمحادثات في هذه الصفحة خيالية",
-    region: "غير متاحين في الاتحاد الأوروبي",
+    region: "غير متاح في الاتحاد الأوروبي",
   },
 } as const;
 
