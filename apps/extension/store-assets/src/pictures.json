@@ -47,9 +47,9 @@
       "height": 800,
       "file": "apps/extension/store-assets/{lang}/screenshot-2-1280x800.png",
       "alt": {
-        "en": "The YOVLO chat list: a date to confirm on top, then a possible scam",
-        "es": "La lista de chats de YOVLO: una cita por confirmar arriba y, debajo, una posible estafa",
-        "ar": "قائمة المحادثات في YOVLO: موعد ينتظر التأكيد في الأعلى، وتحته احتيال محتمل"
+        "en": "The YOVLO home screen: how many chats need an answer, who they are and which reply is ready",
+        "es": "La pantalla de inicio de YOVLO: cuántos chats esperan respuesta, de quién son y qué respuesta está lista",
+        "ar": "الشاشة الرئيسية في YOVLO: كم محادثة تنتظر ردك، ومع من، وأي رد جاهز"
       }
     },
     {
@@ -112,9 +112,9 @@
       "height": 800,
       "file": "apps/web/public/images/panel/modes-{lang}.png",
       "alt": {
-        "en": "Automatic messages in the YOVLO panel, set to Ask. Autopilot is not available in the EU, EEA and UK",
-        "es": "Los mensajes automáticos en YOVLO, en Preguntar. Autopilot no está disponible en la UE, el EEE ni el Reino Unido",
-        "ar": "الرسائل التلقائية في لوحة YOVLO على خيار «اسألني». الوضع التلقائي غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة"
+        "en": "The Autopilot page in the YOVLO panel, with likes and replies turned off. Autopilot is not available in the EU, EEA and UK",
+        "es": "La página del piloto automático en YOVLO, con los likes y las respuestas apagados. No está disponible en la UE, el EEE ni el Reino Unido",
+        "ar": "صفحة الوضع التلقائي في لوحة YOVLO، والإعجابات والردود غير مفعّلة. الوضع التلقائي غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة"
       }
     },
     {
@@ -142,7 +142,7 @@
       },
       "chats": {
         "title": "See who is waiting for you.",
-        "line": "Your turn, reply ready or a possible scam: each chat says which."
+        "line": "Who needs an answer, what they said, and which reply is ready."
       },
       "plan": {
         "title": "Make a plan, then invite.",
@@ -154,7 +154,7 @@
       },
       "modes": {
         "title": "You choose how much it does.",
-        "line": "Copilot writes and you send. Autopilot sends within your limits. It is not available in the EU, EEA and UK."
+        "line": "YOVLO writes and you send. Turn on Autopilot and it sends for you, with 10 seconds to cancel each. Not available in the EU, EEA and UK."
       },
       "foot": "Sample chats, made-up names. YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation."
     },
@@ -168,7 +168,7 @@
       },
       "chats": {
         "title": "Mira quién espera tu respuesta.",
-        "line": "Te toca, respuesta lista o posible estafa: cada chat te lo dice."
+        "line": "Quién espera, qué dijo y qué respuesta está lista."
       },
       "plan": {
         "title": "Haz un plan y luego invita.",
@@ -180,7 +180,7 @@
       },
       "modes": {
         "title": "Tú eliges cuánto hace.",
-        "line": "Copilot escribe y tú envías. Autopilot envía dentro de tus límites. No está disponible en la UE, el EEE ni el Reino Unido."
+        "line": "YOVLO escribe y tú envías. Con el piloto automático, envía por ti y tienes 10 segundos para cancelar cada mensaje. No está disponible en la UE, el EEE ni el Reino Unido."
       },
       "foot": "Chats de ejemplo, nombres inventados. YOVLO no está afiliado ni respaldado por Tinder o Match Group. Tinder puede restringir la automatización."
     },
@@ -194,7 +194,7 @@
       },
       "chats": {
         "title": "اعرف من ينتظر ردك.",
-        "line": "دورك، أو رد جاهز، أو احتيال محتمل: كل محادثة توضّح حالتها."
+        "line": "من ينتظر، وماذا قال، وأي رد جاهز."
       },
       "plan": {
         "title": "ضع خطة، ثم أرسل الدعوة.",
@@ -206,14 +206,14 @@
       },
       "modes": {
         "title": "أنت تختار كم يفعل.",
-        "line": "في وضع المساعد يكتب YOVLO وأنت ترسل. الوضع التلقائي يرسل ضمن حدودك، وهو غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة."
+        "line": "يكتب YOVLO وأنت ترسل. إذا فعّلت الوضع التلقائي، يرسل بدلًا عنك، ولديك 10 ثوانٍ لإلغاء كل رسالة. وهو غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة."
       },
       "foot": "محادثات للمثال بأسماء خيالية. YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما. قد يقيّد تيندر الأتمتة."
     }
   },
   "samples": {
     "en": {
-      "scam": "Can you send me money? Use this link",
+      "dated": { "name": "Eva", "text": "See you there!" },
       "turn": {
         "name": "Nora",
         "text": "Where was that hike? It looks amazing"
@@ -224,7 +224,7 @@
       }
     },
     "es": {
-      "scam": "¿Me ayudas con algo de dinero por PayPal?",
+      "dated": { "name": "Eva", "text": "¡Allí nos vemos!" },
       "turn": {
         "name": "Nora",
         "text": "¿Dónde fue esa ruta? Se ve increíble"
@@ -235,7 +235,7 @@
       }
     },
     "ar": {
-      "scam": "ممكن تساعدني بحوالة صغيرة؟",
+      "dated": { "name": "إيفا", "text": "أراك هناك!" },
       "turn": {
         "name": "نورا",
         "text": "أين كانت تلك الرحلة؟ تبدو رائعة"

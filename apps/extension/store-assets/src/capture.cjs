@@ -185,9 +185,14 @@ const sample = (locale) => {
   const s = words(locale, "marketing").sample;
   const more = samples[locale];
   return [
-    thread("p1", s.others.scam, [["them", more.scam, 3 * h]], {
-      ago: 3 * h,
-      flags: ["money", "link"],
+    thread("p1", more.dated.name, [["me", more.dated.text, 30 * h]], {
+      ago: 30 * h,
+      date: {
+        stage: "confirmed",
+        at: now - 30 * h,
+        when: "2027-01-14T18:00:00.000Z",
+        place: s.place,
+      },
     }),
     thread(
       "p2",
@@ -218,7 +223,7 @@ const sample = (locale) => {
   ];
 };
 
-/** Saved state for the pictures: Copilot, as after a fresh setup. */
+/** Saved state for the pictures: nothing automatic, as after a fresh setup. */
 const pictureState = (locale) => ({
   settings: {
     onboarded: true,
@@ -673,8 +678,8 @@ const build = () =>
   });
 
 /**
- * The website and the local AI, for this run only: signed out, no plan, country
- * unknown (so no Autopilot), and one invitation as the AI's answer.
+ * The website and the local AI, for this run only: signed out, no plan, a
+ * country where Autopilot may run, and one invitation as the AI's answer.
  */
 const answer = (req, res) => {
   res.setHeader("access-control-allow-origin", req.headers.origin ?? "*");
@@ -689,7 +694,11 @@ const answer = (req, res) => {
   const body = locale
     ? { message: { content: words(locale, "marketing").sample.invite } }
     : req.url.startsWith("/api/yovlo/flags")
-      ? { "yovlo-automation": true, "yovlo-photo-openers": true }
+      ? {
+          "yovlo-automation": true,
+          "yovlo-automation-region": true,
+          "yovlo-photo-openers": true,
+        }
       : req.url.startsWith("/api/auth/get-session")
         ? null
         : { status: "ok" };
@@ -728,13 +737,21 @@ const main = async () => {
       [
         [
           `chats-${locale}`,
-          (p) => p.locator("nav button").first().click(),
-          enlarge((p) => [p.locator('[data-match="p1"]')]),
+          // Home, as the panel opens.
+          async () => {},
+          enlarge((p) => [p.locator('[data-match="p2"]')]),
         ],
         [
           `draft-${locale}`,
-          // Her chat, as the top card or as a row.
-          (p) => p.locator('[data-match="p2"]').click(),
+          async (p) => {
+            await p.locator('[data-match="p2"]').click();
+            // Room above for the larger draft, or it covers their message.
+            await text(p, s.last)
+              .locator("xpath=ancestor-or-self::p")
+              .evaluate((bubble) => {
+                bubble.style.marginBottom = "32px";
+              });
+          },
           enlarge((p) => [text(p, t.chat.draftUnsent), p.locator("textarea")], {
             isDrawn: true,
             room: 8,
@@ -766,9 +783,19 @@ const main = async () => {
         [
           `modes-${locale}`,
           async (p) => {
-            await settings(p, "advanced");
+            await p.reload();
+            await hideScrollbar(p);
+            await p.locator("[data-dock] button").first().click();
+            // The real answer is timed by the real clock, not the pictures' one.
+            await p.evaluate(
+              (at) =>
+                chrome.storage.local.set({ autoRegion: { allowed: true, at } }),
+              now,
+            );
           },
-          enlarge((p) => [text(p, t.action.chat).locator("xpath=../..")]),
+          enlarge((p) => [
+            p.locator("#send-replies").locator("xpath=ancestor::*[2]"),
+          ]),
         ],
         [
           `stored-${locale}`,

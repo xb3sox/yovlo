@@ -1,15 +1,15 @@
 {
   "chats-en": {
-    "y": 465,
+    "y": 268,
     "height": 64,
     "width": 338,
     "end": 21
   },
   "draft-en": {
-    "y": 342.125,
-    "height": 124,
-    "width": 338,
-    "end": 21
+    "y": 384,
+    "height": 118,
+    "width": 348,
+    "end": 16
   },
   "plan-en": {
     "y": 441,
@@ -18,28 +18,28 @@
     "end": 33
   },
   "modes-en": {
-    "y": 143,
-    "height": 52,
-    "width": 314,
-    "end": 33
+    "y": 98,
+    "height": 206,
+    "width": 348,
+    "end": 16
   },
   "stored-en": {
-    "y": 131,
+    "y": 219,
     "height": 44,
     "width": 314,
     "end": 33
   },
   "chats-es": {
-    "y": 425,
+    "y": 268,
     "height": 64,
     "width": 338,
     "end": 21
   },
   "draft-es": {
-    "y": 342.125,
-    "height": 124,
-    "width": 338,
-    "end": 21
+    "y": 384,
+    "height": 118,
+    "width": 348,
+    "end": 16
   },
   "plan-es": {
     "y": 441,
@@ -48,28 +48,28 @@
     "end": 33
   },
   "modes-es": {
-    "y": 143,
-    "height": 52,
-    "width": 314,
-    "end": 33
+    "y": 98,
+    "height": 214,
+    "width": 348,
+    "end": 16
   },
   "stored-es": {
-    "y": 115,
+    "y": 203,
     "height": 44,
     "width": 314,
     "end": 33
   },
   "chats-ar": {
-    "y": 425,
+    "y": 268,
     "height": 64,
     "width": 338,
     "end": 21
   },
   "draft-ar": {
-    "y": 342.125,
-    "height": 112,
-    "width": 338,
-    "end": 21
+    "y": 404,
+    "height": 98,
+    "width": 348,
+    "end": 16
   },
   "plan-ar": {
     "y": 441,
@@ -78,13 +78,13 @@
     "end": 33
   },
   "modes-ar": {
-    "y": 143,
-    "height": 52,
-    "width": 314,
-    "end": 33
+    "y": 98,
+    "height": 198,
+    "width": 348,
+    "end": 16
   },
   "stored-ar": {
-    "y": 131,
+    "y": 219,
     "height": 44,
     "width": 314,
     "end": 33
