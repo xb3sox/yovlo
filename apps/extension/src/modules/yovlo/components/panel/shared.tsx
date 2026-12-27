@@ -3,6 +3,7 @@ import { needsSwipePage } from "~/modules/yovlo/lib/lifecycle";
 import { activePlatform } from "~/modules/yovlo/lib/platforms";
 import { BUSY_MS } from "~/modules/yovlo/lib/sends";
 import { storage } from "~/modules/yovlo/lib/storage";
+import { isRecsPage } from "~/modules/yovlo/lib/tinder";
 
 /** The site the panel drives (one today; picked by the user later). */
 const platform = activePlatform();
@@ -61,25 +62,28 @@ export const chatInView = async () =>
 /**
  * A chat opened in the panel opens in Tinder beside it, where its messages
  * are. In place only: no reload, no other tab or window. Not while a message
- * is queued or on its way (it needs its own chat open), and not while replies are
- * automatic: a look at a draft must not start its countdown.
+ * is queued or on its way (it needs its own chat open), not while replies are
+ * automatic (a look at a draft must not start its countdown), and not off the
+ * swipe page while Like for me works there.
  */
 export const showInTinder = async (matchId: string) => {
   const tab = await tabInView();
-  if (tab?.id === undefined || platform.matchId(tab.url ?? "") === matchId)
-    return;
+  if (!tab?.id || !tab.url || platform.matchId(tab.url) === matchId) return;
   const [{ outbox }, { actions }, { paused }, isLoggedOut] = await Promise.all([
     storage.getSendLog(),
     storage.getSettings(),
     storage.getAutomation(),
     storage.getTinderLoggedOut(),
   ]);
-  const sendsAlone =
-    !paused && (actions.chat === "auto" || actions.followUp === "auto");
+  const worksAlone =
+    !paused &&
+    (actions.chat === "auto" ||
+      actions.followUp === "auto" ||
+      (actions.like === "auto" && isRecsPage(tab.url)));
   // Queued counts too: Tinder may not have typed it yet.
   const isSending =
     outbox && !outbox.failed && Date.now() - outbox.at < BUSY_MS;
-  if (isLoggedOut || sendsAlone || isSending) return;
+  if (isLoggedOut || worksAlone || isSending) return;
   await sendMessage(
     Message.OPEN_PATH,
     platform.paths.thread(matchId),

@@ -1,6 +1,9 @@
 import { expect } from "@playwright/test";
 
 import { test } from "../fixtures/extension";
+import { saveRepliesOnAuto } from "../helpers/region";
+
+import type { Page } from "@playwright/test";
 
 const LEA = "a".repeat(24);
 const NOA = "b".repeat(24);
@@ -23,17 +26,9 @@ for (const a of document.querySelectorAll("a")) a.addEventListener("click", (e) 
 
 const at = (id: string) => new RegExp(`/app/messages/${id}$`);
 
-test("the panel and Tinder show the same chat", async ({
-  context,
-  extensionId,
-}) => {
-  test.slow(); // it waits out Tinder's two-second list check a few times
-  await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
-    route.fulfill({ contentType: "text/html", body: TINDER }),
-  );
-  const page = await context.newPage();
-  // The browser's own AI is ready, and counts how often it is asked.
-  await page.addInitScript(() => {
+/** The browser's own AI is ready, and notes when it is asked. */
+const browserAi = (page: Page) =>
+  page.addInitScript(() => {
     Object.assign(globalThis, { asked: 0 });
     Object.defineProperty(globalThis, "LanguageModel", {
       value: {
@@ -49,6 +44,17 @@ test("the panel and Tinder show the same chat", async ({
       },
     });
   });
+
+test("the panel and Tinder show the same chat", async ({
+  context,
+  extensionId,
+}) => {
+  test.slow(); // it waits out Tinder's two-second list check a few times
+  await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: TINDER }),
+  );
+  const page = await context.newPage();
+  await browserAi(page);
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   const save = (data: object) =>
     page.evaluate((d) => chrome.storage.local.set(d), data);
@@ -143,4 +149,66 @@ test("the panel and Tinder show the same chat", async ({
   await expect(heading).toHaveAccessibleName("Lea");
   await settle();
   await expect(tinder).toHaveURL(at(NOA));
+});
+
+test("Tinder stays on its chat while replies are automatic", async ({
+  context,
+  extensionId,
+}) => {
+  // The parts of a chat YOVLO reads, so it does not stop itself. The user wrote
+  // last: nothing here is waiting to be sent.
+  const readable = TINDER.replace(
+    "<main></main>",
+    `<main><ol aria-label="Messages"><li><div role="article"><div class="msg msgBackground--sent"><span class="text">See you then</span></div></div></li></ol><form><textarea></textarea><button type="submit">Send</button></form></main>`,
+  );
+  await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: readable }),
+  );
+  const page = await context.newPage();
+  await browserAi(page);
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    settings: {
+      onboarded: true,
+      adult: true,
+      disclosureAccepted: 1,
+      locale: "en",
+      aiProvider: "builtin",
+    },
+    conversations: PEOPLE.map(([matchId, name]) => ({
+      matchId,
+      name,
+      messages: [
+        matchId === NOA
+          ? { role: "me", content: "See you then" }
+          : { role: "them", content: `Hi, it is ${name}` },
+      ],
+      // Kept from Autopilot: home lists her for the user to answer.
+      excluded: matchId === LEA,
+      updatedAt: Date.now(),
+    })),
+  });
+  await saveRepliesOnAuto(context, page);
+  const tinder = await context.newPage();
+  await tinder.goto(`https://tinder.com/app/messages/${NOA}`);
+  await page.reload();
+  const heading = page.getByRole("heading", { level: 1 });
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  const lea = page.locator(`[data-match="${LEA}"]`);
+  await expect(heading).toHaveAccessibleName("Noa");
+  await back.click();
+
+  await lea.click();
+  await expect(heading).toHaveAccessibleName("Lea");
+  await page.waitForTimeout(3000);
+  await expect(tinder).toHaveURL(at(NOA));
+  await expect(page.getByText("Auto is paused")).toHaveCount(0);
+
+  // Paused, nothing can start by itself: the tap shows the chat again.
+  await page.evaluate(() =>
+    chrome.storage.local.set({ automation: { paused: true } }),
+  );
+  await back.click();
+  await lea.click();
+  await expect(tinder).toHaveURL(at(LEA));
 });

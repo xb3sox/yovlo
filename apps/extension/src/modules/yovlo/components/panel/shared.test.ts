@@ -86,4 +86,20 @@ describe("a chat opened in the panel", () => {
     await showInTinder(LEA);
     expect(moved()).toHaveLength(1);
   });
+
+  it("leaves the swipe page alone while Like for me works on it", async () => {
+    await storage.setSettings({ actions: { ...MODES.copilot, like: "auto" } });
+    await storage.setKillSwitches({ automation: true, photos: true });
+    await storage.setAutoRegion(true);
+    await checkDone();
+    expect((await storage.getSettings()).actions.like).toBe("auto");
+    inView("https://tinder.com/app/recs");
+    await showInTinder(LEA);
+    expect(moved()).toEqual([]);
+
+    // From a chat there is nothing to interrupt.
+    inView(chat(NOA));
+    await showInTinder(LEA);
+    expect(moved()).toHaveLength(1);
+  });
 });
