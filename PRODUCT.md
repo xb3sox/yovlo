@@ -7,7 +7,7 @@ YOVLO: an AI dating assistant in a Chrome/Edge side panel, starting with Tinder.
 - **Why now:** capable AI is cheap or local (hosted keys, Ollama, Chrome's built-in model), and a side panel can work next to Tinder without a new app.
 - **What it does (3 bullets):**
   - Drafts openers, replies, follow-ups and ask-outs in the user's own voice and language (English, Arabic, Spanish).
-  - Lists the chats that need the user now and flags scams; Copilot (asks) or Autopilot (acts within the user's per-action settings).
+  - Lists the chats that need the user now and flags scams; the user presses send, or turns on Autopilot (Like people, Send replies).
   - Plans the date once a chat is ready for it.
   - Likes up to 25 people a day, only if the user turns on **Like for me**.
 - **What it will not do:** judge people on looks, body or ethnicity; push chats off-app unasked; sync names, chats or places (draft prompts, which include them, go only to the AI the user chose); claim automation is safe (Tinder may restrict it).

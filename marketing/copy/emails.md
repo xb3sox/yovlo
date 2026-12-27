@@ -69,7 +69,7 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Preview:** Add the extension, open Tinder on the web and open the side panel.
 - **Heading:** Two minutes to your first suggestion
 - **Body:** Add the YOVLO extension to your browser, open Tinder on the web, then open the YOVLO side panel.
-- **Detail:** Start in Copilot: YOVLO suggests a reply and you choose whether to send it.
+- **Detail:** YOVLO suggests a reply and you choose whether to send it.
 - **Button:** Finish setup
 
 ### Español
@@ -78,7 +78,7 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Preview:** Añade la extensión, abre Tinder en la web y abre el panel lateral.
 - **Heading:** Dos minutos para tu primera sugerencia
 - **Body:** Añade la extensión de YOVLO a tu navegador, abre Tinder en la web y luego abre el panel lateral de YOVLO.
-- **Detail:** Empieza en Copilot: YOVLO sugiere una respuesta y tú eliges si la envías.
+- **Detail:** YOVLO sugiere una respuesta y tú eliges si la envías.
 - **Button:** Terminar la configuración
 
 ### العربية
@@ -89,7 +89,7 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Preview:** أضف الإضافة، وافتح Tinder على الويب، ثم افتح اللوحة الجانبية.
 - **Heading:** دقيقتان تفصلانك عن أول اقتراح
 - **Body:** أضف إضافة YOVLO إلى متصفحك، وافتح Tinder على الويب، ثم افتح لوحة YOVLO الجانبية.
-- **Detail:** ابدأ بوضع Copilot: يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
+- **Detail:** يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
 - **Button:** أكمل الإعداد
 
 </div>

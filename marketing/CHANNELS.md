@@ -34,7 +34,7 @@ Ranked by expected cost per activated user for a niche, 18+, desktop-only, priva
 
 **Brief (honours BRAND.md):**
 
-- Say: "Sort your chats, reply in your voice, plan real dates." Show Copilot: the draft appears, you edit it, you press send.
+- Say: "Sort your chats, reply in your voice, plan real dates." Show the main flow: the draft appears, you edit it, you press send.
 - Say: chats are stored in your browser, and the AI you choose gets only what a draft needs; no account needed; works with your own AI or YOVLO Cloud on Plus.
 - Say on screen or in the caption: "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation."
 - Voice: plain, warm, honest. Use your own words; no script read.

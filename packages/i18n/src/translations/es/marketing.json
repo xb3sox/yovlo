@@ -118,7 +118,7 @@
       },
       "willItMessageForMe": {
         "question": "¿Enviará mensajes por mí?",
-        "answer": "Solo si activas el piloto automático o pones una acción en Auto. En Copilot, el modo por defecto, YOVLO redacta y tú pulsas Enviar. Activar el piloto automático requiere un segundo toque, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. El piloto automático no está disponible en la UE, el EEE ni el Reino Unido."
+        "answer": "Solo si activas Enviar respuestas en el piloto automático. Hasta entonces, YOVLO redacta y tú pulsas Enviar. El piloto automático te pide antes aceptar el riesgo, envía como máximo un mensaje por chat cada 10 minutos y solo en una pestaña de Tinder abierta. Pedir tu número o tus redes siempre lo haces tú. Una sola Pausa lo detiene todo. El piloto automático no está disponible en la UE, el EEE ni el Reino Unido."
       },
       "whereDoesDataGo": {
         "question": "¿Adónde van mis datos?",
@@ -186,7 +186,7 @@
     "label": "Blog",
     "empty": "Aún no hay artículos. Vuelve pronto.",
     "title": "Guías para tus citas con YOVLO",
-    "description": "Guías claras sobre YOVLO: dónde se guardan tus chats y qué recibe una IA, cómo funcionan Copilot y el piloto automático, y cómo elegir la IA que escribe tus borradores.",
+    "description": "Guías claras sobre YOVLO: dónde se guardan tus chats y qué recibe una IA, cómo funciona el piloto automático, y cómo elegir la IA que escribe tus borradores.",
     "timeToRead_zero": "{{count}} min de lectura",
     "timeToRead_one": "{{count}} min de lectura",
     "timeToRead_two": "{{count}} min de lectura",
@@ -317,7 +317,7 @@
     "faqLink": "¿Es seguro para mi cuenta de Tinder?",
     "does": {
       "title": "Lo que hace YOVLO",
-      "body": "YOVLO vive en un panel lateral junto a Tinder en la web. Lee los chats de tu pestaña abierta de Tinder, muestra a quién responder, escribe borradores con la IA que elegiste y te ayuda a planear citas. En Copilot, el modo por defecto, lees cada borrador y tú tocas Enviar."
+      "body": "YOVLO vive en un panel lateral junto a Tinder en la web. Lee los chats de tu pestaña abierta de Tinder, muestra a quién responder, escribe borradores con la IA que elegiste y te ayuda a planear citas. Lees cada borrador y tú tocas Enviar, salvo que actives el piloto automático."
     },
     "doesNot": {
       "title": "Lo que YOVLO nunca hace",
@@ -325,7 +325,7 @@
     },
     "control": {
       "title": "Tú tienes el control",
-      "body": "El piloto automático está desactivado por defecto y necesita un segundo toque para activarse. Tú eliges qué puede hacer solo: chatear, hacer seguimiento y proponer una cita (cada uno Auto, Preguntar o No). Antes de cada mensaje del piloto automático, el panel te da 10 segundos para cancelarlo. El piloto automático envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa en la cabecera lo detiene todo al instante. El piloto automático no está disponible en la UE, el EEE ni el Reino Unido."
+      "body": "El piloto automático está desactivado por defecto y antes te pide aceptar el riesgo. Tú eliges qué puede hacer solo: likes, respuestas, ambos o nada. Las invitaciones a citas siempre te esperan. Antes de cada mensaje del piloto automático, el panel te da 10 segundos para cancelarlo. El piloto automático envía como máximo un mensaje por chat cada 10 minutos, los mantiene cortos, y un filtro hace lo posible por dejar como borrador todo lo que tenga enlaces o datos de contacto. Una sola Pausa lo detiene todo al instante. El piloto automático no está disponible en la UE, el EEE ni el Reino Unido."
     },
     "device": {
       "title": "Qué se guarda en tu dispositivo y qué envía un borrador",
@@ -337,7 +337,7 @@
     },
     "lower": {
       "title": "Cómo reducir el riesgo",
-      "body": "Quédate en Copilot y envía cada mensaje tú. Si pruebas el piloto automático, úsalo en pocos chats y vigila el panel. Pausa en cuanto Tinder muestre un aviso o se comporte de forma rara. También podemos desactivar a distancia las acciones automáticas de YOVLO si un cambio de Tinder hace que dejen de funcionar como deben."
+      "body": "Deja apagado el piloto automático y envía cada mensaje tú. Si pruebas el piloto automático, úsalo en pocos chats y vigila el panel. Pausa en cuanto Tinder muestre un aviso o se comporte de forma rara. También podemos desactivar a distancia las acciones automáticas de YOVLO si un cambio de Tinder hace que dejen de funcionar como deben."
     },
     "report": {
       "title": "Denunciar un abuso o un problema",

@@ -37,10 +37,10 @@ Edit the bracketed parts. Sign with your first name.
 > (Settings → Help).
 >
 > To keep it from happening again: tap **Pause** in the YOVLO panel, or
-> keep Settings → Advanced → Autopilot on Copilot, so nothing goes out without your tap, and turn **Like for me** off. Tinder may
+> open **Autopilot** in the panel and turn off **Send replies** and **Like people**, so nothing goes out without your tap. Tinder may
 > restrict automation, and we never promise it is safe.
 >
-> If you tell us your YOVLO version and what was on Auto when it happened, we
+> If you tell us your YOVLO version and which switch was on when it happened, we
 > will check whether something misbehaved.
 
 ### AI is not drafting replies

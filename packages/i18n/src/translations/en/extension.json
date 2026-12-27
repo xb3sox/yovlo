@@ -211,7 +211,7 @@
   },
   "mode": {
     "autopilot": "Autopilot",
-    "region": "Autopilot is not available in the EU, EEA and UK for now, or when your country is unknown. YOVLO uses Copilot: you approve every message.",
+    "region": "Autopilot is not available in the EU, EEA and UK for now, or when your country is unknown. You press send on every message.",
     "notNow": "Not now",
     "riskAck": "I accept this risk",
     "autoOn": "Turn on"

@@ -80,13 +80,13 @@ First reply (both): the not-affiliated line.
 **en**
 
 > You stay in control.
-> Copilot: it drafts, you send.
+> It drafts, you send.
 > Autopilot is off until you turn it on, waits 10 seconds before each message so you can cancel, and one Pause stops everything.
 
 **ar**
 
 > أنت المتحكم.
-> الوضع المساعد: يكتب المسودة وأنت ترسل.
+> يكتب المسودة وأنت ترسل.
 > الوضع التلقائي مطفأ حتى تشغّله، وينتظر 10 ثوانٍ قبل كل رسالة لتتمكن من الإلغاء، وزر إيقاف مؤقت واحد يوقف كل شيء.
 
 ## 6. TikTok / Shorts clip 1 caption — "Your move" — T

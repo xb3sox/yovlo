@@ -277,9 +277,9 @@ First real backup, 2026-12-25: production (Supabase, Postgres 17), 18 tables, 59
 
 ### Autopilot in the EU, EEA and UK
 
-Off by default: there, and where the country is unknown, the panel offers only Copilot (#367, waiting for counsel in #183). The same answer carries it as `yovlo-automation-region`; `yovlo-automation` is off there too, so versions without the region answer stop as well.
+Off by default: there, and where the country is unknown, the panel offers no Autopilot (#367, waiting for counsel in #183). The same answer carries it as `yovlo-automation-region`; `yovlo-automation` is off there too, so versions without the region answer stop as well.
 
-- **Lift it:** set `YOVLO_AUTOMATION_EU_UK=on` in Vercel → Production and publish as above. No store version is needed. People moved to Copilot turn Autopilot on again themselves.
+- **Lift it:** set `YOVLO_AUTOMATION_EU_UK=on` in Vercel → Production and publish as above. No store version is needed. People whose Autopilot was switched off turn Autopilot on again themselves.
 - **Restrict again:** set it to `off` (or remove it) and publish.
 - `YOVLO_AUTOMATION=off` still stops everyone, lifted or not.
 - Never make this answer cacheable: one country's answer would reach another. Every check therefore runs a function (one a minute for each open browser with something automatic or photo openers on, else one every 15 minutes); watch the usage as installs grow.

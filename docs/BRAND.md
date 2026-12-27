@@ -9,7 +9,7 @@ The one guide for how YOVLO looks and sounds. Layout and motion live in [`DESIGN
 - **Short line (under 12 words):** Sort your chats, reply in your voice, plan real dates.
 - **Name:** always "YOVLO", in every language. On the store: "YOVLO: AI dating assistant".
 - **Audience:** adults (18+) who use Tinder on a computer, chat in English, Spanish or Arabic, and want fewer stalled chats and more real dates.
-- **True today:** chats are stored in the browser and a draft sends the chosen AI only what it needs, no account needed, bring your own AI (built into the browser, on your computer, or your own key), three languages, Copilot (you send) or Autopilot, one Pause for everything.
+- **True today:** chats are stored in the browser and a draft sends the chosen AI only what it needs, no account needed, bring your own AI (built into the browser, on your computer, or your own key), three languages, you press send or turn on Autopilot, one Pause for everything.
 - **Always say:** YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 - **Proof points:** real numbers only. None are recorded yet, so we show none.
 
@@ -52,7 +52,6 @@ People read a few words while they chat. Every text earns its place.
 | --------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Tinder    | <span dir="rtl">تيندر</span>          | The example above already said it, and it takes Arabic prefixes: <span dir="rtl">لتيندر</span>                                      |
 | Autopilot | <span dir="rtl">الوضع التلقائي</span> | The guides, FAQ, store and legal texts already said it. Always both words: <span dir="rtl">تلقائي</span> alone is the "Auto" choice |
-| Copilot   | <span dir="rtl">وضع المساعد</span>    | Its pair                                                                                                                            |
 
 - Swipe is <span dir="rtl">السحب</span>, not <span dir="rtl">السوايب</span> or <span dir="rtl">التمرير</span>: the plain Arabic word, already on the buttons. A match is <span dir="rtl">مطابقة</span>.
 - **Digits are 0-9 in Arabic too**, dates, times and prices included. Prices, API names, counts and Tinder's own numbers already use them, so there are no exceptions. Dates and numbers go through `intlLocale` (`@workspace/shared/utils`). A price reads number first, then the currency.

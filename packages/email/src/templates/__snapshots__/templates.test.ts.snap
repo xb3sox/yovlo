@@ -7,7 +7,7 @@ exports[`activation email (ar) > matches the snapshot 1`] = `
 
 أضف إضافة YOVLO إلى متصفحك، وافتح تيندر على الويب، ثم افتح لوحة YOVLO الجانبية.
 
-ابدأ بوضع المساعد: يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
+يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
 
 أكمل الإعداد https://yovlo.test/dashboard
 
@@ -28,7 +28,7 @@ exports[`activation email (en) > matches the snapshot 1`] = `
 
 Add the YOVLO extension to your browser, open Tinder on the web, then open the YOVLO side panel.
 
-Start in Copilot: YOVLO suggests a reply and you choose whether to send it.
+YOVLO suggests a reply and you choose whether to send it.
 
 Finish setup https://yovlo.test/dashboard
 
@@ -49,7 +49,7 @@ exports[`activation email (es) > matches the snapshot 1`] = `
 
 Añade la extensión de YOVLO a tu navegador, abre Tinder en la web y luego abre el panel lateral de YOVLO.
 
-Empieza en Copilot: YOVLO sugiere una respuesta y tú eliges si la envías.
+YOVLO sugiere una respuesta y tú eliges si la envías.
 
 Terminar la configuración https://yovlo.test/dashboard
 
