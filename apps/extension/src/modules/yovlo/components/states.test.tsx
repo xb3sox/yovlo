@@ -1032,7 +1032,7 @@ describe("home", () => {
     expect(host.querySelector("h1")?.textContent).toBe("2 to answer");
   });
 
-  it("a row does what it says: Write starts writing, Ready only opens", async () => {
+  it("a tap on Write or on a chat not read yet starts writing, Ready only opens", async () => {
     await show(<Chats />, [
       lea,
       person("noa", "Noa"),

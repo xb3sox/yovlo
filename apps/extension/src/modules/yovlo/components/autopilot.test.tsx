@@ -57,6 +57,7 @@ const READY = {
   canTry: false,
   freeDrafts: null,
   canSendAlone: true,
+  writesOnOpen: true,
   plusOnSale: false,
 };
 const NOW = new Date(2026, 11, 27, 12).getTime();

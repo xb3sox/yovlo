@@ -55,6 +55,7 @@ const READY: AiNeedState = {
   canTry: false,
   freeDrafts: null,
   canSendAlone: true,
+  writesOnOpen: true,
   plusOnSale: false,
 };
 

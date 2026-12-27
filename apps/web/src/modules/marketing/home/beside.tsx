@@ -80,7 +80,7 @@ const ChatList = async () => {
         <Icons.Settings className="size-5" />
       </div>
 
-      <div className="grid gap-4 px-4 pb-2">
+      <div className="grid grid-cols-1 gap-4 px-4 pb-2">
         <p className="pt-1 text-[28px] leading-[34px] font-extrabold tracking-[-0.03em] text-balance rtl:leading-[42px] rtl:tracking-normal">
           {t("extension:chats.toAnswer", { count: 2 })}
         </p>

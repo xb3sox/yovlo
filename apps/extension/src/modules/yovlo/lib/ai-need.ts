@@ -96,6 +96,15 @@ export const freeDraftsShown = (input: AiNeedInput): number | null =>
     ? (input.account.freeDrafts ?? null)
     : null;
 
+/**
+ * Opening a chat may start its draft: somebody can write it, and it takes no
+ * free draft. With Cloud turned on, that is unknown until the account answers.
+ */
+export const canWriteOnOpen = (input: AiNeedInput): boolean =>
+  aiNeed(input) === null &&
+  freeDraftsShown(input) === null &&
+  !(input.account.isPending && (input.consent ?? input.freeConsent));
+
 /** The one place that decides it. null: an AI is set up, or nobody knows yet. */
 export const aiNeed = (input: AiNeedInput): AiNeed | null => {
   const { settings, builtin, account, consent } = input;
@@ -139,6 +148,8 @@ export interface AiNeedState {
   freeDrafts: number | null;
   /** An AI that may write without being asked is set up (or not known yet). */
   canSendAlone: boolean;
+  /** Opening a chat may start its draft (`canWriteOnOpen`). */
+  writesOnOpen: boolean;
   plusOnSale: boolean;
 }
 
@@ -178,6 +189,7 @@ export const useAiNeedState = (
   const freeDrafts = freeDraftsShown(input);
   const { plusOnSale } = account;
   const isAloneReady = canSendAlone(input);
+  const writesOnOpen = canWriteOnOpen(input);
   const canTry = canTryAnyway(settings, cloudAllowed(cloudAi, consent));
   return useMemo(
     () => ({
@@ -185,9 +197,10 @@ export const useAiNeedState = (
       canTry,
       freeDrafts,
       canSendAlone: isAloneReady,
+      writesOnOpen,
       plusOnSale,
     }),
-    [need, canTry, freeDrafts, isAloneReady, plusOnSale],
+    [need, canTry, freeDrafts, isAloneReady, writesOnOpen, plusOnSale],
   );
 };
 
@@ -197,6 +210,7 @@ export const AiNeedContext = createContext<AiNeedState>({
   canTry: false,
   freeDrafts: null,
   canSendAlone: true,
+  writesOnOpen: true,
   plusOnSale: false,
 });
 export const useAiNeed = () => useContext(AiNeedContext);
