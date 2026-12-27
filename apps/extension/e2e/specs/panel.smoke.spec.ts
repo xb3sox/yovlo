@@ -68,7 +68,13 @@ const seed = {
   ],
   activity: [
     { kind: "like", name: "Noa", at: now - DAY },
-    { kind: "sent", name: "Lea", at: now - 2 * DAY, via: "panel" },
+    // Enough for "This week" to show numbers.
+    ...[1, 2, 3, 4, 5].map((n) => ({
+      kind: "sent",
+      name: "Lea",
+      at: now - 2 * DAY - n * 60_000,
+      via: "panel",
+    })),
   ],
 };
 
@@ -236,9 +242,9 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expectHealthy(page, errors, "dates");
 
       await page.getByRole("button", { name: l.sent }).click();
-      // The seeded activity shows up: exactly one send in the last 7 days.
+      // The seeded activity shows up: exactly five sends in the last 7 days.
       await expect(page.getByText(l.sent).locator("..")).toHaveText(
-        new RegExp(String.raw`^\s*1\s*${l.sent}\s*$`),
+        new RegExp(String.raw`^\s*5\s*${l.sent}\s*$`),
       );
       await expectHealthy(page, errors, "this week");
 
@@ -508,16 +514,21 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         green: (string | RegExp)[],
         controls: number,
       ) => {
-        for (const [token, texts] of [
-          ["draft", peach],
-          ["success", green],
+        // A set date is calm green; the check on it has no words of its own.
+        const paintedGreen = async () => [
+          ...(await paintedIn(page, "confirmed")),
+          ...(await paintedIn(page, "success")).filter(Boolean),
+        ];
+        for (const [color, read, texts] of [
+          ["peach", () => paintedIn(page, "draft"), peach],
+          ["green", paintedGreen, green],
         ] as const) {
           await expect
-            .poll(async () => (await paintedIn(page, token)).length)
+            .poll(async () => (await read()).length)
             .toBe(texts.length);
-          const painted = await paintedIn(page, token);
+          const painted = await read();
           for (const [i, text] of texts.entries())
-            expect(painted[i], `${name}: ${token}`).toMatch(text);
+            expect(painted[i], `${name}: ${color}`).toMatch(text);
         }
         expect(await wholeControls(page), name).toBeGreaterThanOrEqual(
           controls,

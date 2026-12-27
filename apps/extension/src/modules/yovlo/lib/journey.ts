@@ -51,6 +51,9 @@ export const datesOf = (conversations: Conversation[], now = Date.now()) => {
 };
 
 /** Real numbers for the last 7 days (activity log) + what's working (threads). */
+/** Fewer than this says nothing yet: one answer to one message is not "100%". */
+export const ENOUGH = 5;
+
 export const insightsOf = (
   activity: Activity[],
   conversations: Conversation[],
@@ -70,7 +73,7 @@ export const insightsOf = (
     sent: count("sent", "followUp", "invite"),
     dates: count("date"),
     openers,
-    /** Share of this week's openers that got any reply (null: none sent). */
-    replyRate: opened.sent ? opened.replied / opened.sent : null,
+    /** Share of this week's openers that got any reply (null: too few sent). */
+    replyRate: opened.sent >= ENOUGH ? opened.replied / opened.sent : null,
   };
 };

@@ -206,6 +206,14 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
   };
 
   const tested = candidates.some((p) => results[p] !== undefined);
+  // Test needs an AI that is there: this computer's own, or one they set up.
+  const canTest =
+    tested ||
+    candidates.some((p) =>
+      p === "builtin"
+        ? browserReady
+        : p !== "ollama" || isOllamaSetUp(settings),
+    );
   // Set up, and still no answer: "No AI connected" would be false.
   const isBroken = candidates.some((p) => {
     const r = results[p];
@@ -261,7 +269,7 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
                     ? t("ai.using", { name: nameOf("cloud", t) })
                     : tested
                       ? t(isBroken ? "ai.err.unknown" : "ai.none")
-                      : isShort
+                      : isShort || !canTest
                         ? firstName
                         : t("ai.testConfigured")}
           </span>
@@ -271,16 +279,18 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
             </span>
           ) : null}
         </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          className={cn(HIT, "shrink-0")}
-          disabled={busy}
-          onClick={() => void testAll()}
-        >
-          <Icons.RefreshCw className={cn("size-4", busy && "animate-spin")} />
-          {t("settings.test")}
-        </Button>
+        {canTest ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            className={cn(HIT, "shrink-0")}
+            disabled={busy}
+            onClick={() => void testAll()}
+          >
+            <Icons.RefreshCw className={cn("size-4", busy && "animate-spin")} />
+            {t("settings.test")}
+          </Button>
+        ) : null}
       </div>
 
       <ul

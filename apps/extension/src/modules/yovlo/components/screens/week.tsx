@@ -16,7 +16,7 @@ import {
   useSiteConversations,
   useT,
 } from "~/modules/yovlo/lib/hooks";
-import { insightsOf } from "~/modules/yovlo/lib/journey";
+import { ENOUGH, insightsOf } from "~/modules/yovlo/lib/journey";
 
 import type { ActivityKind } from "~/modules/yovlo/lib/storage";
 
@@ -38,16 +38,15 @@ const Stats = ({ week }: { week: ReturnType<typeof useWeek> }) => {
   });
   const stats = [
     [String(week.sent), t("week.sent")],
-    [
-      week.replyRate === null ? "–" : percent.format(week.replyRate),
-      t("week.answered"),
-    ],
+    ...(week.replyRate === null
+      ? []
+      : [[percent.format(week.replyRate), t("week.answered")] as const]),
     [String(week.dates), t("week.dates")],
   ] as const;
   return (
-    <span className="grid flex-1 grid-cols-3 gap-2">
+    <span className="flex flex-1 gap-2">
       {stats.map(([n, label]) => (
-        <span key={label} className="flex min-w-0 flex-col gap-0.5">
+        <span key={label} className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-2xl font-bold tabular-nums">{n}</span>
           <span className="text-muted-foreground text-xs leading-tight">
             {label}
@@ -58,12 +57,20 @@ const Stats = ({ week }: { week: ReturnType<typeof useWeek> }) => {
   );
 };
 
+/** A few messages say nothing yet, so no numbers until then. */
+const isEarly = (week: ReturnType<typeof useWeek>) =>
+  week.sent < ENOUGH && week.replyRate === null;
+
+const doneIn = (week: ReturnType<typeof useWeek>) =>
+  week.activity.filter((a) => KIND_ICONS[a.kind]);
+
 /** Under Dates: how the week went; a tap shows the rest. */
 export const ThisWeek = () => {
   const { t } = useT();
   const nav = useNav();
   const week = useWeek();
-  if (!week.activity.length && week.replyRate === null) return null;
+  const early = isEarly(week);
+  if (early && !doneIn(week).length) return null;
 
   return (
     <Section title={t("week.title")}>
@@ -72,7 +79,13 @@ export const ThisWeek = () => {
         onClick={() => nav.open({ screen: "week" })}
         className="bg-card shadow-soft hover:bg-muted flex items-center gap-2 rounded-3xl p-4 text-start transition-colors"
       >
-        <Stats week={week} />
+        {early ? (
+          <span className="flex-1 text-sm font-medium">
+            {t("today.activity")}
+          </span>
+        ) : (
+          <Stats week={week} />
+        )}
         <Icons.ChevronRight
           aria-hidden
           className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
@@ -94,14 +107,16 @@ const KIND_ICONS: Partial<Record<ActivityKind, typeof Icons.Send>> = {
 export const Week = () => {
   const { t, locale } = useT();
   const week = useWeek();
-  const done = week.activity.filter((a) => KIND_ICONS[a.kind]).slice(0, 20);
+  const done = doneIn(week).slice(0, 20);
 
   return (
     <div className="flex flex-col gap-5">
       <ScreenHeader title={t("week.title")} />
-      <Card className="flex p-4">
-        <Stats week={week} />
-      </Card>
+      {isEarly(week) ? null : (
+        <Card className="flex p-4">
+          <Stats week={week} />
+        </Card>
+      )}
       <Coach />
       {week.openers.winners.length ? (
         <Section title={t("insights.workingDesc")}>

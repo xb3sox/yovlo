@@ -625,12 +625,20 @@ describe("journey", () => {
       [
         convo([me("hi", daysAgo(1)), them("yo")]),
         convo([me("hey", daysAgo(2))]),
+        convo([me("hola", daysAgo(3)), them("hey")]),
+        convo([me("hi there", daysAgo(4))]),
+        convo([me("morning", daysAgo(5))]),
         // First messages from before this week don't count.
         convo([me("hello", daysAgo(60)), them("hi")]),
       ],
       NOW,
     );
-    expect([i.sent, i.replyRate]).toEqual([1, 0.5]);
+    expect([i.sent, i.replyRate]).toEqual([1, 0.4]);
+    // One answer to one message is no "100%".
+    expect(
+      insightsOf([], [convo([me("hi", daysAgo(1)), them("yo")])], NOW)
+        .replyRate,
+    ).toBeNull();
     expect(
       insightsOf([], [convo([me("hi", daysAgo(9)), them("yo")])], NOW)
         .replyRate,

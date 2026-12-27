@@ -851,6 +851,32 @@ describe("a plan is peach until it is confirmed, then green", () => {
 
 const metOf = async () => (await storage.getConversations())[0]?.date?.met;
 
+describe("This week, under Dates", () => {
+  const sent = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      kind: "sent",
+      name: "Lea",
+      matchId: "lea",
+      at: NOW - (i + 1) * HOUR,
+    }));
+
+  it("shows no numbers after a few messages, only what went out", async () => {
+    await show(<Dates />, [mia], { activity: sent(4) });
+    expect(byText(en.today.activity)).toBeTruthy();
+    expect(host.textContent).not.toContain(en.week.sent);
+    expect(host.textContent).not.toContain("%");
+  });
+
+  it("shows the numbers once they mean something", async () => {
+    await show(<Dates />, [mia], { activity: sent(5) });
+    expect(byText(en.week.sent).parentElement?.textContent).toBe(
+      `5${en.week.sent}`,
+    );
+    // No first message went out: nothing to say about answers.
+    expect(host.textContent).not.toContain(en.week.answered);
+  });
+});
+
 describe("after a confirmed date", () => {
   const past = {
     ...sara,
