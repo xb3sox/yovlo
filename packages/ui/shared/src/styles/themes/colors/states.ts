@@ -5,7 +5,8 @@ import type { StateColors } from "../../../types";
 /**
  * Peach is not sent yet, ink is sent, grey is theirs (docs/BRAND.md).
  * People get a soft color of their own, so a list is easy to scan.
- * "Confirmed" is `success` and "stop" is `destructive` in the theme itself.
+ * A set date is a calm green; its check is `success`, and "stop" is
+ * `destructive`, both in the theme itself.
  */
 export const states = {
   [ThemeMode.LIGHT]: {
@@ -16,6 +17,8 @@ export const states = {
     "sent-foreground": [1, 0, 0],
     theirs: [0.93299, 0.00691, 67.74],
     "theirs-foreground": [0.21145, 0.00602, 301.035],
+    confirmed: [0.92448, 0.0413, 158.598],
+    "confirmed-foreground": [0.21145, 0.00602, 301.035],
     "person-1": [0.87325, 0.03122, 245.15],
     "person-2": [0.87387, 0.03523, 158.595],
     "person-3": [0.87075, 0.03671, 358.451],
@@ -31,6 +34,8 @@ export const states = {
     "sent-foreground": [0.98757, 0.00852, 67.727],
     theirs: [0.3011, 0.01017, 61.096],
     "theirs-foreground": [0.98757, 0.00852, 67.727],
+    confirmed: [0.32921, 0.04974, 159.477],
+    "confirmed-foreground": [0.98757, 0.00852, 67.727],
     "person-1": [0.87325, 0.03122, 245.15],
     "person-2": [0.87387, 0.03523, 158.595],
     "person-3": [0.87075, 0.03671, 358.451],

@@ -76,7 +76,7 @@ export const How = async () => {
           <p
             className={cn(
               bubble,
-              "bg-success text-success-foreground flex w-full max-w-none flex-wrap justify-between gap-x-6 rounded-2xl md:rounded-[20px]",
+              "bg-confirmed text-confirmed-foreground flex w-full max-w-none flex-wrap justify-between gap-x-6 rounded-2xl md:rounded-[20px]",
             )}
           >
             <span className="inline-block first-letter:uppercase">{when}</span>

@@ -149,6 +149,14 @@ One entry per decision that would be expensive to reverse. Newest first.
 - **Alternatives rejected:** a plain CSS variable for peach, as before (emails and tests cannot read it); a darker peach for dark mode (the state would look different at night).
 - **Revisit when:** testers do not read peach as "not sent".
 
+## 2026-12-27 - A set date is a calm green; black stays the main color
+
+- **Status:** Accepted (owner), after comparing black, blue and violet on the real panel.
+- **Decision:** The main button, what you picked and what you sent stay ink. A set date is pale green (`confirmed`, deep green in dark) with a solid `success` check on it, not a solid green block.
+- **Why:** a set date needs nothing from the user, so it must not be louder than the main button. Pale green and peach look alike to people with red-green color blindness, so the dark check always goes with it.
+- **Alternatives rejected:** blue (replaces "press send and it turns ink"); violet (close to other dating tools).
+- **Revisit when:** testers confuse the main button with an option they picked.
+
 ## YYYY-MM-DD - Title
 
 - **Decision:**

@@ -86,6 +86,8 @@
   --color-sent-foreground: var(--sent-foreground);
   --color-theirs: var(--theirs);
   --color-theirs-foreground: var(--theirs-foreground);
+  --color-confirmed: var(--confirmed);
+  --color-confirmed-foreground: var(--confirmed-foreground);
   --color-person-1: var(--person-1);
   --color-person-2: var(--person-2);
   --color-person-3: var(--person-3);

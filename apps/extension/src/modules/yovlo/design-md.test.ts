@@ -20,6 +20,8 @@ const JOBS: Record<string, Token> = {
   "Text on sent": "sent-foreground",
   Theirs: "theirs",
   "Text on theirs": "theirs-foreground",
+  "Date set": "confirmed",
+  "Text on date set": "confirmed-foreground",
   Confirmed: "success",
   "Text on confirmed": "success-foreground",
   Stop: "destructive",
@@ -79,6 +81,9 @@ const TEXT_PAIRS: Array<[Token, Token]> = [
   ["draft-foreground", "draft"],
   ["sent-foreground", "sent"],
   ["theirs-foreground", "theirs"],
+  ["confirmed-foreground", "confirmed"],
+  // The calendar icon on the green ticket.
+  ["success", "confirmed"],
   ["success-foreground", "success"],
   ["destructive-foreground", "destructive"],
   ["primary-foreground", "primary"],

@@ -9,6 +9,7 @@ import {
   Avatar,
   Card,
   DatePill,
+  DoneMark,
   EmptyState,
   HIT,
   Pill,
@@ -234,7 +235,7 @@ const NextDate = ({
           day,
         })}
       </h2>
-      <div className="bg-success text-success-foreground shadow-soft flex flex-col gap-4 rounded-3xl p-4">
+      <div className="bg-confirmed text-confirmed-foreground shadow-soft flex flex-col gap-4 rounded-3xl p-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="bg-card text-foreground flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl leading-none">
             <b className="text-xl font-extrabold">{show({ day: "numeric" })}</b>
@@ -251,7 +252,7 @@ const NextDate = ({
             ) : null}
           </span>
           <span className="flex items-center gap-1 text-xs font-semibold">
-            <Icons.Check aria-hidden className="size-3.5 shrink-0" />
+            <DoneMark />
             {t("date.confirmed")}
           </span>
         </div>

@@ -87,28 +87,30 @@ People read a few words while they chat. Every text earns its place.
 
 One theme object holds them: `packages/ui/shared/src/styles/themes/colors/orange.ts` and `states.ts` (the key `orange` stays because installs have it stored; no orange is left). Change a color there, run `pnpm --filter @workspace/ui build`, then update this table.
 
-| Job               | Token                    | Light     | Dark      | Where it is used                                         |
-| ----------------- | ------------------------ | --------- | --------- | -------------------------------------------------------- |
-| Not sent yet      | `draft`                  | `#FFC497` | `#FFC497` | Your draft, your plan and their labels                   |
-| Text on not sent  | `draft-foreground`       | `#19181B` | `#19181B` | Ink in both modes                                        |
-| Draft edge        | `draft-edge`             | `#8F4F2B` | `#FFC497` | Outline of a draft you can edit                          |
-| Sent              | `sent`                   | `#19181B` | `#665D56` | Your words, once they are out                            |
-| Text on sent      | `sent-foreground`        | `#FFFFFF` | `#FFFAF5` |                                                          |
-| Theirs            | `theirs`                 | `#ECE8E4` | `#322D29` | Their messages in a sample                               |
-| Text on theirs    | `theirs-foreground`      | `#19181B` | `#FFFAF5` |                                                          |
-| Confirmed         | `success`                | `#236548` | `#74BD9A` | A confirmed date or a finished step, always with a check |
-| Text on confirmed | `success-foreground`     | `#FFFFFF` | `#19181B` |                                                          |
-| Stop              | `destructive`            | `#B8231B` | `#FF6467` | A scam, an error or a delete, with a shield or a word    |
-| Text on stop      | `destructive-foreground` | `#FFFFFF` | `#19181B` | Never plain white: it fails on the dark red              |
-| Press             | `primary`                | `#19181B` | `#FFFAF5` | The main button and what you picked                      |
-| Text on press     | `primary-foreground`     | `#FFFFFF` | `#19181B` |                                                          |
-| Focus ring        | `ring`                   | `#19181B` | `#FFFAF5` | Around the control the keyboard is on                    |
-| Page              | `background`             | `#F6F5F3` | `#151311` | The soft grey ground of every screen                     |
-| Card              | `card`                   | `#FFFFFF` | `#221F1C` | The next move, a chat with its draft                     |
-| Text              | `foreground`             | `#19181B` | `#FFFAF5` | Titles and body                                          |
-| Quiet text        | `muted-foreground`       | `#5E5853` | `#C9C2BC` | Times, places and hints                                  |
-| Line              | `border`                 | `#E3DEDA` | `#3B3631` | Between rows and around cards                            |
-| Button edge       | `input`                  | `#857E78` | `#8F8780` | Outline of a quiet button or a field                     |
+| Job               | Token                    | Light     | Dark      | Where it is used                                      |
+| ----------------- | ------------------------ | --------- | --------- | ----------------------------------------------------- |
+| Not sent yet      | `draft`                  | `#FFC497` | `#FFC497` | Your draft, your plan and their labels                |
+| Text on not sent  | `draft-foreground`       | `#19181B` | `#19181B` | Ink in both modes                                     |
+| Draft edge        | `draft-edge`             | `#8F4F2B` | `#FFC497` | Outline of a draft you can edit                       |
+| Sent              | `sent`                   | `#19181B` | `#665D56` | Your words, once they are out                         |
+| Text on sent      | `sent-foreground`        | `#FFFFFF` | `#FFFAF5` |                                                       |
+| Theirs            | `theirs`                 | `#ECE8E4` | `#322D29` | Their messages in a sample                            |
+| Text on theirs    | `theirs-foreground`      | `#19181B` | `#FFFAF5` |                                                       |
+| Date set          | `confirmed`              | `#D0EFDC` | `#1C3D2C` | A date that is set: calm, with the dark check on it   |
+| Text on date set  | `confirmed-foreground`   | `#19181B` | `#FFFAF5` |                                                       |
+| Confirmed         | `success`                | `#236548` | `#74BD9A` | The check of a set date, or a finished step           |
+| Text on confirmed | `success-foreground`     | `#FFFFFF` | `#19181B` |                                                       |
+| Stop              | `destructive`            | `#B8231B` | `#FF6467` | A scam, an error or a delete, with a shield or a word |
+| Text on stop      | `destructive-foreground` | `#FFFFFF` | `#19181B` | Never plain white: it fails on the dark red           |
+| Press             | `primary`                | `#19181B` | `#FFFAF5` | The main button and what you picked                   |
+| Text on press     | `primary-foreground`     | `#FFFFFF` | `#19181B` |                                                       |
+| Focus ring        | `ring`                   | `#19181B` | `#FFFAF5` | Around the control the keyboard is on                 |
+| Page              | `background`             | `#F6F5F3` | `#151311` | The soft grey ground of every screen                  |
+| Card              | `card`                   | `#FFFFFF` | `#221F1C` | The next move, a chat with its draft                  |
+| Text              | `foreground`             | `#19181B` | `#FFFAF5` | Titles and body                                       |
+| Quiet text        | `muted-foreground`       | `#5E5853` | `#C9C2BC` | Times, places and hints                               |
+| Line              | `border`                 | `#E3DEDA` | `#3B3631` | Between rows and around cards                         |
+| Button edge       | `input`                  | `#857E78` | `#8F8780` | Outline of a quiet button or a field                  |
 
 - **How to use a token:** panel and website, `bg-draft text-draft-foreground` (Tailwind) or `var(--draft)`. Emails and other places without CSS variables, `themes.orange.light.draft` with `toHex` from `@workspace/ui`.
 - **Quiet fills:** `muted`, `secondary` and `accent` (switch tracks, quiet buttons, hover) share the grey of `theirs`. `popover` is `card`, `sidebar` is `background`.
@@ -154,7 +156,7 @@ Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md
 | Sent          | Ink bubble (warm grey in dark), "Sent by you" with a check                           |
 | Their message | White bubble on the page, grey inside a card                                         |
 | Waiting plan  | Peach box with a clock and "not confirmed"                                           |
-| Confirmed     | Green with a check and the word                                                      |
+| Confirmed     | Pale green (deep green in dark) with a solid green check and the word or the day     |
 | Picked option | Ink                                                                                  |
 | Selected tab  | A filled grey pill and bold text                                                     |
 | Scam, error   | Red outline with a shield or a word                                                  |

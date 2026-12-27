@@ -809,7 +809,7 @@ describe("a plan is peach until it is confirmed, then green", () => {
   it("the Summary of a confirmed date turns peach only once it changes", async () => {
     await show(<PlanDate matchId="sara" />, [sara]);
     expect(fillOf(byText("Saturday, December 26 at 7:00 PM"))).toBe(
-      "bg-success",
+      "bg-confirmed",
     );
     const nine = [...host.querySelectorAll("button")].find((b) =>
       /^9\sPM$/.test(b.textContent ?? ""),
@@ -820,7 +820,7 @@ describe("a plan is peach until it is confirmed, then green", () => {
 
   it("a confirmed date is green with a check, up close on Dates", async () => {
     await show(<Dates />, [sara]);
-    expect(fillOf(byText("Museum café"))).toBe("bg-success");
+    expect(fillOf(byText("Museum café"))).toBe("bg-confirmed");
     expect(hasIcon(byText("Confirmed"), "check")).toBe(true);
     expect(peach()).toEqual([]);
   });
@@ -1086,7 +1086,9 @@ describe("home", () => {
       b.textContent?.startsWith("Ana, tomorrow"),
     );
     expect(ticket?.textContent).toMatch(/and 1 more/);
-    expect(fillOf(ticket ?? null)).toBe("bg-success");
+    expect(fillOf(ticket ?? null)).toBe("bg-confirmed");
+    // Never the green alone: a dark check goes with it.
+    expect(ticket?.querySelector(".bg-success .lucide-check")).not.toBeNull();
   });
 
   it("says a message went out by itself, for a moment", async () => {

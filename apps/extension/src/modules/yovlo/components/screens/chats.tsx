@@ -7,6 +7,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Dock } from "~/modules/yovlo/components/panel/dock";
 import {
   DatePill,
+  DoneMark,
   Pill,
   ROWS,
   Row,
@@ -167,15 +168,18 @@ const NextDate = ({ chats, now }: { chats: Conversation[]; now: number }) => {
     <button
       type="button"
       onClick={() => nav.open({ screen: "dates" })}
-      className="yovlo-press bg-success text-success-foreground shadow-soft flex min-h-12 w-full items-center gap-3 rounded-3xl px-4 py-2 text-start text-sm font-semibold"
+      className="yovlo-press bg-confirmed text-confirmed-foreground shadow-soft flex min-h-12 w-full items-center gap-3 rounded-3xl px-4 py-2 text-start text-sm font-semibold"
     >
-      <Icons.CalendarHeart aria-hidden className="size-5 shrink-0" />
+      <Icons.CalendarHeart
+        aria-hidden
+        className="text-success size-5 shrink-0"
+      />
       <span className="min-w-0 flex-1 break-words">
         {more.length
           ? t("chats.moreDates", { date: text, count: more.length })
           : text}
       </span>
-      <Icons.Check aria-hidden className="size-4 shrink-0" />
+      <DoneMark />
       <span className="sr-only">{t("date.confirmed")}</span>
     </button>
   );

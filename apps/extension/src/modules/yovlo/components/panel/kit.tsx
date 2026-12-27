@@ -347,6 +347,16 @@ export const Row = ({
 export const ROWS =
   "bg-card shadow-soft flex flex-col rounded-3xl border border-transparent p-1 [&>li+li]:border-t";
 
+/** The dark check on a set date: green alone looks like peach to some eyes. */
+export const DoneMark = () => (
+  <span
+    aria-hidden
+    className="bg-success text-success-foreground flex size-5 shrink-0 items-center justify-center rounded-full"
+  >
+    <Icons.Check className="size-3" />
+  </span>
+);
+
 /** Small status pill. */
 export const Pill = ({
   children,

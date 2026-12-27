@@ -468,7 +468,7 @@ const PlanForm = ({
             className={cn(
               "flex flex-col gap-1 border-transparent",
               isSettled
-                ? "bg-success text-success-foreground"
+                ? "bg-confirmed text-confirmed-foreground"
                 : "bg-draft text-draft-foreground",
             )}
           >
