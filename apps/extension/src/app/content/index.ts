@@ -3,7 +3,7 @@ import { defineContentScript } from "wxt/utils/define-content-script";
 
 import { logger } from "@workspace/shared/logger";
 
-import { Message, onMessage } from "~/lib/messaging";
+import { Message, onMessage, sendMessage } from "~/lib/messaging";
 import {
   AUTO_HOLD_MS,
   autoDraftTick,
@@ -137,6 +137,30 @@ export default defineContentScript({
       }
       return true;
     });
+
+    // Tinder → panel: the panel follows the chats the user clicks. YOVLO's own
+    // clicks are not trusted events, so it never follows itself.
+    window.addEventListener(
+      "click",
+      (e) => {
+        if (!e.isTrusted || !alive() || !(e.target instanceof Element)) return;
+        // A new tab or window is not this chat being shown.
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const link = e.target.closest<HTMLAnchorElement>("a[href]");
+        const matchId = link ? platform.matchId(link.href) : "";
+        if (!matchId) return;
+        void mayReadPage()
+          .then(async (may) => {
+            if (!may) return undefined;
+            // Their click wins over a chat the panel is still opening.
+            if (await storage.getOpening()) await storage.setOpening(null);
+            return sendMessage(Message.CHAT_OPENED, matchId);
+          })
+          // The panel is closed: nobody to tell.
+          .catch(() => undefined);
+      },
+      true,
+    );
 
     // Autopilot's chat round: when the user has left Tinder alone a while,
     // open one chat that has a ready, safe draft, let it send, come back.

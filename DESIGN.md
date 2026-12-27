@@ -28,7 +28,10 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - One notice at a time, above the screen, safety first: a message about to go out, one that may have gone out, automatic
   messages stopped, paused, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
 - In a chat, everything rare is behind "…": ask for a number, Snapchat or Instagram, Not like me, Notes, Open in Tinder.
-- The draft is the last bubble, with quiet links under it: Undo, Try another, Tone. Ask out and Send stay at the bottom.
+- A chat shows only what Tinder does not: who, their last message on one line, then the draft with quiet links
+  under it (Undo, Try another, Tone), Ask out and Send. The chat itself is in Tinder, beside it.
+- The panel and Tinder show the same chat. A name tapped in the panel opens there; a chat clicked in Tinder opens its
+  reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic.
   The text box is always there, with or without a draft or an AI. Words the user typed are never lost: they stay until
   sent, and can be restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
 - Never more than one Pause or Resume on a screen. Home always has it; other pages only while something runs by itself

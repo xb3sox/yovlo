@@ -750,12 +750,12 @@ describe("a message that is out is never peach", () => {
     expect(boxNow()).toEqual(looks("draft", en.chat.draftUnsent));
   });
 
-  it("yours is the sent color, theirs the quiet one", async () => {
+  it("repeats only the last message: the chat itself is in Tinder", async () => {
     await show(<ChatScreen matchId="mia" />, [
       { ...mia, messages: lea.messages },
     ]);
-    expect(fillOf(byText("Great, went hiking. Yours?"))).toBe("bg-sent");
-    expect(fillOf(byText("Lazy one, lots of coffee :)"))).toBe("bg-card");
+    expect(byText("Lazy one, lots of coffee :)")).toBeTruthy();
+    expect(host.textContent).not.toContain("Great, went hiking. Yours?");
   });
 });
 

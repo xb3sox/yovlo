@@ -32,6 +32,7 @@ import {
   ScreenHeader,
   Section,
   flagText,
+  lastLine,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { PauseButton } from "~/modules/yovlo/components/panel/pause";
@@ -125,7 +126,7 @@ export const sendNow = async (
   return queued;
 };
 
-/** One chat: who, what was said, and the reply. The rest is in "…". */
+/** The reply to one chat. The chat itself is in Tinder, beside it. */
 export const ChatScreen = ({
   matchId,
   write = false,
@@ -160,7 +161,6 @@ export const ChatScreen = ({
     );
   const c = withTriage(found);
   const isScam = Boolean(c.flags?.length);
-  const about = isScam || isStub(c) ? null : aboutOf(c);
 
   if (showsNotes)
     return (
@@ -178,14 +178,7 @@ export const ChatScreen = ({
       <ScreenHeader
         title={
           <span className="flex min-w-0 items-center gap-2.5">
-            {about ? null : (
-              <Avatar
-                name={c.name}
-                photo={c.photo}
-                flagged={isScam}
-                className="size-9"
-              />
-            )}
+            <Avatar name={c.name} photo={c.photo} flagged={isScam} />
             <span className="flex min-w-0 flex-col items-start">
               {/* Its own direction, so a Latin name in the Arabic panel
                   (or the reverse) cuts at its end, not its start. */}
@@ -214,25 +207,9 @@ export const ChatScreen = ({
           />
         }
       />
-      {about ? (
-        <div className="flex items-center gap-4">
-          <Avatar name={c.name} photo={c.photo} className="size-22 text-3xl" />
-          {about.interests ? (
-            <p dir="auto" className="line-clamp-4 min-w-0 flex-1 text-sm">
-              {about.interests}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
       <Thread c={c} takeWanted={takeWanted} />
     </div>
   );
-};
-
-/** The person up close: their photo, and what they like once Notes knows. */
-const aboutOf = (c: Conversation) => {
-  const interests = c.insight?.interests.join(" · ");
-  return c.photo || interests ? { interests } : null;
 };
 
 const ITEM = "min-h-11 gap-3 rounded-xl px-3";
@@ -375,9 +352,6 @@ const AccountAge = ({ c, ids }: { c: Conversation; ids: string[] }) => {
   );
 };
 
-/** Enough to answer well; the rest is one tap away, so the reply stays in view. */
-const RECENT = 4;
-
 const Thread = ({
   c,
   takeWanted,
@@ -392,60 +366,14 @@ const Thread = ({
   const [saidNotYet, setSaidNotYet] = useState(false);
   const confirmable =
     !saidNotYet && (looksConfirmed(c) || c.date?.stage === "proposed");
-  const [showsEarlier, setShowsEarlier] = useState(false);
-  const thread = (
-    c.messages.length ? c.messages : c.preview ? [c.preview] : []
-  ).slice(-10);
-  const recent = showsEarlier ? thread : thread.slice(-RECENT);
+  const last = lastLine(c, t("common.you"));
 
   return (
-    // The words sit at the bottom, by the reply, like in any chat.
-    <div className="mt-auto flex flex-col gap-3">
-      {recent.length < thread.length ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-muted-foreground h-11 self-center"
-          onClick={() => setShowsEarlier(true)}
-        >
-          {t("chat.earlier")}
-        </Button>
-      ) : null}
-      <ol className="flex flex-col" aria-label={t("chat.chat")}>
-        {recent.map((m, i, shown) => {
-          // A run of one speaker reads as one block: tight inside the run,
-          // a wider gap at a change, and the tail on the run's last bubble.
-          const startsRun = shown[i - 1]?.role !== m.role;
-          const endsRun = shown[i + 1]?.role !== m.role;
-          return (
-            <li
-              key={i}
-              className={cn(
-                "max-w-[85%] min-w-0 rounded-3xl px-4 py-2.5 text-[0.9375rem] leading-relaxed break-words",
-                i > 0 && (startsRun ? "mt-3" : "mt-0.5"),
-                m.role === "me"
-                  ? "bg-sent text-sent-foreground self-end"
-                  : "bg-card shadow-soft self-start",
-                endsRun &&
-                  (m.role === "me" ? "rounded-ee-md" : "rounded-es-md"),
-              )}
-            >
-              <span className="sr-only">
-                {m.role === "me" ? t("common.you") : `${c.name}:`}{" "}
-              </span>
-              {/* Its own direction: the label above must not flip it. */}
-              <span dir="auto" className="block whitespace-pre-line">
-                {m.content}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      {!c.messages.length && !c.preview ? (
-        <p className="text-muted-foreground py-2 text-center text-xs text-balance">
-          {t("chat.newMatch")}
-        </p>
-      ) : null}
+    <div className="flex flex-col gap-3">
+      {/* Enough to know which chat this is; the rest is in Tinder. */}
+      <p dir="auto" className="text-muted-foreground truncate text-sm">
+        {last || t("chat.newMatch")}
+      </p>
 
       {!stub && !flagged && confirmable ? (
         <Card className="flex flex-col gap-3">

@@ -1,6 +1,7 @@
 import { Message, sendMessage } from "~/lib/messaging";
 import { needsSwipePage } from "~/modules/yovlo/lib/lifecycle";
 import { activePlatform } from "~/modules/yovlo/lib/platforms";
+import { BUSY_MS } from "~/modules/yovlo/lib/sends";
 import { storage } from "~/modules/yovlo/lib/storage";
 
 /** The site the panel drives (one today; picked by the user later). */
@@ -45,6 +46,45 @@ export const openChat = (matchId?: string) => {
   void openTinder(
     matchId ? platform.paths.thread(matchId) : platform.paths.recs,
   );
+};
+
+/** The Tinder tab in view beside this panel, if there is one. */
+const tabInView = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab && platform.matches(tab.url) ? tab : null;
+};
+
+/** The chat Tinder shows beside the panel ("" when none). */
+export const chatInView = async () =>
+  platform.matchId((await tabInView())?.url ?? "");
+
+/**
+ * A chat opened in the panel opens in Tinder beside it, where its messages
+ * are. In place only: no reload, no other tab or window. Not while a message
+ * is queued or on its way (it needs its own chat open), and not while replies are
+ * automatic: a look at a draft must not start its countdown.
+ */
+export const showInTinder = async (matchId: string) => {
+  const tab = await tabInView();
+  if (tab?.id === undefined || platform.matchId(tab.url ?? "") === matchId)
+    return;
+  const [{ outbox }, { actions }, { paused }, isLoggedOut] = await Promise.all([
+    storage.getSendLog(),
+    storage.getSettings(),
+    storage.getAutomation(),
+    storage.getTinderLoggedOut(),
+  ]);
+  const sendsAlone =
+    !paused && (actions.chat === "auto" || actions.followUp === "auto");
+  // Queued counts too: Tinder may not have typed it yet.
+  const isSending =
+    outbox && !outbox.failed && Date.now() - outbox.at < BUSY_MS;
+  if (isLoggedOut || sendsAlone || isSending) return;
+  await sendMessage(
+    Message.OPEN_PATH,
+    platform.paths.thread(matchId),
+    tab.id,
+  ).catch(() => false);
 };
 
 /** First run done: on to Tinder, off the profile page the import opened. */

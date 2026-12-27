@@ -312,7 +312,6 @@
       "title": "Se envía a {{name}} en {{seconds}} s",
       "cancel": "Cancelar y guardar"
     },
-    "earlier": "Ver mensajes anteriores",
     "more": "Más",
     "stop": "Parar",
     "reading": "Leyendo tu chat con {{name}}…",

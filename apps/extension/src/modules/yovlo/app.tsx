@@ -11,9 +11,14 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { Message, onMessage } from "~/lib/messaging";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
 import { Notices } from "~/modules/yovlo/components/panel/notices";
+import {
+  chatInView,
+  showInTinder,
+} from "~/modules/yovlo/components/panel/shared";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
 import { Autopilot } from "~/modules/yovlo/components/screens/autopilot";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
@@ -36,6 +41,7 @@ import {
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
+import { storage } from "~/modules/yovlo/lib/storage";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   useActivityTracking,
@@ -86,6 +92,7 @@ export const App = () => {
         cameFrom.current = null;
         scrolls.current.push(window.scrollY);
         setArrival("forward");
+        if (next.screen === "chat") void showInTinder(next.matchId);
         // Coming back to a chat is not a new "Write a reply" tap.
         setStack((s) => [
           ...s.map((d) => (d.screen === "chat" ? { ...d, write: false } : d)),
@@ -102,6 +109,35 @@ export const App = () => {
       },
     }),
     [detail],
+  );
+
+  // The panel shows the reply for the chat open in Tinder. Only from home or
+  // another chat: a plan, a setting or a search is never taken away.
+  const canFollow = !detail || detail.screen === "chat";
+  const shown = detail?.screen === "chat" ? detail.matchId : null;
+  const follow = useCallback(
+    async (matchId: string) => {
+      if (!canFollow || !matchId || matchId === shown) return;
+      const known = await storage.getConversations();
+      if (!known.some((c) => c.matchId === matchId)) return;
+      if (!shown) scrolls.current.push(window.scrollY);
+      setArrival("tab");
+      setStack((s) => [
+        ...(shown ? s.slice(0, -1) : s),
+        { screen: "chat", matchId },
+      ]);
+      window.scrollTo(0, 0);
+    },
+    [canFollow, shown],
+  );
+  useEffect(
+    () =>
+      onMessage(Message.CHAT_OPENED, async ({ data: matchId, sender }) => {
+        if (sender.id !== chrome.runtime.id) return;
+        const { id } = await chrome.windows.getCurrent();
+        if (sender.tab?.windowId === id) await follow(matchId);
+      }),
+    [follow],
   );
 
   // After the revealed screen has rendered, put it back where it was.
@@ -142,6 +178,15 @@ export const App = () => {
     chatListStore.reset();
     forgetUnsent();
   }, [onboarded]);
+
+  // Opened beside a chat: start on its reply. Once, and only from home.
+  const hasLooked = useRef(false);
+  const isReady = onboarded && !needsDisclosure(settings);
+  useEffect(() => {
+    if (!isReady || hasLooked.current) return;
+    hasLooked.current = true;
+    void chatInView().then(follow);
+  }, [isReady, follow]);
 
   const screenKey = `${stack.length}:${
     detail

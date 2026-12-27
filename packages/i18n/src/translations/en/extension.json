@@ -312,7 +312,6 @@
       "title": "Sending to {{name}} in {{seconds}}s",
       "cancel": "Cancel, keep draft"
     },
-    "earlier": "Show earlier messages",
     "more": "More",
     "stop": "Stop",
     "reading": "Reading your chat with {{name}}…",

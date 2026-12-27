@@ -155,7 +155,6 @@ Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md
 | Their message | White bubble on the page, grey inside a card                                         |
 | Waiting plan  | Peach box with a clock and "not confirmed"                                           |
 | Confirmed     | Green with a check and the word                                                      |
-| Next move     | The first card, with the only main button on the screen                              |
 | Picked option | Ink                                                                                  |
 | Selected tab  | A filled grey pill and bold text                                                     |
 | Scam, error   | Red outline with a shield or a word                                                  |
