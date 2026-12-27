@@ -330,11 +330,11 @@ export const Row = ({
   >
     <Avatar name={name} photo={photo} />
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="truncate text-sm font-medium">{title}</span>
+      <span className="truncate text-[0.9375rem] font-medium">{title}</span>
       {/* Its own direction, so a long message is cut at its end, not its start. */}
       <span
         dir="auto"
-        className="text-muted-foreground truncate text-left text-xs [[dir=rtl]_&]:text-right"
+        className="text-muted-foreground truncate text-left text-sm [[dir=rtl]_&]:text-right"
       >
         {subtitle}
       </span>
@@ -362,8 +362,10 @@ export const Pill = ({
   children,
   tone = "muted",
   wraps,
+  className,
 }: {
   children: ReactNode;
+  className?: string;
   /** Two lines instead of a cut label where there is no room for one. */
   wraps?: boolean;
   tone?: "muted" | "primary" | "draft" | "success" | "danger";
@@ -380,6 +382,7 @@ export const Pill = ({
         success: "bg-success text-success-foreground",
         danger: "bg-destructive/15 dark:bg-destructive/10 text-destructive",
       }[tone],
+      className,
     )}
   >
     {children}

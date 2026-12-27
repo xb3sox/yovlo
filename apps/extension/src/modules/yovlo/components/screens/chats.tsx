@@ -275,11 +275,11 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
       }
       right={
         isYours && c.draft ? (
-          <Pill tone="draft">
+          <Pill tone="draft" className="text-sm">
             <Icons.Pencil /> {t("chat.ready")}
           </Pill>
         ) : isNext ? (
-          <span className="text-muted-foreground shrink-0 text-xs">
+          <span className="text-muted-foreground shrink-0 text-sm">
             {t(
               // Not read yet: Tinder opens it first.
               isToWrite && !isStub(c) ? "chats.write" : "chats.open",

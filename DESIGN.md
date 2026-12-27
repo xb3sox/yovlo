@@ -47,7 +47,8 @@ website and dashboard. Colors, type, shapes, components and voice live in
 All in [`docs/BRAND.md`](docs/BRAND.md): the peach rule, the color table with token names, type
 faces, shapes, icons and one rule per component. Voice too. Do not copy values here.
 
-- **Panel type sizes:** screen title 30 px / 800, setup title 36 px / 800, card title 14 px / 600, meta line 12 px / 400 with a
+- **Panel type sizes:** screen title 30 px / 800, setup title 36 px / 800, card title 14 px / 600, name in a list 15 px / 500,
+  last words and what a tap does in a list 14 px, meta line 12 px / 400 with a
   12 px leading icon, button 14 px / 600, label 12 px / 500. No letter spacing in Arabic.
 - **Panel controls:** small buttons are 32 px tall with a 44 px tap area, icons 16 px. Buttons in a row
   share the width equally.
