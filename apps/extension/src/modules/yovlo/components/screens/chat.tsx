@@ -377,14 +377,15 @@ const Thread = ({
           dir="auto"
           className={cn(
             BUBBLE,
-            "mt-auto line-clamp-6",
+            "mt-auto",
             isMine
               ? "bg-sent text-sent-foreground self-end rounded-ee-md"
               : "bg-card shadow-soft self-start rounded-es-md",
           )}
         >
           {isMine ? <span className="sr-only">{t("common.you")} </span> : null}
-          {last.content}
+          {/* Cut inside the padding, or half a line shows under the dots. */}
+          <span className="line-clamp-6">{last.content}</span>
         </p>
       ) : (
         <p className="text-muted-foreground mt-auto text-sm">
