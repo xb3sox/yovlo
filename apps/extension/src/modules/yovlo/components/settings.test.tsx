@@ -8,7 +8,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { fakeSecrets, resetFakeSecrets } from "../lib/secrets.fake";
-import { KEYS, storage } from "../lib/storage";
+import { isAllOff, KEYS, MODES, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
 import { SettingsScreen } from "./screens/settings";
 
@@ -202,16 +202,32 @@ const upgrade = async () => {
   await storage.setKillSwitches({ automation: true, photos: true });
 };
 
+const saved = async () => (await storage.getSavedSettings()).actions;
+
 describe("settings saved by 0.4.0", () => {
   beforeEach(upgrade);
 
-  it("keep the levels, who gets them, and drop only swiping", async () => {
+  it("ask first where only some messages went out, Off stays off", async () => {
     await show("advanced");
-    expect(picked(en.action.chat)).toBe(en.level.auto);
-    expect(picked(en.action.followUp)).toBe(en.level.off);
-    expect(picked(en.action.askOut)).toBe(en.level.ask);
-    expect(picked(en.settings.autoTo)).toBe(en.autoTo.replies);
-    expect((await storage.getSavedSettings()).actions.swipe).toBe("off");
+    const drafts = host.querySelector('[role="switch"]');
+    expect(drafts?.getAttribute("aria-checked")).toBe("true");
+    expect((await storage.getSavedSettings()).actions).toEqual({
+      swipe: "off",
+      chat: "ask",
+      followUp: "off",
+      askOut: "ask",
+    });
+  });
+
+  it("stop writing by themselves with one switch, and start again", async () => {
+    await show("advanced");
+    const drafts = () => host.querySelector<HTMLElement>('[role="switch"]');
+    await act(async () => drafts()?.click());
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(isAllOff(await saved())).toBe(true);
+    await act(async () => drafts()?.click());
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(await saved()).toEqual(MODES.copilot);
   });
 
   it("keep what shapes a draft", async () => {

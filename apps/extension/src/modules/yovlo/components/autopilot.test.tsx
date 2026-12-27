@@ -6,12 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import { AiNeedContext } from "../lib/ai-need";
 import { checkDone } from "../lib/checked.fake";
 import { dayOf } from "../lib/likes";
 import { MODES, storage } from "../lib/storage";
+import { Dock } from "./panel/dock";
 import { NavContext } from "./panel/kit";
-import { LikeForMe } from "./panel/like-for-me";
 import { Notices } from "./panel/notices";
+import { Autopilot } from "./screens/autopilot";
 
 import type { Actions, LikeState } from "../lib/storage";
 import type { Nav } from "./panel/kit";
@@ -51,6 +53,13 @@ const nav: Nav = {
   open: () => undefined,
   back: () => undefined,
 };
+const READY = {
+  need: null,
+  canTry: false,
+  freeDrafts: null,
+  canSendAlone: true,
+  plusOnSale: false,
+};
 const NOW = new Date(2026, 11, 27, 12).getTime();
 
 let root: Root;
@@ -62,28 +71,47 @@ const show = async (
   {
     state = {},
     allowed = true,
-  }: { state?: Partial<LikeState>; allowed?: boolean } = {},
+    canSendAlone = true,
+    paused = false,
+  }: {
+    state?: Partial<LikeState>;
+    allowed?: boolean;
+    canSendAlone?: boolean;
+    paused?: boolean;
+  } = {},
 ) => {
   await storage.setSettings({ actions, onboarded: true });
   await storage.setKillSwitches({ automation: allowed, photos: true });
   await storage.setAutoRegion(allowed);
   await storage.setLikeState(state);
+  await storage.setAutomation({ paused });
   await checkDone();
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NavContext.Provider value={nav}>
-          <Notices isHome />
-          <LikeForMe />
+          <AiNeedContext.Provider value={{ ...READY, canSendAlone }}>
+            <Notices isHome isAutopilot />
+            <Dock />
+            <Autopilot />
+          </AiNeedContext.Provider>
         </NavContext.Provider>
       </QueryClientProvider>,
     ),
   );
   await wait(500);
 };
-const toggle = () => host.querySelector<HTMLElement>('[role="switch"]');
+const switchOf = (id: string) =>
+  [...host.querySelectorAll<HTMLElement>('[role="switch"]')].find(
+    (el) => el.id === id || el.parentElement?.querySelector(`#${id}`),
+  );
+const toggle = () => switchOf("like-people");
+const replies = () => switchOf("send-replies");
+const dock = () => host.querySelector("[data-dock] button")?.textContent;
+/** The sheet opens over the page, outside of it. */
+const sheet = () => document.querySelector('[data-slot="sheet-content"]');
 const button = (name: string) =>
-  [...host.querySelectorAll("button")].find((b) => b.textContent === name);
+  [...document.querySelectorAll("button")].find((b) => b.textContent === name);
 const click = async (el?: HTMLElement | null) => {
   await act(async () => el?.click());
   await wait(500);
@@ -92,7 +120,7 @@ const click = async (el?: HTMLElement | null) => {
 const saved = async () => (await storage.getSavedSettings()).actions.like;
 const ON: Actions = { ...MODES.copilot, like: "auto" };
 
-describe("the Like for me switch", () => {
+describe("the Autopilot page", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("chrome", fakeBrowser);
@@ -114,10 +142,13 @@ describe("the Like for me switch", () => {
     await show(MODES.copilot);
     expect(toggle()?.getAttribute("aria-checked")).toBe("false");
     await click(toggle());
-    expect(host.textContent).toContain("Tinder may limit or ban your account");
+    expect(sheet()?.textContent).toContain(
+      "Tinder may limit or ban your account",
+    );
+    expect(sheet()?.textContent).toContain("Up to 25 likes a day");
     expect(await saved()).toBeUndefined();
     expect(button(en.mode.autoOn)?.disabled).toBe(true);
-    await click(host.querySelector<HTMLElement>('[role="checkbox"]'));
+    await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
     await click(button(en.mode.autoOn));
     expect(await saved()).toBe("auto");
     await checkDone();
@@ -150,15 +181,78 @@ describe("the Like for me switch", () => {
     expect(host.textContent).toContain("0 of 25 likes today");
   });
 
-  it("never says Autopilot is on for likes alone", async () => {
+  it("sends replies only after its own yes, and likes stay off", async () => {
+    await show(MODES.copilot);
+    await click(replies());
+    expect(sheet()?.textContent).toContain(en.autopilot.sendWarn);
+    expect(button(en.mode.autoOn)?.disabled).toBe(true);
+    await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
+    expect((await storage.getSavedSettings()).actions).toEqual(MODES.copilot);
+    await click(button(en.mode.autoOn));
+    expect(await storage.getSavedSettings()).toMatchObject({
+      actions: MODES.autopilot,
+      autoTo: "both",
+      riskAccepted: true,
+    });
+    expect(await saved()).toBeUndefined();
+    // One tap back, with likes still as they were.
+    await click(replies());
+    expect((await storage.getSavedSettings()).actions).toEqual(MODES.copilot);
+  });
+
+  it("asks again for the second switch, without the tick", async () => {
     await show(ON);
-    expect(toggle()?.getAttribute("aria-checked")).toBe("true");
-    expect(host.textContent).not.toContain(en.status.autopilotLine);
-    expect(host.textContent).not.toContain(en.status.customLine);
+    await storage.setSettings({ riskAccepted: true });
+    await wait(500);
+    await click(replies());
+    expect(sheet()?.textContent).toContain(en.autopilot.riskDesc);
+    expect(sheet()?.querySelector('[role="checkbox"]')).toBeNull();
+    await click(button(en.mode.autoOn));
+    expect((await storage.getSavedSettings()).actions).toEqual({
+      ...MODES.autopilot,
+      like: "auto",
+    });
+  });
+
+  it("without an AI for it, replies can't go on but can go off", async () => {
+    await show(MODES.copilot, { canSendAlone: false });
+    expect(replies()?.closest("label")?.textContent).toContain(
+      en.autopilot.needsAi,
+    );
+    await click(replies());
+    expect(sheet()).toBeNull();
+    await show(MODES.autopilot, { canSendAlone: false });
+    expect(dock()).toContain(en.autopilot.off);
+    expect(dock()).toContain(en.autopilot.needsAi);
+    await click(replies());
+    expect((await storage.getSavedSettings()).actions).toEqual(MODES.copilot);
+  });
+
+  it.each([
+    [MODES.copilot, en.autopilot.off, en.autopilot.draftsOnly],
+    [ON, en.autopilot.on, en.autopilot.likes],
+    [MODES.autopilot, en.autopilot.on, en.autopilot.replies],
+    [
+      { ...MODES.autopilot, like: "auto" as const },
+      en.autopilot.on,
+      en.autopilot.both,
+    ],
+    [
+      { swipe: "off", chat: "off", followUp: "off", askOut: "off" } as const,
+      en.autopilot.off,
+      en.autopilot.nothing,
+    ],
+  ])("the row on Chats says what runs", async (actions, title, line) => {
+    await show(actions);
+    expect(dock()).toBe(title + line);
+    await show(actions, { paused: true });
+    expect(dock()).toBe(en.status.paused + en.status.pausedLine);
   });
 
   it("is not there where automatic actions are not offered", async () => {
-    await show(ON, { allowed: false });
-    expect(toggle()).toBeNull();
+    await show({ ...MODES.autopilot, like: "auto" }, { allowed: false });
+    expect(host.querySelector('[role="switch"]')).toBeNull();
+    expect(host.textContent).toContain(en.autopilot.regionTitle);
+    expect(dock()).toContain(en.autopilot.off);
   });
 });

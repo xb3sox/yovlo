@@ -105,7 +105,7 @@ describe("turning something automatic on waits for a new answer", () => {
 
   it.each([
     ["Autopilot", { actions: MODES.autopilot }],
-    ["one action", { actions: { ...MODES.copilot, chat: "auto" as const } }],
+    ["one action", { actions: MODES.autopilot }],
     ["photo openers", { usePhotos: true }],
   ])("%s waits while the check hangs", async (_, on: Partial<Settings>) => {
     await idle();

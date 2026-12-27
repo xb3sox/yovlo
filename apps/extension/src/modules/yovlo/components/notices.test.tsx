@@ -55,6 +55,7 @@ const READY: AiNeedState = {
   need: null,
   canTry: false,
   freeDrafts: null,
+  canSendAlone: true,
   plusOnSale: false,
 };
 
@@ -127,6 +128,7 @@ const EVERYTHING = {
   tinderChanged: CHANGED,
   automation: { paused: true },
   swipeNotice: true,
+  repliesNotice: true,
   aiOk: false,
 };
 const NOTHING_HELD = { autoHold: null };
@@ -142,11 +144,16 @@ const TEXTS = {
   closed: en.status.coaching,
   swipeOff: en.swipeOff.title,
   ai: en.ai.banner,
-  on: en.status.autopilotLine,
+  changed: en.autopilot.changedDesc,
 };
+/** The notices alone: the dock always says how YOVLO is doing. */
 const shown = () =>
   Object.entries(TEXTS)
-    .filter(([, text]) => host.textContent?.includes(text))
+    .filter(([, text]) => {
+      const page = host.cloneNode(true) as HTMLElement;
+      page.querySelector("[data-dock]")?.remove();
+      return page.textContent.includes(text);
+    })
     .map(([name]) => name);
 
 describe("one notice at a time, safety first", () => {
@@ -171,10 +178,9 @@ describe("one notice at a time, safety first", () => {
     ["hold", {}],
     ["unsure", NOTHING_HELD],
     ["autoPaused", NOTHING_OUT],
-    ["paused", TINDER_OK],
     ["swipeOff", RESUMED],
-    ["ai", { ...RESUMED, swipeNotice: false }],
-    ["on", { ...RESUMED, swipeNotice: false, aiOk: null }],
+    ["changed", { ...RESUMED, swipeNotice: false }],
+    ["ai", { ...RESUMED, swipeNotice: false, repliesNotice: false }],
   ])("shows only %s", async (name, solved) => {
     await show({ ...EVERYTHING, ...solved });
     expect(shown()).toEqual([name]);
@@ -199,8 +205,18 @@ describe("one notice at a time, safety first", () => {
     ).toHaveLength(1);
   });
 
-  it("never says Autopilot is on while no AI can write", async () => {
-    await show({}, { ai: { ...READY, need: "connect" } });
+  it("leaves Pause to the dock on Chats, said once", async () => {
+    await show({ automation: { paused: true } });
+    expect(shown()).toEqual([]);
+    const resumes = [...host.querySelectorAll("button")].filter(
+      (button) => button.textContent === en.status.resume,
+    );
+    expect(resumes).toHaveLength(1);
+    expect(host.textContent.split(en.status.pausedLine)).toHaveLength(2);
+  });
+
+  it("says nothing when nothing is wrong", async () => {
+    await show();
     expect(shown()).toEqual([]);
   });
 

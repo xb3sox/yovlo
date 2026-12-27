@@ -210,25 +210,12 @@
     "notePlaceholder": "e.g. someone kind who loves the outdoors"
   },
   "mode": {
-    "change": "Change",
     "autopilot": "Autopilot",
     "copilot": "Copilot",
-    "custom": "Custom",
     "region": "Autopilot is not available in the EU, EEA and UK for now, or when your country is unknown. YOVLO uses Copilot: you approve every message.",
     "notNow": "Not now",
-    "riskAck": "This may break Tinder's terms; your account may be limited or banned",
-    "autoWarn": "YOVLO does this for you, within your limits. Tinder may limit automation.",
+    "riskAck": "I accept this risk",
     "autoOn": "Turn on"
-  },
-  "action": {
-    "chat": "Replies",
-    "followUp": "Follow-ups",
-    "askOut": "Ask out"
-  },
-  "level": {
-    "auto": "Auto",
-    "ask": "Ask",
-    "off": "Off"
   },
   "today": {
     "activity": "Recent activity",
@@ -244,13 +231,10 @@
     }
   },
   "status": {
-    "on": "{{mode}} on",
     "paused": "Paused",
     "pausedLine": "Nothing is sent until you resume.",
     "pause": "Pause",
     "resume": "Resume",
-    "autopilotLine": "Chatting and following up within your limits.",
-    "customLine": "Running with your own per-action settings.",
     "coaching": "Tinder is closed",
     "coachingDesc": "Open it so YOVLO can read and send.",
     "loggedOut": "Log in to Tinder",
@@ -485,7 +469,6 @@
     },
     "usage": "Help improve YOVLO",
     "usageDesc": "Shares usage counts and crash reports under a random ID, linked to your account once you sign in. Never names, chats or photos.",
-    "autoTo": "Who gets them",
     "notAffiliated": "Not affiliated with Tinder or Match Group.",
     "useCloudSignIn": "Sign in to get 20 free drafts. Off until you turn it on.",
     "you": "You",
@@ -495,12 +478,9 @@
     "privacyHint": "Export, delete",
     "helpTitle": "Help",
     "advanced": "Advanced",
-    "advancedHint": "Auto, own AI",
-    "advancedOwn": "Own AI",
+    "advancedHint": "Drafts, own AI",
     "notSetUp": "Not set up",
     "ownAi": "Use my own AI",
-    "auto": "Automatic messages",
-    "autoHint": "On Auto, YOVLO shows each message for 10 seconds before it goes out. Tinder may limit or ban accounts that automate. Chats with a scam warning never get automatic messages.",
     "freeOf": "{{left}} of {{total}} free drafts left",
     "import": "Import"
   },
@@ -626,11 +606,6 @@
     "light": "Light",
     "dark": "Dark"
   },
-  "autoTo": {
-    "both": "Everyone",
-    "new": "New matches",
-    "replies": "Ongoing chats"
-  },
   "survey": {
     "title": "Two quick questions",
     "score": "How likely are you to recommend YOVLO to a friend?",
@@ -677,14 +652,15 @@
     "later": "You can change these choices any time in Settings."
   },
   "like": {
-    "title": "Like for me",
-    "desc": "Up to {{max}} likes a day. Skips scams, your deal-breakers and different goals.",
+    "title": "Like people",
+    "desc": "Up to {{max}} a day. Passes on your deal-breakers.",
     "count": "{{n}} of {{max}} likes today",
-    "warn": "YOVLO likes up to {{max}} people a day for you. Tinder may limit or ban your account.",
+    "warn": "Up to {{max}} likes a day. It also passes on people with your deal-breakers, different goals or scam signs.",
     "waiting": "Open Tinder's main page and keep it visible",
     "done": "Done for today",
     "outOfLikes": "Tinder is out of likes",
-    "stuck": "Stopped. Check Tinder"
+    "stuck": "Stopped. Check Tinder",
+    "ask": "Like people for you?"
   },
   "swipeOff": {
     "title": "Automatic likes are off",
@@ -695,5 +671,30 @@
     "sent": "Messages sent",
     "answered": "First messages answered",
     "dates": "Dates confirmed"
+  },
+  "autopilot": {
+    "on": "Autopilot on",
+    "off": "Autopilot off",
+    "both": "Likes and replies",
+    "likes": "Likes",
+    "replies": "Sending replies",
+    "draftsOnly": "Drafts only",
+    "nothing": "Nothing is automatic",
+    "send": "Send replies",
+    "sendDesc": "You get 10 seconds to cancel each.",
+    "sendAsk": "Send messages for you?",
+    "sendWarn": "First messages, replies and follow-ups, without you reading them first. You get 10 seconds to cancel each. Skips chats with a scam warning. It can miss some.",
+    "needsAi": "Needs AI on this computer, your own AI, or Plus.",
+    "dates": "You always press send",
+    "note": "Works while the Tinder tab is in view.",
+    "risk": "Risk to your Tinder account",
+    "riskDesc": "Tinder may limit or ban your account. Its terms may not allow tools like YOVLO.",
+    "regionTitle": "Not available in your region",
+    "regionDesc": "Or we can't tell your country. You press send on every message.",
+    "changed": "Autopilot changed",
+    "changedDesc": "Some messages that went out by themselves now wait for you to send them.",
+    "drafts": "Write drafts by itself",
+    "draftsDesc": "When someone is waiting. It never sends them.",
+    "draftsDescAuto": "When someone is waiting."
   }
 }

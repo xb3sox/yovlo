@@ -210,25 +210,12 @@
     "notePlaceholder": "p. ej. alguien amable a quien le guste la naturaleza"
   },
   "mode": {
-    "change": "Cambiar",
     "autopilot": "Piloto automático",
     "copilot": "Copilot",
-    "custom": "Personalizado",
     "region": "El piloto automático no está disponible por ahora en la UE, el EEE y el Reino Unido, ni cuando no sabemos tu país. YOVLO usa Copilot: tú apruebas cada mensaje.",
     "notNow": "Ahora no",
-    "riskAck": "Esto puede incumplir los términos de Tinder; tu cuenta puede ser limitada o bloqueada",
-    "autoWarn": "YOVLO lo hace por ti, dentro de tus límites. Tinder puede limitar la automatización.",
+    "riskAck": "Acepto este riesgo",
     "autoOn": "Activar"
-  },
-  "action": {
-    "chat": "Respuestas",
-    "followUp": "Seguimientos",
-    "askOut": "Proponer una cita"
-  },
-  "level": {
-    "auto": "Auto",
-    "ask": "Preguntar",
-    "off": "No"
   },
   "today": {
     "activity": "Actividad reciente",
@@ -244,13 +231,10 @@
     }
   },
   "status": {
-    "on": "{{mode}} activado",
     "paused": "En pausa",
     "pausedLine": "No se envía nada hasta que reanudes.",
     "pause": "Pausar",
     "resume": "Reanudar",
-    "autopilotLine": "Chatea y da seguimiento dentro de tus límites.",
-    "customLine": "Funcionando con tus ajustes por acción.",
     "coaching": "Tinder está cerrado",
     "coachingDesc": "Ábrelo para que YOVLO pueda leer y enviar.",
     "loggedOut": "Inicia sesión en Tinder",
@@ -485,7 +469,6 @@
     },
     "usage": "Ayuda a mejorar YOVLO",
     "usageDesc": "Comparte recuentos de uso e informes de errores con un ID aleatorio, vinculado a tu cuenta en cuanto inicias sesión. Nunca nombres, chats ni fotos.",
-    "autoTo": "Quién los recibe",
     "notAffiliated": "Sin afiliación con Tinder ni Match Group.",
     "useCloudSignIn": "Inicia sesión para recibir 20 borradores gratis. Apagado hasta que lo actives.",
     "you": "Tú",
@@ -495,12 +478,9 @@
     "privacyHint": "Exportar, borrar",
     "helpTitle": "Ayuda",
     "advanced": "Avanzado",
-    "advancedHint": "Automático, IA propia",
-    "advancedOwn": "IA propia",
+    "advancedHint": "Borradores, IA propia",
     "notSetUp": "Sin configurar",
     "ownAi": "Usar mi propia IA",
-    "auto": "Mensajes automáticos",
-    "autoHint": "En Auto, YOVLO muestra cada mensaje 10 segundos antes de enviarlo. Tinder puede limitar o bloquear cuentas que automatizan. Los chats con aviso de estafa nunca reciben mensajes automáticos.",
     "freeOf": "Quedan {{left}} de {{total}} borradores gratis",
     "import": "Importar"
   },
@@ -626,11 +606,6 @@
     "light": "Claro",
     "dark": "Oscuro"
   },
-  "autoTo": {
-    "both": "Todos",
-    "new": "Matches nuevos",
-    "replies": "Chats en curso"
-  },
   "survey": {
     "title": "Dos preguntas rápidas",
     "score": "¿Qué tan probable es que recomiendes YOVLO a un amigo?",
@@ -677,14 +652,15 @@
     "later": "Puedes cambiar estas opciones cuando quieras en Ajustes."
   },
   "like": {
-    "title": "Dar likes por mí",
-    "desc": "Hasta {{max}} likes al día. Omite estafas, lo que no aceptas y a quien busca otra cosa.",
+    "title": "Dar likes",
+    "desc": "Hasta {{max}} al día. Descarta lo que no aceptas.",
     "count": "{{n}} de {{max}} likes hoy",
-    "warn": "YOVLO da like a hasta {{max}} personas al día por ti. Tinder puede limitar o bloquear tu cuenta.",
+    "warn": "Hasta {{max}} likes al día. También descarta a personas con lo que no aceptas, otras metas o señales de estafa.",
     "waiting": "Abre la página principal de Tinder y déjala visible",
     "done": "Listo por hoy",
     "outOfLikes": "Tinder se quedó sin likes",
-    "stuck": "Detenido. Revisa Tinder"
+    "stuck": "Detenido. Revisa Tinder",
+    "ask": "¿Dar likes por ti?"
   },
   "swipeOff": {
     "title": "Los likes automáticos están apagados",
@@ -695,5 +671,30 @@
     "sent": "Mensajes enviados",
     "answered": "Primeros mensajes respondidos",
     "dates": "Citas confirmadas"
+  },
+  "autopilot": {
+    "on": "Piloto automático activado",
+    "off": "Piloto automático apagado",
+    "both": "Likes y respuestas",
+    "likes": "Likes",
+    "replies": "Enviando respuestas",
+    "draftsOnly": "Solo borradores",
+    "nothing": "Nada es automático",
+    "send": "Enviar respuestas",
+    "sendDesc": "Tienes 10 segundos para cancelar cada una.",
+    "sendAsk": "¿Enviar mensajes por ti?",
+    "sendWarn": "Primeros mensajes, respuestas y seguimientos, sin que los leas antes. Tienes 10 segundos para cancelar cada uno. Omite chats con aviso de estafa. Puede no detectar alguno.",
+    "needsAi": "Necesita IA en este equipo, tu propia IA o Plus.",
+    "dates": "Siempre envías tú",
+    "note": "Funciona con la pestaña de Tinder a la vista.",
+    "risk": "Riesgo para tu cuenta de Tinder",
+    "riskDesc": "Tinder puede limitar o bloquear tu cuenta. Sus términos pueden no permitir herramientas como YOVLO.",
+    "regionTitle": "No disponible en tu región",
+    "regionDesc": "O no sabemos tu país. Tú envías cada mensaje.",
+    "changed": "El piloto automático cambió",
+    "changedDesc": "Algunos mensajes que se enviaban solos ahora esperan a que tú los envíes.",
+    "drafts": "Escribir borradores solo",
+    "draftsDesc": "Cuando alguien espera. Nunca los envía.",
+    "draftsDescAuto": "Cuando alguien espera."
   }
 }

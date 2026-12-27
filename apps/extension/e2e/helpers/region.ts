@@ -55,7 +55,7 @@ export const answerRegion = async (
 const REPLIES_ON_AUTO = {
   swipe: "off",
   chat: "auto",
-  followUp: "ask",
+  followUp: "auto",
   askOut: "ask",
 };
 

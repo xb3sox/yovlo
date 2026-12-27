@@ -11,8 +11,8 @@ import {
   useAutomation,
   useConversations,
   useCopilotNotice,
+  useRepliesNotice,
   useSavedSettings,
-  useSettings,
   useSwipeNotice,
   useT,
   useTinderChanged,
@@ -22,12 +22,7 @@ import {
 import { outboxOp } from "~/modules/yovlo/lib/outbox";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { isSlotUnsure } from "~/modules/yovlo/lib/sends";
-import {
-  hasAuto,
-  hasAutoMessages,
-  modeOf,
-  storage,
-} from "~/modules/yovlo/lib/storage";
+import { hasAuto, storage } from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
 import { AI_NEED_TEXT, AiNotice } from "./ai-notice";
@@ -64,15 +59,18 @@ const useLasting = (on: boolean, ms: number) => {
 export const Notices = ({
   matchId,
   isHome,
+  isAutopilot = false,
 }: {
   /** The chat that is open. */
   matchId?: string;
   /** On Chats: also how YOVLO is doing, not only what went wrong. */
   isHome: boolean;
+  /** That page says itself where Autopilot is not available. */
+  isAutopilot?: boolean;
 }) => {
   const isHolding = useHold() !== null;
   const unsure = useUnsure(matchId);
-  const status = useStatus(isHome, matchId !== undefined);
+  const status = useStatus(isHome, matchId !== undefined, isAutopilot);
 
   return (
     <>
@@ -86,7 +84,7 @@ export const Notices = ({
 };
 
 /** Why nothing goes out by itself, whatever the user picked. */
-const useAutoStop = () => {
+export const useAutoStop = () => {
   const { automation, region } = useYovloFlags();
   const { actions } = useSavedSettings();
   const hasChanged = useLasting(Boolean(useTinderChanged()), SHOW_AFTER_MS);
@@ -105,9 +103,12 @@ export const useAwayNotice = () => {
 };
 
 /** What stops YOVLO, or what it does by itself. Null: nothing to say. */
-const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
+const useStatus = (
+  isHome: boolean,
+  isInChat: boolean,
+  isAutopilot: boolean,
+): ReactNode => {
   const { t } = useT();
-  const nav = useNav();
   const { region } = useYovloFlags();
   const stop = useAutoStop();
   const away = useAwayNotice();
@@ -119,10 +120,8 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
     SHOW_AFTER_MS,
   );
   const hadSwipe = useSwipeNotice();
+  const hadLevels = useRepliesNotice();
   const { paused } = useAutomation();
-  const { actions } = useSettings();
-  const { need } = useAiNeed();
-  const aiOk = useAiOk();
 
   // It stops what goes out by itself: nothing to say where that is off.
   if (stop)
@@ -136,8 +135,8 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
         )}
       />
     );
-  // In a chat too: Send waits until Resume.
-  if ((isHome || isInChat) && paused)
+  // In a chat Send waits until Resume; on Chats the dock says it.
+  if (isInChat && paused)
     return (
       <Notice
         icon={<Icons.Pause />}
@@ -163,7 +162,7 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
         }
       />
     );
-  if (isCopilotOnly)
+  if (isCopilotOnly && !isAutopilot)
     return (
       <Notice
         icon={<Icons.Info />}
@@ -182,29 +181,15 @@ const useStatus = (isHome: boolean, isInChat: boolean): ReactNode => {
         onClose={() => void storage.setSwipeNotice(false)}
       />
     );
-  // Nothing goes out without an AI, so it isn't on either.
-  if (isHome && hasAutoMessages(actions) && !need && aiOk !== false) {
-    const mode = modeOf(actions);
+  if (hadLevels)
     return (
       <Notice
-        icon={<Icons.Bot />}
-        isLive
-        title={t("status.on", { mode: t(`mode.${mode}`) })}
-        text={t(
-          mode === "autopilot" ? "status.autopilotLine" : "status.customLine",
-        )}
-        action={
-          <Button
-            size="lg"
-            variant="secondary"
-            onClick={() => nav.open({ screen: "settings", page: "advanced" })}
-          >
-            {t("mode.change")}
-          </Button>
-        }
+        icon={<Icons.Info />}
+        title={t("autopilot.changed")}
+        text={t("autopilot.changedDesc")}
+        onClose={() => void storage.setRepliesNotice(false)}
       />
     );
-  }
   return null;
 };
 
@@ -215,7 +200,6 @@ const Notice = ({
   action,
   onClose,
   isAlert,
-  isLive,
 }: {
   icon: ReactNode;
   title?: string;
@@ -223,17 +207,10 @@ const Notice = ({
   action?: ReactNode;
   onClose?: () => void;
   isAlert?: boolean;
-  /** YOVLO acts by itself: the breathing edge, like on the Tinder tab. */
-  isLive?: boolean;
 }) => {
   const { t } = useT();
   return (
-    <Card
-      className={cn(
-        "mb-5 flex flex-wrap items-center gap-3 p-4",
-        isLive && "yovlo-live",
-      )}
-    >
+    <Card className="mb-5 flex flex-wrap items-center gap-3 p-4">
       <span
         aria-hidden
         className={cn(

@@ -97,6 +97,44 @@ export const hasAuto = (actions: Actions) =>
 export const hasAutoMessages = ({ like: _like, ...messages }: Actions) =>
   hasAuto(messages);
 
+/** "Send replies" is on: first messages, replies and follow-ups, to everyone. */
+export const sendsReplies = ({
+  actions,
+  autoTo,
+}: Pick<Settings, "actions" | "autoTo">) =>
+  actions.chat === "auto" && actions.followUp === "auto" && autoTo === "both";
+
+/** Send replies on or off. Likes and date invites stay as they are. */
+export const withReplies = (actions: Actions, on: boolean): Actions =>
+  on
+    ? { ...withoutAuto(actions), ...likeOf(actions), ...REPLIES_ON }
+    : { ...withoutAuto(actions), ...likeOf(actions) };
+
+/** Write drafts by itself. Off is off for everything; likes stay. */
+export const withDrafts = (actions: Actions, on: boolean): Actions => ({
+  swipe: "off",
+  ...likeOf(actions),
+  ...(on ? ASK : ALL_OFF),
+});
+
+const ASK = { chat: "ask", followUp: "ask", askOut: "ask" } as const;
+const ALL_OFF = { chat: "off", followUp: "off", askOut: "off" } as const;
+const REPLIES_ON = { chat: "auto", followUp: "auto" } as const;
+const likeOf = ({ like }: Actions) => (like ? { like } : {});
+
+/**
+ * Older versions had a level per action and an audience. Now one switch sends
+ * replies: anything it can't show (only some actions, only some chats, date
+ * invites) asks first. Only ever turns "auto" into "ask"; Off stays off.
+ */
+export const oneSwitch = <T extends Pick<Settings, "actions" | "autoTo">>(
+  settings: T,
+): T => ({
+  ...settings,
+  actions: withReplies(settings.actions, sendsReplies(settings)),
+  autoTo: "both",
+});
+
 /** A selector the Tinder DOM canary checks (a fixed label, safe for analytics). */
 export type BrokenSelector = "main" | "composer" | "thread";
 
@@ -635,6 +673,8 @@ export const KEYS = {
   copilotNotice: "copilotNotice",
   /** Auto-swipe was on when it was removed: the panel says so until dismissed. */
   swipeNotice: "swipeNotice",
+  /** Some messages went out by themselves and now ask first (see oneSwitch). */
+  repliesNotice: "repliesNotice",
   /**
    * Set by the Tinder tab's DOM canary; applied like the automation kill
    * switch on every settings read. Cleared once Tinder reads fine again.
@@ -734,6 +774,7 @@ export const storage = {
     // After the migration, so an upgrade adopts the migrated settings.
     const settings = await withGuarded({ ...stored, ...moved });
     if (settings.actions.swipe === "auto") await endAutoSwipe();
+    await toOneSwitch(settings);
     return withKeys(normalizeSettings(settings));
   },
   /** Provider keys go to the secret store; chrome.storage keeps only `keySet`. */
@@ -1044,6 +1085,7 @@ export const storage = {
   setFlagsCheckedAt: (at: number) => set(KEYS.flagsCheckedAt, at),
   setCopilotNotice: (on: boolean) => set(KEYS.copilotNotice, on),
   setSwipeNotice: (on: boolean) => set(KEYS.swipeNotice, on),
+  setRepliesNotice: (on: boolean) => set(KEYS.repliesNotice, on),
   getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
   /** Writes only on a change, so a tick every few seconds costs no storage event. */
   setTinderChanged: async (changed: TinderChanged | null) => {
@@ -1296,6 +1338,37 @@ const endAutoSwipe = async () => {
   }));
 };
 
+/**
+ * Saves what `oneSwitch` lowered, in both copies. The panel's own one goes
+ * first: "everyone" next to old levels there would turn more on, not less.
+ * The Tinder tab reads the lowered levels anyway (see normalizeSettings).
+ */
+const toOneSwitch = async (settings: Settings) => {
+  if (!isTrusted()) return;
+  const { actions, autoTo } = oneSwitch(settings);
+  const isLowered = MESSAGES.some(
+    (key) => actions[key] !== settings.actions[key],
+  );
+  if (!isLowered && autoTo === settings.autoTo) return;
+  if (isLowered) {
+    await set(KEYS.repliesNotice, true);
+    await serial(async () => {
+      const saved = await getGuarded();
+      if (saved?.actions)
+        await setGuarded({
+          ...saved,
+          actions: oneSwitch({
+            actions: saved.actions,
+            autoTo: settings.autoTo,
+          }).actions,
+        });
+    });
+  }
+  await update(KEYS.settings, DEFAULT_SETTINGS, oneSwitch);
+};
+
+const MESSAGES = ["chat", "followUp", "askOut"] as const;
+
 const urlsOf = (providers: Providers): Record<string, string> =>
   Object.fromEntries(
     Object.entries(providers).flatMap(([id, c]) =>
@@ -1353,7 +1426,7 @@ const LEGACY_KEYS = new Set(["openaiKey", "openaiBaseUrl", "openaiModel"]);
  * to a provider that no longer exists falls back to auto. */
 /** Settings as the app reads them: valid AI order, and a value for every pick. */
 export const normalizeSettings = (settings: Settings): Settings => {
-  const ai = normalizeAi(settings);
+  const ai = oneSwitch(normalizeAi(settings));
   return {
     ...ai,
     // Settings saved before a pick existed get its default.

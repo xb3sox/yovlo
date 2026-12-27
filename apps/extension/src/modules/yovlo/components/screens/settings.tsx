@@ -20,7 +20,6 @@ import {
   UsageConsent,
 } from "~/modules/yovlo/components/panel/consent";
 import {
-  AutoConfirm,
   Card,
   ConfirmInline,
   HIT,
@@ -30,6 +29,7 @@ import {
   Segmented,
   SettingRow,
   SwitchRow,
+  Tile,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import {
@@ -51,7 +51,13 @@ import {
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
-import { modeOf, needsRiskAck, storage } from "~/modules/yovlo/lib/storage";
+import {
+  isAllOff,
+  modeOf,
+  sendsReplies,
+  storage,
+  withDrafts,
+} from "~/modules/yovlo/lib/storage";
 import {
   deleteAllData,
   setCloudSync,
@@ -64,7 +70,6 @@ import {
 
 import type { ReactNode } from "react";
 import type { SettingsPage } from "~/modules/yovlo/components/panel/kit";
-import type { Actions, Level } from "~/modules/yovlo/lib/storage";
 
 /** One short list; each row opens a page of its own. */
 export const SettingsScreen = ({ page }: { page?: SettingsPage }) => {
@@ -100,7 +105,6 @@ const Hub = () => {
   const { t, locale } = useT();
   const { tone } = useSettings();
   const { user, cloudAi, freeDrafts, isPending } = useAccount();
-  const { automation } = useYovloFlags();
   const aiName = useAiName();
   return (
     <div className="flex flex-col gap-5">
@@ -147,9 +151,7 @@ const Hub = () => {
           <PageRow
             page="advanced"
             icon={<Icons.Settings />}
-            value={t(
-              automation ? "settings.advancedHint" : "settings.advancedOwn",
-            )}
+            value={t("settings.advancedHint")}
           />
         </ul>
       </Section>
@@ -177,12 +179,7 @@ const PageRow = ({
         onClick={() => nav.open({ screen: "settings", page })}
         className="hover:bg-muted flex min-h-14 w-full items-center gap-3 rounded-[1.25rem] px-3 py-2 text-start transition-colors"
       >
-        <span
-          aria-hidden
-          className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-xl [&>svg]:size-4.5"
-        >
-          {icon}
-        </span>
+        <Tile>{icon}</Tile>
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
           <span className="text-sm font-semibold">{t(TITLES[page])}</span>
           {value ? (
@@ -479,80 +476,30 @@ const ReportRestriction = () => {
   );
 };
 
-/** Everything YOVLO may do by itself. */
-type AutoAction = Exclude<keyof Actions, "swipe" | "like">;
-const ACTIONS: AutoAction[] = ["chat", "followUp", "askOut"];
-const LEVELS: Level[] = ["auto", "ask", "off"];
-
+/** Who asks for a draft, and which AI writes it. */
 const AdvancedPage = () => {
   const { t } = useT();
-  const { actions, autoTo, riskAccepted } = useSettings();
-  const { automation, region } = useYovloFlags();
-  // An "auto" level waiting for the one-time Tinder risk checkbox.
-  // Only the key is held: confirming applies it to the actions saved by then.
-  const [pending, setPending] = useState<AutoAction | null>(null);
-
-  const save = (next: Actions, accepted?: true) => {
-    setPending(null);
-    trackModeChange(modeOf(actions), modeOf(next));
-    void storage.setSettings({
-      actions: next,
-      ...(accepted && { riskAccepted: accepted }),
-    });
-  };
-
-  const setAction = (key: AutoAction, level: Level) => {
-    const next = { ...actions, [key]: level };
-    if (level === "auto" && needsRiskAck(riskAccepted, next))
-      return setPending(key);
-    save(next);
-  };
-
+  const settings = useSettings();
+  const { actions } = settings;
   return (
     <>
-      <Section title={t("settings.auto")}>
-        <Card className="flex flex-col gap-3">
-          {ACTIONS.map((key) => (
-            <SettingRow key={key} label={t(`action.${key}`)}>
-              <Segmented
-                className="shrink-0"
-                label={t(`action.${key}`)}
-                value={actions[key]}
-                onChange={(level) => setAction(key, level)}
-                options={LEVELS.filter((l) => automation || l !== "auto").map(
-                  (l) => [l, t(`level.${l}`)],
-                )}
-              />
-            </SettingRow>
-          ))}
-          {pending ? (
-            <AutoConfirm
-              label={t("settings.auto")}
-              warn={t("mode.autoWarn")}
-              cta={t("mode.autoOn")}
-              onConfirm={() => save({ ...actions, [pending]: "auto" }, true)}
-              onCancel={() => setPending(null)}
-            />
-          ) : null}
-          {region ? (
-            <SettingRow label={t("settings.autoTo")}>
-              <Segmented
-                className="w-full"
-                label={t("settings.autoTo")}
-                value={autoTo}
-                onChange={(to) => void storage.setSettings({ autoTo: to })}
-                options={(["both", "new", "replies"] as const).map((v) => [
-                  v,
-                  t(`autoTo.${v}`),
-                ])}
-              />
-            </SettingRow>
-          ) : null}
-          <p className="text-muted-foreground text-xs">
-            {t(region ? "settings.autoHint" : "mode.region")}
-          </p>
-        </Card>
-      </Section>
+      <Card>
+        <SwitchRow
+          id="write-drafts"
+          label={t("autopilot.drafts")}
+          desc={t(
+            sendsReplies(settings)
+              ? "autopilot.draftsDescAuto"
+              : "autopilot.draftsDesc",
+          )}
+          checked={!isAllOff(actions)}
+          onCheckedChange={(on) => {
+            const next = withDrafts(actions, on);
+            trackModeChange(modeOf(actions), modeOf(next));
+            void storage.setSettings({ actions: next });
+          }}
+        />
+      </Card>
       <ul className={ROWS}>
         <PageRow page="ownAi" icon={<Icons.Key />} />
       </ul>

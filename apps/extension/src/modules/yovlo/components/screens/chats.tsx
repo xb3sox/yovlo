@@ -4,6 +4,7 @@ import { intlLocale } from "@workspace/shared/utils";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { Dock } from "~/modules/yovlo/components/panel/dock";
 import {
   Avatar,
   Card,
@@ -19,7 +20,6 @@ import {
   lastLine,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
-import { LikeForMe } from "~/modules/yovlo/components/panel/like-for-me";
 import { useAwayNotice } from "~/modules/yovlo/components/panel/notices";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
@@ -98,7 +98,7 @@ export const Chats = () => {
         />
       )}
       {next ? <NextMove key={next.conversation.matchId} move={next} /> : null}
-      <LikeForMe />
+      <Dock />
       <Rows>
         {scams.length ? <Group title={t("chats.scam")} chats={scams} /> : null}
         {yours.length ? (

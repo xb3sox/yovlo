@@ -75,6 +75,7 @@ test("an action on Auto asks once for the Tinder risk checkbox", async ({
   context,
   extensionId,
 }) => {
+  await browserAi(context, "available");
   const page = await context.newPage();
   const errors = watchErrors(page);
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
@@ -85,19 +86,14 @@ test("an action on Auto asks once for the Tinder risk checkbox", async ({
   );
   await answerRegion(context, page, true);
   await page.reload();
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.locator('[data-page="advanced"]').click();
-  await page
-    .getByRole("radiogroup", { name: "Replies", exact: true })
-    .getByRole("radio", { name: "Auto" })
-    .click();
+  await page.locator("[data-dock] button").first().click();
+  await page.getByRole("switch", { name: en.autopilot.send }).click();
 
   const turnOn = page.getByRole("button", { name: "Turn on", exact: true });
   await expect(turnOn).toBeDisabled();
   await expectNoA11yViolations(page, "risk checkbox");
-  await page
-    .getByRole("checkbox", { name: /may break Tinder's terms/ })
-    .click();
+  await expect(page.getByText(en.autopilot.riskDesc)).toBeVisible();
+  await page.getByRole("checkbox", { name: en.mode.riskAck }).click();
   await turnOn.click();
 
   await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -111,7 +107,7 @@ test("an action on Auto asks once for the Tinder risk checkbox", async ({
     })
     .toMatchObject({
       riskAccepted: true,
-      actions: { chat: "auto", swipe: "off" },
+      actions: { chat: "auto", followUp: "auto", swipe: "off" },
     });
   expect(errors).toEqual([]);
 
@@ -291,6 +287,7 @@ for (const [locale, copy] of Object.entries(COPY))
     extensionId,
   }, testInfo) => {
     test.slow();
+    await browserAi(context, "available");
     const page = await context.newPage();
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 380, height: 760 });
@@ -307,11 +304,10 @@ for (const [locale, copy] of Object.entries(COPY))
     });
     await answerRegion(context, page, true);
     await page.reload();
-    await page.getByRole("button", { name: copy.settings.title }).click();
-    await page.locator('[data-page="advanced"]').click();
+    await page.locator("[data-dock] button").first().click();
+    await page.getByRole("switch", { name: copy.autopilot.send }).click();
     await page
-      .getByRole("radiogroup", { name: copy.action.chat, exact: true })
-      .getByRole("radio", { name: copy.level.auto })
+      .getByRole("button", { name: copy.mode.autoOn, exact: true })
       .click();
     const saved = () =>
       page.evaluate(async () => {
@@ -340,20 +336,21 @@ for (const [locale, copy] of Object.entries(COPY))
     await expect
       .poll(saved)
       .toEqual({ swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" });
-    // Auto is gone for every action; once under them, once on top it says why.
-    await expect(
-      page.getByRole("radio", { name: copy.level.auto, exact: true }),
-    ).toHaveCount(0);
-    await expect(page.getByText(copy.mode.region)).toHaveCount(2, {
-      timeout: 15_000,
-    });
+    // Both switches are gone, and the page says why.
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByText(copy.autopilot.regionTitle)).toBeVisible();
     await expectNoA11yViolations(page, `copilot only ${locale}`);
     await page.screenshot({
       path: testInfo.outputPath(`copilot-only-${locale}.png`),
       fullPage: true,
     });
+    // Chats says it too, until it is closed.
+    await page.getByRole("button", { name: copy.common.back }).click();
+    await expect(page.getByText(copy.mode.region)).toHaveCount(1, {
+      timeout: 15_000,
+    });
     await page.getByRole("button", { name: copy.account.dismiss }).click();
-    await expect(page.getByText(copy.mode.region)).toHaveCount(1);
+    await expect(page.getByText(copy.mode.region)).toHaveCount(0);
     expect(errors).toEqual([]);
     await page.close();
   });

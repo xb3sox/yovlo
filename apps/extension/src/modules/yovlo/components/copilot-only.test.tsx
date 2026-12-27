@@ -12,7 +12,7 @@ import { useFlagGuards } from "../lib/flags";
 import { MODES, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
 import { Notices } from "./panel/notices";
-import { SettingsScreen } from "./screens/settings";
+import { Autopilot } from "./screens/autopilot";
 
 import type { AutoRegion } from "../lib/storage";
 import type { Nav } from "./panel/kit";
@@ -99,10 +99,7 @@ const show = async (region: AutoRegion | null, children?: ReactNode) => {
   await wait(500);
 };
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-const radios = (name: string) =>
-  [...host.querySelectorAll('[role="radio"]')].filter((el) =>
-    el.textContent?.includes(name),
-  );
+const switches = () => [...host.querySelectorAll('[role="switch"]')];
 const saved = async () => (await storage.getSavedSettings()).actions;
 
 const INSIDE = { allowed: false, at: NOW };
@@ -125,34 +122,36 @@ describe("where automatic actions are not offered", () => {
     vi.unstubAllGlobals();
   });
 
-  /** Is Auto picked for replies? undefined: not offered. */
-  const isRepliesAuto = () =>
-    radios(en.level.auto)[0]?.getAttribute("aria-checked");
+  /** Are replies sent by themselves? Likes come first. undefined: not offered. */
+  const isRepliesAuto = () => switches()[1]?.getAttribute("aria-checked");
 
   it.each([
     ["the server said no", INSIDE],
     ["no answer yet", null],
     ["the last yes is too old", { allowed: true, at: NOW - 2 * HOUR }],
-  ])("offers no Auto for any action and says why: %s", async (_, region) => {
-    await show(region, <SettingsScreen page="advanced" />);
-    expect(radios(en.level.auto)).toHaveLength(0);
-    expect(radios(en.level.ask)[0]?.getAttribute("aria-checked")).toBe("true");
-    expect(host.textContent).toContain(en.mode.region);
+  ])("offers no automatic action and says why: %s", async (_, region) => {
+    await show(region, <Autopilot />);
+    expect(switches()).toHaveLength(0);
+    expect((await storage.getSettings()).actions).toEqual(MODES.copilot);
+    expect(host.textContent).toContain(en.autopilot.regionTitle);
+    expect(host.textContent).toContain(en.autopilot.regionDesc);
     expect(host.textContent).not.toMatch(/swip/i);
   });
 
   it("claims no region and keeps the levels while a new check is awaited", async () => {
-    await show(OUTSIDE, <SettingsScreen page="advanced" />);
+    await show(OUTSIDE, <Autopilot />);
     await wait(9000);
     expect((await storage.getSettings()).actions).toEqual(MODES.copilot);
     expect(await saved()).toEqual(MODES.autopilot);
     expect(isRepliesAuto()).toBe("true");
+    expect(host.textContent).not.toContain(en.autopilot.regionTitle);
     expect(host.textContent).not.toContain(en.mode.region);
   });
 
-  it("offers Auto elsewhere, without the line", async () => {
-    await show(OUTSIDE, <SettingsScreen page="advanced" />);
+  it("offers both switches elsewhere, without the line", async () => {
+    await show(OUTSIDE, <Autopilot />);
     expect(isRepliesAuto()).toBe("true");
+    expect(host.textContent).not.toContain(en.autopilot.regionTitle);
     expect(host.textContent).not.toContain(en.mode.region);
   });
 

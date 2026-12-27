@@ -96,6 +96,8 @@ export const useRegionAllows = () => {
   return isAllowed;
 };
 export const useSwipeNotice = () => useWatch<boolean>(KEYS.swipeNotice, false);
+export const useRepliesNotice = () =>
+  useWatch<boolean>(KEYS.repliesNotice, false);
 export const useCopilotNotice = () =>
   useWatch<boolean>(KEYS.copilotNotice, false);
 

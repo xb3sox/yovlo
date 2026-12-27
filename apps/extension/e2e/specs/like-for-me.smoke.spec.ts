@@ -85,6 +85,8 @@ test("likes only after the switch and the risk tick, and stops on Pause", async 
   await answerRegion(context, page, true);
   await page.reload();
 
+  const toAutopilot = () => page.locator("[data-dock] button").first().click();
+  await toAutopilot();
   const toggle = page.getByRole("switch", { name: COPY.title });
   await expect(toggle).not.toBeChecked();
   // Off: longer than one round, and Tinder gets no key at all.
@@ -105,6 +107,8 @@ test("likes only after the switch and the risk tick, and stops on Pause", async 
   expect(await pressed(tinder)).toEqual(["ArrowUp", "ArrowDown", "ArrowRight"]);
   await expectNoA11yViolations(page, "like for me, on");
 
+  await page.getByRole("button", { name: en.common.back }).click();
+  await expect(page.locator("[data-dock]")).toContainText(en.autopilot.likes);
   // Pause, with the minute between two likes already over: nothing more.
   await page.getByRole("button", { name: en.status.pause }).click();
   await page.evaluate(async () => {
@@ -117,10 +121,13 @@ test("likes only after the switch and the risk tick, and stops on Pause", async 
   expect(await pressed(tinder)).toHaveLength(3);
 
   // Off for good: in both saved copies, after a reload, and with Pause lifted.
+  await toAutopilot();
   await toggle.click();
   await expect(toggle).not.toBeChecked();
-  await page.getByRole("button", { name: en.status.resume }).first().click();
+  await page.getByRole("button", { name: en.common.back }).click();
+  await page.getByRole("button", { name: en.status.resume }).click();
   await page.reload();
+  await toAutopilot();
   await expect(toggle).not.toBeChecked();
   expect(await savedLikes(page)).toEqual([undefined, undefined]);
   await tinder.waitForTimeout(12_000);
@@ -145,8 +152,7 @@ test("is not offered where automatic actions are not", async ({
   });
   await answerRegion(context, page, false);
   await page.reload();
-  await expect(
-    page.getByRole("button", { name: en.settings.title }),
-  ).toBeVisible();
+  await page.locator("[data-dock] button").first().click();
+  await expect(page.getByText(en.autopilot.regionTitle)).toBeVisible();
   await expect(page.getByRole("switch", { name: COPY.title })).toHaveCount(0);
 });

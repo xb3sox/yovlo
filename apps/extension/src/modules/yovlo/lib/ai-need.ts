@@ -66,6 +66,13 @@ const canUseFree = ({ account, consent, freeConsent }: AiNeedInput): boolean =>
   !!account.freeDrafts &&
   (consent ?? freeConsent) === account.userId;
 
+/** Autopilot can write: free drafts are only for the ones asked for. */
+export const canSendAlone = (input: AiNeedInput): boolean =>
+  input.builtin === null ||
+  input.account.isPending ||
+  readyAi({ ...input, account: { ...input.account, freeDrafts: null } }) !==
+    undefined;
+
 /** The AI a tap on Write would use, as far as anyone knows. */
 const readyAi = (input: AiNeedInput) => {
   const { settings, builtin, account, cloudAi, consent } = input;
@@ -130,6 +137,8 @@ export interface AiNeedState {
   canTry: boolean;
   /** Free drafts left, when the next draft would take one. */
   freeDrafts: number | null;
+  /** An AI that may write without being asked is set up (or not known yet). */
+  canSendAlone: boolean;
   plusOnSale: boolean;
 }
 
@@ -168,10 +177,17 @@ export const useAiNeedState = (
   const need = aiNeed(input);
   const freeDrafts = freeDraftsShown(input);
   const { plusOnSale } = account;
+  const isAloneReady = canSendAlone(input);
   const canTry = canTryAnyway(settings, cloudAllowed(cloudAi, consent));
   return useMemo(
-    () => ({ need, canTry, freeDrafts, plusOnSale }),
-    [need, canTry, freeDrafts, plusOnSale],
+    () => ({
+      need,
+      canTry,
+      freeDrafts,
+      canSendAlone: isAloneReady,
+      plusOnSale,
+    }),
+    [need, canTry, freeDrafts, isAloneReady, plusOnSale],
   );
 };
 
@@ -180,6 +196,7 @@ export const AiNeedContext = createContext<AiNeedState>({
   need: null,
   canTry: false,
   freeDrafts: null,
+  canSendAlone: true,
   plusOnSale: false,
 });
 export const useAiNeed = () => useContext(AiNeedContext);

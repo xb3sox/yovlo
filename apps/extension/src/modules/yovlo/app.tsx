@@ -12,9 +12,11 @@ import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
+import { PauseButton } from "~/modules/yovlo/components/panel/dock";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
 import { Notices } from "~/modules/yovlo/components/panel/notices";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
+import { Autopilot } from "~/modules/yovlo/components/screens/autopilot";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
 import { Chats } from "~/modules/yovlo/components/screens/chats";
 import { Dates } from "~/modules/yovlo/components/screens/dates";
@@ -36,9 +38,9 @@ import {
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
+import { hasAuto } from "~/modules/yovlo/lib/storage";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
-  setPaused,
   useActivityTracking,
   useSelectorBrokenTracking,
 } from "~/modules/yovlo/lib/telemetry";
@@ -198,7 +200,9 @@ export const App = () => {
               <Icons.LogoText aria-hidden className="h-9 w-20 shrink-0" />
               <span className="sr-only">{BRAND}</span>
               <SiteSwitcher />
-              <HeaderControls />
+              <div className="ms-auto">
+                {tab === "chats" ? null : <HeaderControls />}
+              </div>
               <Button
                 size="icon"
                 variant="ghost"
@@ -219,6 +223,7 @@ export const App = () => {
                   detail && "matchId" in detail ? detail.matchId : undefined
                 }
                 isHome={!detail && tab === "chats"}
+                isAutopilot={detail?.screen === "autopilot"}
               />
               <div
                 ref={focusScreen}
@@ -241,6 +246,8 @@ export const App = () => {
                   <Search />
                 ) : detail?.screen === "week" ? (
                   <Week />
+                ) : detail?.screen === "autopilot" ? (
+                  <Autopilot />
                 ) : tab === "chats" ? (
                   <Chats />
                 ) : (
@@ -303,30 +310,9 @@ export const App = () => {
   );
 };
 
-/** Pause / resume, shown while YOVLO acts by itself or is paused (Pause holds Send too). */
+/** Pause where the dock is not: while YOVLO acts by itself or is paused. */
 const HeaderControls = () => {
-  const { t } = useT();
   const { actions } = useSettings();
   const { paused } = useAutomation();
-  const automated = Object.values(actions).some((a) => a !== "off");
-  const pauseLabel = paused ? t("status.resume") : t("status.pause");
-
-  return (
-    <div className="ms-auto flex items-center gap-1.5">
-      {automated || paused ? (
-        // Labelled, not a bare icon: the stop control for automation must be
-        // obvious at a glance (visible system state, one tap to stop).
-        <Button
-          size="sm"
-          variant={paused ? "default" : "outline"}
-          className={cn(HIT, "h-9 gap-1.5 rounded-full px-3")}
-          title={pauseLabel}
-          onClick={() => void setPaused(!paused, "header")}
-        >
-          {paused ? <Icons.Play /> : <Icons.Pause />}
-          {pauseLabel}
-        </Button>
-      ) : null}
-    </div>
-  );
+  return hasAuto(actions) || paused ? <PauseButton from="header" /> : null;
 };

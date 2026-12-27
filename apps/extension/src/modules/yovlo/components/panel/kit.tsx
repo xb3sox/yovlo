@@ -1,7 +1,6 @@
 import {
   createContext,
   useContext,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -10,13 +9,12 @@ import {
 import { intlLocale } from "@workspace/shared/utils";
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
-import { Checkbox } from "@workspace/ui-web/checkbox";
 /** Small shared pieces every screen uses: navigation, avatar, rows, pickers. */
 import { Icons } from "@workspace/ui-web/icons";
 import { Switch } from "@workspace/ui-web/switch";
 
 import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
-import { useSettings, useT } from "~/modules/yovlo/lib/hooks";
+import { useT } from "~/modules/yovlo/lib/hooks";
 
 import type { KeyboardEvent, ReactNode } from "react";
 import type { TranslationKey } from "~/modules/yovlo/lib/i18n";
@@ -33,6 +31,7 @@ export type Detail =
   | { screen: "plan"; matchId: string; retry?: Outbox }
   | { screen: "search" }
   | { screen: "week" }
+  | { screen: "autopilot" }
   /** No `page`: the list of them. */
   | { screen: "settings"; page?: SettingsPage };
 
@@ -213,9 +212,20 @@ export const SettingRow = ({
   </div>
 );
 
+/** The soft square behind a row's icon. */
+export const Tile = ({ children }: { children: ReactNode }) => (
+  <span
+    aria-hidden
+    className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-xl [&>svg]:size-4.5"
+  >
+    {children}
+  </span>
+);
+
 /** An on/off setting: the whole row toggles it. */
 export const SwitchRow = ({
   id,
+  icon,
   label,
   desc,
   checked,
@@ -223,6 +233,7 @@ export const SwitchRow = ({
   onCheckedChange,
 }: {
   id: string;
+  icon?: ReactNode;
   label: ReactNode;
   desc?: ReactNode;
   checked: boolean;
@@ -236,7 +247,8 @@ export const SwitchRow = ({
       disabled ? "opacity-60" : "cursor-pointer",
     )}
   >
-    <span className="flex min-w-0 flex-col">
+    {icon ? <Tile>{icon}</Tile> : null}
+    <span className="flex min-w-0 flex-1 flex-col">
       <span className="text-sm font-medium">{label}</span>
       {desc ? (
         <span className="text-muted-foreground text-xs">{desc}</span>
@@ -715,67 +727,6 @@ export const ChoiceCard = ({
     </span>
   </button>
 );
-
-/**
- * Turning on automation: what it does, then a clear yes or not now. Until the
- * user has accepted it once, "yes" also needs the Tinder risk checkbox.
- */
-export const AutoConfirm = ({
-  label,
-  warn,
-  cta,
-  onConfirm,
-  onCancel,
-}: {
-  label: string;
-  warn: string;
-  cta: ReactNode;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) => {
-  const { t } = useT();
-  const { riskAccepted } = useSettings();
-  const [ack, setAck] = useState(false);
-  const id = useId();
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="bg-muted/50 animate-in fade-in-0 slide-in-from-top-1 flex flex-col gap-3 rounded-xl border p-3 duration-200"
-    >
-      <p className="text-muted-foreground flex gap-2 text-xs leading-relaxed">
-        <Icons.Info className="text-primary mt-px size-4 shrink-0" />
-        {warn}
-      </p>
-      {riskAccepted ? null : (
-        <label
-          htmlFor={id}
-          className="flex min-h-11 cursor-pointer items-start gap-2 text-xs leading-relaxed"
-        >
-          <Checkbox
-            id={id}
-            className="mt-px"
-            checked={ack}
-            onCheckedChange={(v) => setAck(v)}
-          />
-          {t("mode.riskAck")}
-        </label>
-      )}
-      <div className="flex gap-2">
-        <Button
-          className="h-11 flex-1"
-          disabled={!riskAccepted && !ack}
-          onClick={onConfirm}
-        >
-          {cta}
-        </Button>
-        <Button variant="ghost" className="h-11" onClick={onCancel}>
-          {t("mode.notNow")}
-        </Button>
-      </div>
-    </div>
-  );
-};
 
 // ── Time. ───────────────────────────────────────────────────────────────
 
