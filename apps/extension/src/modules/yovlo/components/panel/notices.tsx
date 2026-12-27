@@ -26,8 +26,9 @@ import { hasAuto, storage } from "~/modules/yovlo/lib/storage";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
 import { AI_NEED_TEXT, AiNotice } from "./ai-notice";
-import { AutoHoldBar, useHold } from "./auto-hold";
+import { AutoHoldBar } from "./auto-hold";
 import { Card, HIT, useNav } from "./kit";
+import { useHold } from "./pause";
 import { openChat } from "./shared";
 
 import type { ReactNode } from "react";
@@ -59,18 +60,21 @@ const useLasting = (on: boolean, ms: number) => {
 export const Notices = ({
   matchId,
   isHome,
+  isPlan = false,
   isAutopilot = false,
 }: {
   /** The chat that is open. */
   matchId?: string;
   /** On Chats: also how YOVLO is doing, not only what went wrong. */
   isHome: boolean;
+  /** Plan a date: its Send waits until Resume. */
+  isPlan?: boolean;
   /** That page says itself where Autopilot is not available. */
   isAutopilot?: boolean;
 }) => {
   const isHolding = useHold() !== null;
   const unsure = useUnsure(matchId);
-  const status = useStatus(isHome, matchId !== undefined, isAutopilot);
+  const status = useStatus(isHome, isPlan, isAutopilot);
 
   return (
     <>
@@ -105,7 +109,7 @@ export const useAwayNotice = () => {
 /** What stops YOVLO, or what it does by itself. Null: nothing to say. */
 const useStatus = (
   isHome: boolean,
-  isInChat: boolean,
+  isPlan: boolean,
   isAutopilot: boolean,
 ): ReactNode => {
   const { t } = useT();
@@ -135,8 +139,8 @@ const useStatus = (
         )}
       />
     );
-  // In a chat Send waits until Resume; on Chats the dock says it.
-  if (isInChat && paused)
+  // The chat and the dock on Chats say it themselves.
+  if (isPlan && paused)
     return (
       <Notice
         icon={<Icons.Pause />}

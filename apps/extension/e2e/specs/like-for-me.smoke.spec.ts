@@ -125,7 +125,9 @@ test("likes only after the switch and the risk tick, and stops on Pause", async 
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await page.getByRole("button", { name: en.common.back }).click();
-  await page.getByRole("button", { name: en.status.resume }).click();
+  await page
+    .getByRole("button", { name: en.status.resume, exact: true })
+    .click();
   await page.reload();
   await toAutopilot();
   await expect(toggle).not.toBeChecked();

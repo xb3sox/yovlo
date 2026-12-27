@@ -6,6 +6,7 @@ import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -16,7 +17,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@workspace/ui-web/select";
 
 import {
@@ -29,19 +29,18 @@ import {
   Avatar,
   Card,
   EmptyState,
-  HIT,
   ScreenHeader,
   Section,
-  SwitchRow,
   flagText,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
+import { PauseButton } from "~/modules/yovlo/components/panel/pause";
 import {
   checkPhoto,
   openChat,
   openTinderProfile,
 } from "~/modules/yovlo/components/panel/shared";
-import { NextMove, useInbox } from "~/modules/yovlo/components/screens/chats";
+import { moveDetail, useInbox } from "~/modules/yovlo/components/screens/chats";
 import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
@@ -53,12 +52,13 @@ import {
   ageInDays,
 } from "~/modules/yovlo/lib/fake";
 import {
+  useAutomation,
   useConversations,
   useProfile,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
-import { dateReadiness, looksConfirmed } from "~/modules/yovlo/lib/learn";
+import { looksConfirmed } from "~/modules/yovlo/lib/learn";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
 import { outboxOp } from "~/modules/yovlo/lib/outbox";
 import {
@@ -71,16 +71,17 @@ import {
 } from "~/modules/yovlo/lib/reply-box";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { isResting, isSlotBusy, sendStatus } from "~/modules/yovlo/lib/sends";
-import { FLAVORS, storage } from "~/modules/yovlo/lib/storage";
+import { FLAVORS, hasAuto, storage } from "~/modules/yovlo/lib/storage";
 import {
   YovloEvent,
   confirmDate,
   sentAs,
+  setPaused,
   trackEvent,
 } from "~/modules/yovlo/lib/telemetry";
 import { unsentReplies } from "~/modules/yovlo/lib/unsent";
 
-import type { DateReadiness } from "~/modules/yovlo/lib/learn";
+import type { ReactNode } from "react";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { DraftRequest } from "~/modules/yovlo/lib/reply-box";
 import type { BoxState, SendStatus } from "~/modules/yovlo/lib/sends";
@@ -124,7 +125,7 @@ export const sendNow = async (
   return queued;
 };
 
-/** One chat: what was said, and YOVLO's reply to send. The rest is in "…". */
+/** One chat: who, what was said, and the reply. The rest is in "…". */
 export const ChatScreen = ({
   matchId,
   write = false,
@@ -139,7 +140,7 @@ export const ChatScreen = ({
   const [showsNotes, setShowsNotes] = useState(false);
   // A draft asked for outside the reply card. Lives here, not in the card,
   // which remounts after every look at the notes: one tap starts one draft.
-  const wanted = useRef<Way | null>(write ? "auto" : null);
+  const wanted = useRef<Wanted | null>(write ? "auto" : null);
   const [, setTaps] = useState(0);
   const takeWanted = () => {
     const way = wanted.current;
@@ -158,6 +159,8 @@ export const ChatScreen = ({
       </>
     );
   const c = withTriage(found);
+  const isScam = Boolean(c.flags?.length);
+  const about = isScam || isStub(c) ? null : aboutOf(c);
 
   if (showsNotes)
     return (
@@ -175,19 +178,21 @@ export const ChatScreen = ({
       <ScreenHeader
         title={
           <span className="flex min-w-0 items-center gap-2.5">
-            <Avatar
-              name={c.name}
-              photo={c.photo}
-              flagged={Boolean(c.flags?.length)}
-              className="size-9"
-            />
+            {about ? null : (
+              <Avatar
+                name={c.name}
+                photo={c.photo}
+                flagged={isScam}
+                className="size-9"
+              />
+            )}
             <span className="flex min-w-0 flex-col items-start">
               {/* Its own direction, so a Latin name in the Arabic panel
                   (or the reverse) cuts at its end, not its start. */}
               <span dir="auto" className="max-w-full truncate leading-snug">
                 {c.name}
               </span>
-              {c.flags?.length ? (
+              {isScam ? (
                 <span className="text-destructive max-w-full truncate text-xs leading-tight font-medium">
                   {flagText(c, t)}
                 </span>
@@ -196,6 +201,8 @@ export const ChatScreen = ({
             </span>
           </span>
         }
+        // Beside Send, unless there is nothing to send here.
+        hasResume={!isScam && !isStub(c)}
         right={
           <More
             c={c}
@@ -207,9 +214,25 @@ export const ChatScreen = ({
           />
         }
       />
+      {about ? (
+        <div className="flex items-center gap-4">
+          <Avatar name={c.name} photo={c.photo} className="size-22 text-3xl" />
+          {about.interests ? (
+            <p dir="auto" className="line-clamp-4 min-w-0 flex-1 text-sm">
+              {about.interests}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <Thread c={c} takeWanted={takeWanted} />
     </div>
   );
+};
+
+/** The person up close: their photo, and what they like once Notes knows. */
+const aboutOf = (c: Conversation) => {
+  const interests = c.insight?.interests.join(" · ");
+  return c.photo || interests ? { interests } : null;
 };
 
 const ITEM = "min-h-11 gap-3 rounded-xl px-3";
@@ -222,14 +245,15 @@ const More = ({
 }: {
   c: Conversation;
   onNotes: () => void;
-  onAsk: (way: Way) => void;
+  onAsk: (way: Wanted) => void;
 }) => {
   const { t } = useT();
-  const { askWay } = useSettings();
+  const { askWay, actions } = useSettings();
   const all = useConversations();
   const best = useMemo(() => bestWay(c, all, askWay), [c, all, askWay]);
+  const isScam = Boolean(c.flags?.length);
   // Nothing to ask before the first word, or where a scam is likely.
-  const canAsk = c.messages.length > 0 && !c.flags?.length && !isStub(c);
+  const canAsk = c.messages.length > 0 && !isScam && !isStub(c);
 
   return (
     <DropdownMenu>
@@ -246,6 +270,11 @@ const More = ({
         <Icons.Ellipsis />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60 rounded-2xl p-1.5">
+        {c.draft && !isScam ? (
+          <DropdownMenuItem className={ITEM} onClick={() => onAsk("dislike")}>
+            <Icons.ThumbsDown /> {t("chat.dislike")}
+          </DropdownMenuItem>
+        ) : null}
         {canAsk
           ? CONTACT_WAYS.map((way) => {
               const Icon = WAY_ICON[way];
@@ -284,6 +313,34 @@ const More = ({
         <DropdownMenuItem className={ITEM} onClick={() => openChat(c.matchId)}>
           <Icons.ExternalLink /> {t("common.openInTinder")}
         </DropdownMenuItem>
+        {isScam ? (
+          <DropdownMenuItem
+            className={ITEM}
+            onClick={() =>
+              void storage.updateConversation(c.matchId, (x) => ({
+                ...x,
+                safe: true,
+                flags: undefined,
+              }))
+            }
+          >
+            <Icons.ShieldCheck /> {t("chat.safe")}
+          </DropdownMenuItem>
+        ) : null}
+        {hasAuto(actions) && !isScam ? (
+          <DropdownMenuCheckboxItem
+            className={ITEM}
+            checked={Boolean(c.excluded)}
+            onCheckedChange={(on) =>
+              void storage.updateConversation(c.matchId, (x) => ({
+                ...x,
+                excluded: on,
+              }))
+            }
+          >
+            {t("chat.neverAuto")}
+          </DropdownMenuCheckboxItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -326,14 +383,15 @@ const Thread = ({
   takeWanted,
 }: {
   c: Conversation;
-  takeWanted: () => Way | null;
+  takeWanted: () => Wanted | null;
 }) => {
   const { t } = useT();
-  const { actions } = useSettings();
+  const nav = useNav();
   const flagged = Boolean(c.flags?.length);
   const stub = isStub(c);
-  const confirmable = looksConfirmed(c) || c.date?.stage === "proposed";
-  const readiness = dateReadiness(c);
+  const [saidNotYet, setSaidNotYet] = useState(false);
+  const confirmable =
+    !saidNotYet && (looksConfirmed(c) || c.date?.stage === "proposed");
   const [showsEarlier, setShowsEarlier] = useState(false);
   const thread = (
     c.messages.length ? c.messages : c.preview ? [c.preview] : []
@@ -341,33 +399,8 @@ const Thread = ({
   const recent = showsEarlier ? thread : thread.slice(-RECENT);
 
   return (
-    <>
-      {flagged ? (
-        <Card className="border-destructive/40 bg-destructive/10 flex flex-col gap-2">
-          <span className="text-destructive flex items-start gap-2 text-sm font-medium">
-            <Icons.ShieldAlert className="mt-0.5 size-4 shrink-0" />
-            <span className="min-w-0 break-words">{flagText(c, t)}</span>
-          </span>
-          <span className="text-muted-foreground text-xs">
-            {t("chat.scamTip")}
-          </span>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-11 self-start"
-            onClick={() =>
-              void storage.updateConversation(c.matchId, (x) => ({
-                ...x,
-                safe: true,
-                flags: undefined,
-              }))
-            }
-          >
-            <Icons.ShieldCheck /> {t("chat.safe")}
-          </Button>
-        </Card>
-      ) : null}
-
+    // The words sit at the bottom, by the reply, like in any chat.
+    <div className="mt-auto flex flex-col gap-3">
       {recent.length < thread.length ? (
         <Button
           size="sm"
@@ -414,56 +447,94 @@ const Thread = ({
         </p>
       ) : null}
 
-      {stub ? (
-        <Card className="flex flex-col gap-2">
-          <span className="text-muted-foreground text-xs">
-            {t("chat.stub")}
-          </span>
-          <Button onClick={() => openChat(c.matchId)}>
-            <Icons.ExternalLink /> {t("common.openInTinder")}
-          </Button>
-        </Card>
-      ) : null}
-
       {!stub && !flagged && confirmable ? (
-        <Card className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Icons.CalendarCheck className="size-5 shrink-0" />
-          <span className="min-w-32 flex-1 text-sm break-words">
+        <Card className="flex flex-col gap-3">
+          <span className="text-sm font-semibold break-words">
             {t("chat.saidYes", { name: c.name })}
           </span>
-          <Button
-            size="sm"
-            className="h-11 shrink-0"
-            onClick={() => void confirmDate(c.matchId)}
-          >
-            {t("chat.confirm")}
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              className="h-auto min-h-11 flex-1 whitespace-normal"
+              onClick={() => setSaidNotYet(true)}
+            >
+              {t("chat.notYet")}
+            </Button>
+            <Button
+              className="h-auto min-h-11 flex-1 whitespace-normal"
+              onClick={() => void confirmDate(c.matchId)}
+            >
+              {t("chat.confirm")}
+            </Button>
+          </span>
         </Card>
       ) : null}
-      {!stub &&
-      !flagged &&
-      !confirmable &&
-      c.date?.stage !== "confirmed" &&
-      c.messages.length ? (
-        <AskOut c={c} readiness={readiness} />
-      ) : null}
 
-      {Object.values(actions).some((a) => a === "auto") && !flagged ? (
-        <SwitchRow
-          id="handle-chat"
-          label={t("chat.handle")}
-          desc={t("chat.handleDesc")}
-          checked={!c.excluded}
-          onCheckedChange={(on) =>
-            void storage.updateConversation(c.matchId, (x) => ({
-              ...x,
-              excluded: !on,
-            }))
+      {stub || flagged ? (
+        <>
+          <p
+            className={cn(
+              "text-sm",
+              flagged && "text-destructive flex items-start gap-2 font-medium",
+            )}
+          >
+            {flagged ? (
+              <Icons.TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            ) : null}
+            {t(flagged ? "chat.scamTip" : "chat.stub")}
+          </p>
+          <Foot>
+            <Button
+              variant={flagged ? "outline" : "default"}
+              className={MAIN}
+              onClick={() => openChat(c.matchId)}
+            >
+              <Icons.ExternalLink /> {t("common.openInTinder")}
+            </Button>
+          </Foot>
+        </>
+      ) : (
+        <Suggestion
+          c={c}
+          takeWanted={takeWanted}
+          askOut={
+            confirmable ||
+            c.date?.stage === "confirmed" ||
+            !c.messages.length ? null : (
+              <Button
+                variant="outline"
+                className="h-auto min-h-13 shrink-0 rounded-full px-5"
+                onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
+              >
+                <Icons.CalendarHeart /> {t("chat.askOut")}
+              </Button>
+            )
           }
         />
-      ) : null}
-      {stub || flagged ? null : <Suggestion c={c} takeWanted={takeWanted} />}
-    </>
+      )}
+    </div>
+  );
+};
+
+const MAIN = "h-auto min-h-13 min-w-0 flex-1 rounded-full whitespace-normal";
+
+/** The one place to act, always in reach. */
+const Foot = ({ children }: { children: ReactNode }) => (
+  <div className="bg-background sticky bottom-0 z-10 -mx-4 flex gap-2 px-4 pt-2 pb-4">
+    {children}
+  </div>
+);
+
+/** Send waits here until Resume. */
+const PausedLine = ({ hasResume }: { hasResume: boolean }) => {
+  const { t } = useT();
+  return (
+    <div className="bg-muted flex flex-wrap items-center gap-2 rounded-2xl px-4 py-2 text-sm">
+      <p role="status" className="min-w-40 flex-1">
+        <strong>{t("status.paused")}.</strong> {t("status.pausedLine")}
+      </p>
+      {hasResume ? <PauseButton from="chats" /> : null}
+    </div>
   );
 };
 
@@ -568,18 +639,22 @@ const SendState = ({
   );
 };
 
-/** YOVLO's next message: edit, redo, reject, or send. */
+/** YOVLO's next message, where it will stand: edit, swap, or send. */
 const Suggestion = ({
   c,
   takeWanted,
+  askOut,
 }: {
   c: Conversation;
-  /** The draft asked for outside this card, once. */
-  takeWanted: () => Way | null;
+  /** What was asked for outside this box, once. */
+  takeWanted: () => Wanted | null;
+  /** The other thing to do here, beside Send. */
+  askOut: ReactNode;
 }) => {
   const { t } = useT();
   const settings = useSettings();
   const { tone } = settings;
+  const { paused } = useAutomation();
   // The user asked for the next draft: it may replace what the box shows.
   const [asked, setAsked] = useState<DraftRequest | null>(null);
   const [busy, setBusy] = useState(false);
@@ -708,12 +783,29 @@ const Suggestion = ({
     box.current?.focus();
   };
 
+  /** The next version, if this draft came with more; else a new draft. */
+  const tryAnother = () => {
+    const at = options.indexOf(base ?? text);
+    const next = at < 0 ? undefined : options[at + 1];
+    if (!next) return void draft();
+    setPrevious(wordsToRestore({ text, base }, previous));
+    setText(next);
+    setSwaps((n) => n + 1);
+    setBase(next);
+  };
+  const dislike = async () => {
+    if (!c.draft) return;
+    await storage.dislikeDraft(c.matchId, c.draft.text);
+    trackEvent(YovloEvent.NOT_LIKE_ME);
+    await draft();
+  };
+
   // "Write a reply" or "Ask number" was the tap: start on it, once.
   useEffect(() => {
     const start = setTimeout(() => {
       const way = takeWanted();
       if (!way || (way === "auto" && (c.draft || text.trim()))) return;
-      void draft({ way });
+      void (way === "dislike" ? dislike() : draft({ way }));
     });
     return () => clearTimeout(start);
   });
@@ -761,32 +853,84 @@ const Suggestion = ({
       <SentTo
         c={c}
         text={hasArrived ? arrived : text}
+        askOut={askOut}
         onWriteMore={() => setWritesMore(true)}
       />
     );
 
+  const hasWords = Boolean(c.draft || text.trim());
+
   return (
     <>
-      <SendState
-        c={c}
-        status={status}
-        outbox={outbox}
-        isShown={status === state}
-      />
-      <Card
-        className={cn(
-          // To the edges and the bottom: the one place to act.
-          "shadow-float -mx-4 mt-auto flex flex-col rounded-t-4xl rounded-b-none p-5",
-          isTight ? "gap-1.5" : "gap-3",
-        )}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-x-2">
-          <h2
-            id={`state-${c.matchId}`}
-            className="flex items-center gap-1.5 text-sm font-semibold"
-          >
+      <div className="flex flex-col gap-1.5">
+        <h2
+          id={`state-${c.matchId}`}
+          className="text-muted-foreground mt-1 flex items-center gap-1.5 px-1 text-sm font-medium empty:hidden"
+        >
+          {hasWords ? (
             <BoxLabel state={state} isInvite={kind === "date"} />
-          </h2>
+          ) : null}
+        </h2>
+        <textarea
+          ref={box}
+          dir="auto"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              (e.ctrlKey || e.metaKey) &&
+              canSend &&
+              !paused
+            ) {
+              e.preventDefault();
+              void send();
+            }
+          }}
+          rows={isTight ? 1 : 2}
+          aria-label={c.draft ? t("chat.suggested") : t("chat.yourMessage")}
+          placeholder={t("chat.typeOwn")}
+          aria-busy={busy}
+          aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
+          className={cn(
+            "focus-visible:ring-ring/50 [field-sizing:content] max-h-60 w-full resize-none rounded-3xl rounded-ee-md border px-4 text-base leading-relaxed transition-opacity outline-none focus-visible:ring-[3px]",
+            isTight ? "min-h-11 py-2" : "min-h-16 py-3",
+            state === "draft"
+              ? "border-draft-edge bg-draft text-draft-foreground"
+              : "border-input bg-card placeholder:text-muted-foreground",
+            busy && "opacity-50",
+            swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
+          )}
+        />
+        <div className="-mx-2 flex flex-wrap items-center">
+          {busy ? (
+            <Button variant="ghost" className={LINK} onClick={stop}>
+              {t("chat.stop")}
+            </Button>
+          ) : null}
+          {/* Only the user's own words need this: a replaced version comes
+              back with "Try another". */}
+          {previous && !options.includes(previous.text) ? (
+            <Button
+              variant="ghost"
+              className={LINK}
+              onClick={() => {
+                // Swaps, so words typed since then can come back too.
+                setPrevious(wordsToRestore({ text, base }));
+                setText(previous.text);
+                setBase(previous.base);
+                box.current?.focus();
+              }}
+            >
+              <Icons.RotateCcw /> {t("chat.undoChoice")}
+            </Button>
+          ) : null}
+          {hasWords && !busy ? (
+            <Button variant="ghost" className={LINK} onClick={tryAnother}>
+              {c.draft ? <Icons.RefreshCw /> : <Icons.Sparkles />}
+              {c.draft ? t("chat.redo") : writeLabel}
+            </Button>
+          ) : null}
           <Select
             value={flavor}
             items={FLAVORS.map((f) => ({
@@ -801,16 +945,14 @@ const Suggestion = ({
             }}
           >
             <SelectTrigger
-              size="sm"
               className={cn(
-                HIT,
-                "bg-muted dark:bg-muted h-9 w-auto gap-1 rounded-full border-0 px-3 text-xs font-medium shadow-none",
+                LINK,
+                "hover:bg-muted w-auto gap-1.5 border-0 bg-transparent font-medium shadow-none dark:bg-transparent",
               )}
-              aria-label={t("style.flavor")}
-              title={t("style.flavor")}
+              title={t(`style.${flavor}`)}
               disabled={busy}
             >
-              <SelectValue />
+              {t("style.flavor")}
             </SelectTrigger>
             <SelectContent>
               {FLAVORS.map((f) => (
@@ -821,109 +963,70 @@ const Suggestion = ({
             </SelectContent>
           </Select>
         </div>
-        <textarea
-          ref={box}
-          dir="auto"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && canSend) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          rows={isTight ? 1 : 2}
-          aria-label={c.draft ? t("chat.suggested") : t("chat.yourMessage")}
-          placeholder={t("chat.typeOwn")}
-          aria-busy={busy}
-          aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
-          className={cn(
-            "focus-visible:ring-ring/50 [field-sizing:content] max-h-48 w-full resize-none rounded-3xl rounded-ee-lg border px-4 text-lg leading-snug font-medium transition-opacity outline-none focus-visible:ring-[3px]",
-            isTight ? "min-h-11 py-2" : "min-h-16 py-3",
-            state === "draft"
-              ? "border-draft-edge bg-draft text-draft-foreground"
-              : "border-input placeholder:text-muted-foreground bg-transparent",
-            busy && "opacity-50",
-            swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
-          )}
-        />
-        {options.length > 1 ? (
-          <div
-            role="group"
-            aria-label={t("chat.options")}
-            className={cn("flex gap-2", busy && "opacity-50")}
-          >
-            {options.map((option) => (
-              <button
-                key={option}
-                type="button"
-                dir="auto"
-                aria-pressed={option === text}
-                disabled={busy}
-                onClick={() => {
-                  if (option === text) return;
-                  setPrevious(wordsToRestore({ text, base }, previous));
-                  setText(option);
-                  setSwaps((n) => n + 1);
-                  setBase(option);
-                }}
-                className={cn(
-                  "min-h-11 min-w-0 flex-1 truncate rounded-full border px-3 text-sm transition-colors",
-                  option === text
-                    ? "border-foreground font-semibold"
-                    : "border-input text-muted-foreground hover:bg-muted",
-                )}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
+      </div>
+      <SendState
+        c={c}
+        status={status}
+        outbox={outbox}
+        isShown={status === state}
+      />
+      <DraftProblem
+        failed={failed}
+        hasNotice={isStuck}
+        onReady={() => setFailed(null)}
+      />
+      {isStuck ? (
+        <Card>
+          <AiNotice
+            isAnswer={needsAi}
+            onReady={() => setFailed(null)}
+            tryWriting={{ label: writeLabel, onWrite: () => void draft() }}
+          />
+        </Card>
+      ) : null}
+      <FreeDraftsLeft />
+      <p
+        id={`send-note-${c.matchId}`}
+        // About Send, so only beside it.
+        hidden={!hasWords}
+        className="text-muted-foreground text-xs"
+      >
+        {/* Autopilot left this one to the user: say why. */}
+        {!justSent && state === "draft" && waitsForPlan(c, settings) ? (
+          <span className="text-foreground block">{t("chat.planWaits")}</span>
         ) : null}
-        <DraftProblem
-          failed={failed}
-          hasNotice={isStuck}
-          onReady={() => setFailed(null)}
-        />
-        {/* Only the user's own words need this: a replaced option is back in
-          the list below. */}
-        {previous && !c.draft?.options?.includes(previous.text) ? (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-11 self-start"
-            onClick={() => {
-              // Swaps, so words typed since then can come back too.
-              setPrevious(wordsToRestore({ text, base }));
-              setText(previous.text);
-              setBase(previous.base);
-              box.current?.focus();
-            }}
-          >
-            <Icons.RotateCcw /> {t("chat.undoChoice")}
-          </Button>
-        ) : null}
-        <div className="flex flex-col gap-1.5">
+        {justSent ? (
+          t("chat.justSent", { name: c.name })
+        ) : (
+          <span className="sr-only">{t("chat.sendNote")}</span>
+        )}
+      </p>
+      {paused ? <PausedLine hasResume={!hasWords} /> : null}
+      {askOut || !isStuck ? (
+        <Foot>
+          {askOut}
           {/* One main button: with nothing to send yet, it is the draft. */}
-          {c.draft || text.trim() ? (
+          {hasWords ? (
+            paused ? (
+              <Button
+                className={MAIN}
+                onClick={() => void setPaused(false, "chats")}
+              >
+                <Icons.Play /> {t("chat.resumeSend")}
+              </Button>
+            ) : (
+              <Button
+                className={MAIN}
+                disabled={!canSend}
+                onClick={() => void send()}
+              >
+                <Icons.SendHorizontal className="rtl:rotate-180" />
+                {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
+              </Button>
+            )
+          ) : isStuck ? null : (
             <Button
-              size="lg"
-              className="h-auto min-h-13 whitespace-normal"
-              disabled={!canSend}
-              onClick={() => void send()}
-            >
-              <Icons.SendHorizontal className="rtl:rotate-180" />
-              {kind === "date" ? t("chat.sendInvite") : t("chat.send")}
-            </Button>
-          ) : isStuck ? (
-            <AiNotice
-              isAnswer={needsAi}
-              onReady={() => setFailed(null)}
-              tryWriting={{ label: writeLabel, onWrite: () => void draft() }}
-            />
-          ) : (
-            <Button
-              size="lg"
-              className="h-auto min-h-13 whitespace-normal"
+              className={MAIN}
               disabled={busy}
               onClick={() => void draft()}
             >
@@ -935,78 +1038,31 @@ const Suggestion = ({
               {writeLabel}
             </Button>
           )}
-          <FreeDraftsLeft />
-          <p
-            id={`send-note-${c.matchId}`}
-            // About Send, so only beside it.
-            hidden={!c.draft && !text.trim()}
-            className="text-muted-foreground text-center text-xs text-balance"
-          >
-            {/* Autopilot left this one to the user: say why. */}
-            {!justSent && state === "draft" && waitsForPlan(c, settings) ? (
-              <span className="text-foreground block">
-                {t("chat.planWaits")}
-              </span>
-            ) : null}
-            {justSent
-              ? t("chat.justSent", { name: c.name })
-              : t("chat.sendNote")}
-          </p>
-        </div>
-        {busy ? (
-          <Button
-            variant="ghost"
-            className="-mt-1 h-11 self-center"
-            onClick={stop}
-          >
-            {t("chat.stop")}
-          </Button>
-        ) : c.draft || text.trim() ? (
-          <div className="-mt-1 flex flex-wrap justify-around gap-x-1">
-            <Button
-              variant="ghost"
-              className="h-11 px-2"
-              onClick={() => void draft()}
-            >
-              <Icons.RefreshCw />
-              {c.draft ? t("chat.redo") : writeLabel}
-            </Button>
-            {c.draft ? (
-              <Button
-                variant="ghost"
-                className="h-11 px-2"
-                onClick={() =>
-                  void storage
-                    .dislikeDraft(c.matchId, c.draft!.text)
-                    .then(() => {
-                      trackEvent(YovloEvent.NOT_LIKE_ME);
-                      return draft();
-                    })
-                }
-              >
-                <Icons.ThumbsDown /> {t("chat.dislike")}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </Card>
+        </Foot>
+      ) : null}
     </>
   );
 };
 
-/** It went out: who is next, or back. */
+/** A quiet button under the box. */
+const LINK = "text-muted-foreground h-11 rounded-full px-2 text-sm";
+
+/** It went out: who is next, or done. */
 const SentTo = ({
   c,
   text,
+  askOut,
   onWriteMore,
 }: {
   c: Conversation;
   text: string;
+  askOut: ReactNode;
   onWriteMore: () => void;
 }) => {
   const { t } = useT();
   const nav = useNav();
-  const { next, yours } = useInbox();
+  const { next } = useInbox();
+  const { paused } = useAutomation();
   const hasProfile = useProfile() !== null;
   const { log } = useSendStates();
   const move = next?.conversation.matchId === c.matchId ? null : next;
@@ -1016,33 +1072,32 @@ const SentTo = ({
     <div
       ref={keepFocus}
       tabIndex={-1}
-      className="mt-auto flex flex-col gap-4 pb-4 outline-none"
+      className="flex flex-col gap-3 outline-none"
     >
-      <div className="flex flex-col items-center gap-3 py-4 text-center">
-        <span className="bg-success text-success-foreground yovlo-pop flex size-16 items-center justify-center rounded-full">
-          <Icons.Check aria-hidden className="size-8" />
-        </span>
-        <h2
-          role="status"
-          className="text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere rtl:tracking-normal"
+      {/* Until Tinder's own copy shows up in the chat above. */}
+      {isSameText(c.messages.at(-1)?.content ?? "", text) ? null : (
+        <p
+          dir="auto"
+          className="bg-sent text-sent-foreground max-w-[85%] self-end rounded-3xl rounded-ee-md px-4 py-2.5 text-start text-[0.9375rem] leading-relaxed wrap-anywhere whitespace-pre-line"
         >
-          {t("chat.sentTo", { name: c.name })}
-        </h2>
-        {/* Until Tinder's own copy shows up in the chat above. */}
-        {isSameText(c.messages.at(-1)?.content ?? "", text) ? null : (
-          <p
-            dir="auto"
-            className="bg-sent text-sent-foreground max-w-[85%] rounded-3xl rounded-ee-md px-4 py-2.5 text-start text-[0.9375rem] leading-relaxed wrap-anywhere whitespace-pre-line"
-          >
-            {text}
-          </p>
-        )}
-      </div>
-      {move ? (
-        <Section title={t("chat.next")}>
-          <NextMove key={move.conversation.matchId} move={move} />
-        </Section>
-      ) : isFirst && !hasProfile ? (
+          {text}
+        </p>
+      )}
+      <h2
+        role="status"
+        className="text-success flex items-center gap-1.5 self-end text-sm font-semibold wrap-anywhere"
+      >
+        <Icons.Check aria-hidden className="yovlo-pop size-4 shrink-0" />
+        <span>{t("chat.sentTo", { name: c.name })}</span>
+      </h2>
+      <Button
+        variant="ghost"
+        className={cn(LINK, "h-auto min-h-11 self-end whitespace-normal")}
+        onClick={onWriteMore}
+      >
+        {t("chat.writeMore", { name: c.name })}
+      </Button>
+      {!move && isFirst && !hasProfile ? (
         // Once it has shown its worth: drafts that sound more like them.
         <Card className="flex flex-col gap-3 p-5">
           <span className="flex flex-col gap-1">
@@ -1056,19 +1111,18 @@ const SentTo = ({
           </Button>
         </Card>
       ) : null}
-      <div className="flex flex-col gap-1">
+      {paused ? <PausedLine hasResume /> : null}
+      <Foot>
+        {askOut}
         <Button
-          size="lg"
-          variant={move || yours.length ? "ghost" : "default"}
-          className="min-h-13"
-          onClick={() => nav.go("chats")}
+          className={MAIN}
+          onClick={() => (move ? nav.open(moveDetail(move)) : nav.go("chats"))}
         >
-          {t("chat.backToChats")}
+          {move
+            ? t("chat.next", { name: move.conversation.name })
+            : t("chat.done")}
         </Button>
-        <Button variant="ghost" className="h-11" onClick={onWriteMore}>
-          {t("chat.writeMore", { name: c.name })}
-        </Button>
-      </div>
+      </Foot>
     </div>
   );
 };
@@ -1233,50 +1287,11 @@ const Memory = ({ c }: { c: Conversation }) => {
 /** What a draft can be asked to do; a date opens the planner instead. */
 const CONTACT_WAYS = ["number", "snapchat", "instagram"] as const;
 type Way = "auto" | (typeof CONTACT_WAYS)[number];
+/** Asked for in "…": a draft, or another one because this is not like them. */
+type Wanted = Way | "dislike";
 
 const WAY_ICON = {
   number: Icons.Phone,
   snapchat: Icons.Ghost,
   instagram: Icons.Camera,
 } as const;
-
-/** The next step after a good chat: opens the planner. */
-const AskOut = ({
-  c,
-  readiness,
-}: {
-  c: Conversation;
-  readiness: DateReadiness;
-}) => {
-  const { t } = useT();
-  const nav = useNav();
-  const isReady = readiness === "ready";
-  return (
-    <div className="flex flex-col items-center gap-1 py-1">
-      <Button
-        variant="outline"
-        className={cn(
-          "h-auto min-h-11 rounded-full px-5 whitespace-normal",
-          // A hint, not a pick: a stronger outline, no fill.
-          isReady && "border-foreground border-2",
-        )}
-        onClick={() => nav.open({ screen: "plan", matchId: c.matchId })}
-      >
-        <Icons.CalendarHeart /> {t("chat.askOut", { name: c.name })}
-      </Button>
-      {isReady || isWait(readiness) ? (
-        <span className="text-muted-foreground text-center text-xs text-balance">
-          {isReady
-            ? t("chat.dateReady")
-            : t(`chat.dateWait.${readiness}`, { name: c.name })}
-        </span>
-      ) : null}
-    </div>
-  );
-};
-
-/** Not the moment to ask out, and the user should know why. */
-type DateWait = "waiting" | "slow" | "oneSided" | "lowEnergy";
-
-const isWait = (r: DateReadiness): r is DateWait =>
-  r === "waiting" || r === "slow" || r === "oneSided" || r === "lowEnergy";

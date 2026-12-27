@@ -344,8 +344,9 @@ for (const [locale, copy] of Object.entries(COPY))
       path: testInfo.outputPath(`copilot-only-${locale}.png`),
       fullPage: true,
     });
-    // Chats says it too, until it is closed.
+    // The other pages say it too, until it is closed.
     await page.getByRole("button", { name: copy.common.back }).click();
+    await page.getByRole("button", { name: copy.settings.title }).click();
     await expect(page.getByText(copy.mode.region)).toHaveCount(1, {
       timeout: 15_000,
     });

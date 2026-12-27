@@ -12,9 +12,9 @@ import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
-import { PauseButton } from "~/modules/yovlo/components/panel/dock";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
 import { Notices } from "~/modules/yovlo/components/panel/notices";
+import { HeaderPause } from "~/modules/yovlo/components/panel/pause";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
 import { Autopilot } from "~/modules/yovlo/components/screens/autopilot";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
@@ -32,13 +32,11 @@ import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useFlagGuards } from "~/modules/yovlo/lib/flags";
 import {
   useAiOk,
-  useAutomation,
   useLocaleMirror,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
-import { hasAuto } from "~/modules/yovlo/lib/storage";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   useActivityTracking,
@@ -201,7 +199,7 @@ export const App = () => {
               <span className="sr-only">{BRAND}</span>
               <SiteSwitcher />
               <div className="ms-auto">
-                {tab === "chats" ? null : <HeaderControls />}
+                {tab === "chats" ? null : <HeaderPause />}
               </div>
               <Button
                 size="icon"
@@ -222,6 +220,7 @@ export const App = () => {
                 matchId={
                   detail && "matchId" in detail ? detail.matchId : undefined
                 }
+                isPlan={detail?.screen === "plan"}
                 isHome={!detail && tab === "chats"}
                 isAutopilot={detail?.screen === "autopilot"}
               />
@@ -308,11 +307,4 @@ export const App = () => {
       )}
     </div>
   );
-};
-
-/** Pause where the dock is not: while YOVLO acts by itself or is paused. */
-const HeaderControls = () => {
-  const { actions } = useSettings();
-  const { paused } = useAutomation();
-  return hasAuto(actions) || paused ? <PauseButton from="header" /> : null;
 };

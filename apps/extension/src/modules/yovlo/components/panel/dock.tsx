@@ -1,16 +1,13 @@
 import { cn } from "@workspace/ui";
-import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { useAutomation, useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import { isAllOff, sendsReplies } from "~/modules/yovlo/lib/storage";
-import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
 import { Tile, useNav } from "./kit";
 import { useAutoStop } from "./notices";
-
-import type { PauseSource } from "~/modules/yovlo/lib/telemetry";
+import { PauseButton, useHold } from "./pause";
 
 /** What YOVLO does by itself right now, in two short lines. */
 const useAutopilotLine = () => {
@@ -53,6 +50,7 @@ const useAutopilotLine = () => {
 export const Dock = () => {
   const nav = useNav();
   const { isOn, title, line } = useAutopilotLine();
+  const isHolding = useHold() !== null;
   return (
     <section
       data-dock
@@ -75,23 +73,8 @@ export const Dock = () => {
           <span className="text-muted-foreground text-xs">{line}</span>
         </span>
       </button>
-      <PauseButton from="chats" />
+      {/* The message about to go out has its own Pause. */}
+      {isHolding ? null : <PauseButton from="chats" />}
     </section>
-  );
-};
-
-/** One tap stops everything, one tap goes on. In words, never a bare icon. */
-export const PauseButton = ({ from }: { from: PauseSource }) => {
-  const { t } = useT();
-  const { paused } = useAutomation();
-  return (
-    <Button
-      variant={paused ? "default" : "outline"}
-      className="h-11 shrink-0 gap-1.5 rounded-full px-4"
-      onClick={() => void setPaused(!paused, from)}
-    >
-      {paused ? <Icons.Play /> : <Icons.Pause />}
-      {t(paused ? "status.resume" : "status.pause")}
-    </Button>
   );
 };

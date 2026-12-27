@@ -119,7 +119,7 @@ test("An invitation that wasn't sent keeps its text, day and time", async ({
     "Café Sol",
   );
   await expect(page.getByRole("radio", { name: /8:30/ })).toBeChecked();
-  const send = page.getByRole("button", { name: "Send invitation" });
+  const send = page.getByRole("button", { name: "Send invite" });
   await expect(send).toBeEnabled();
 
   // Changing the plan asks for another look and keeps the user's words.

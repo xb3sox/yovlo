@@ -654,13 +654,15 @@ describe("a message that is out is never peach", () => {
 
   it.each([
     ["the draft", null, DRAFT],
-    ["another option", "How about Saturday?", "How about Saturday?"],
+    ["another version", "How about Saturday?", "How about Saturday?"],
     ["your own words", null, "My own words"],
   ])("%s stays out in a reopened panel", async (_, option, text) => {
     const chats = [{ ...lea, draft: { ...lea.draft!, at: DRAFTED } }];
     await show(<ChatScreen matchId="lea" />, chats);
     if (option)
-      await act(async () => (byText(option) as HTMLButtonElement).click());
+      await act(async () =>
+        (byText(en.chat.redo) as HTMLButtonElement).click(),
+      );
     else await type(text);
     await act(async () => sendButton()?.click());
     await goesOut();

@@ -68,9 +68,15 @@ const show = async (
   more: Record<string, unknown> = {},
   {
     isHome = true,
+    isPlan = false,
     ai = READY,
     matchId,
-  }: { isHome?: boolean; ai?: AiNeedState; matchId?: string } = {},
+  }: {
+    isHome?: boolean;
+    isPlan?: boolean;
+    ai?: AiNeedState;
+    matchId?: string;
+  } = {},
 ) => {
   await storage.setSettings({ actions: MODES.autopilot, onboarded: true });
   await storage.setKillSwitches({ automation: true, photos: true });
@@ -94,7 +100,7 @@ const show = async (
       <QueryClientProvider client={new QueryClient()}>
         <NavContext.Provider value={nav}>
           <AiNeedContext.Provider value={ai}>
-            <Notices isHome={isHome} matchId={matchId} />
+            <Notices isHome={isHome} isPlan={isPlan} matchId={matchId} />
             {isHome ? <Chats /> : null}
           </AiNeedContext.Provider>
         </NavContext.Provider>
@@ -220,10 +226,10 @@ describe("one notice at a time, safety first", () => {
     expect(shown()).toEqual([]);
   });
 
-  it("says it is paused in a chat too, where Send would only wait", async () => {
+  it("says it is paused in Plan a date too, where Send would only wait", async () => {
     await show(
       { automation: { paused: true } },
-      { isHome: false, matchId: "lea" },
+      { isHome: false, isPlan: true, matchId: "lea" },
     );
     expect(shown()).toEqual(["paused"]);
   });

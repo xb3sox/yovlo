@@ -39,6 +39,7 @@ import { nextRowIndex, tabStopId } from "~/modules/yovlo/lib/list-keys";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 
 import type { KeyboardEvent } from "react";
+import type { Detail } from "~/modules/yovlo/components/panel/kit";
 import type { Move } from "~/modules/yovlo/lib/learn";
 import type { Conversation } from "~/modules/yovlo/lib/storage";
 
@@ -238,6 +239,22 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
   );
 };
 
+/** The button does what it says: planning opens the planner, writing starts. */
+const ctaOf = ({ kind, conversation: { draft } }: Move) => {
+  if (kind !== "confirm" && draft)
+    return draft.kind === "date" ? "reviewInvite" : "review";
+  return kind === "send" ? "review" : kind;
+};
+
+/** Where that button leads. */
+export const moveDetail = (move: Move): Detail => {
+  const cta = ctaOf(move);
+  const { matchId } = move.conversation;
+  return cta === "date"
+    ? { screen: "plan", matchId }
+    : { screen: "chat", matchId, write: cta === "reply" || cta === "revive" };
+};
+
 /** The one thing worth doing now, with its own primary button. */
 export const NextMove = ({ move }: { move: Move }) => {
   const { t, locale } = useT();
@@ -247,25 +264,7 @@ export const NextMove = ({ move }: { move: Move }) => {
   // A yes without a day is not "your plan": the label says how it stands.
   const plan = c.date?.stage === "proposed" ? c.date : null;
   const planAt = whenOf(plan?.when);
-  // The button does what it says: planning opens the planner, writing starts.
-  const cta =
-    move.kind !== "confirm" && c.draft
-      ? c.draft.kind === "date"
-        ? "reviewInvite"
-        : "review"
-      : move.kind === "send"
-        ? "review"
-        : move.kind;
-  const open = () =>
-    nav.open(
-      cta === "date"
-        ? { screen: "plan", matchId: c.matchId }
-        : {
-            screen: "chat",
-            matchId: c.matchId,
-            write: cta === "reply" || cta === "revive",
-          },
-    );
+  const cta = ctaOf(move);
 
   return (
     <Card className="shadow-float flex flex-col gap-4 rounded-4xl p-5">
@@ -323,7 +322,7 @@ export const NextMove = ({ move }: { move: Move }) => {
         className="w-full"
         // Back from the chat returns the keyboard here.
         data-match={c.matchId}
-        onClick={open}
+        onClick={() => nav.open(moveDetail(move))}
       >
         {t(`today.cta.${isHello ? (c.draft ? "reviewHello" : "hello") : cta}`)}
       </Button>

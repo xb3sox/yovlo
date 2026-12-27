@@ -78,11 +78,12 @@ const LOCALES = {
     tabs: ["Chats", "Dates"],
     search: en.chats.search,
     settings: "Settings",
-    askOut: "Ask ",
+    askOut: en.chat.askOut,
     when: "When",
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
-    undo: "Restore previous reply",
+    another: en.chat.redo,
+    undo: en.chat.undoChoice,
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
     help: "Contact us",
@@ -91,11 +92,12 @@ const LOCALES = {
     tabs: ["المحادثات", "المواعيد"],
     search: ar.chats.search,
     settings: "الإعدادات",
-    askOut: "ادعُ ",
+    askOut: ar.chat.askOut,
     when: "متى",
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
-    undo: "استرجاع النص السابق",
+    another: ar.chat.redo,
+    undo: ar.chat.undoChoice,
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
     help: "تواصل معنا",
@@ -104,11 +106,12 @@ const LOCALES = {
     tabs: ["Chats", "Citas"],
     search: es.chats.search,
     settings: "Ajustes",
-    askOut: "Invitar a ",
+    askOut: es.chat.askOut,
     when: "Cuándo",
     sent: "Mensajes enviados",
     dateWithMia: "Cita con Mia",
-    undo: "Recuperar respuesta anterior",
+    another: es.chat.redo,
+    undo: es.chat.undoChoice,
     suggested: "Respuesta sugerida",
     openTinder: "Abrir Tinder",
     help: "Escríbenos",
@@ -202,7 +205,7 @@ for (const [locale, l] of Object.entries(LOCALES))
         "Coffee sounds perfect, any favorite spot?",
       );
       await draft.fill("My unfinished reply");
-      await page.getByRole("button", { name: "How about Saturday?" }).click();
+      await page.getByRole("button", { name: l.another }).click();
       await expect(draft).toHaveValue("How about Saturday?");
       await page.getByRole("button", { name: l.undo }).click();
       await expect(draft).toHaveValue("My unfinished reply");
@@ -343,7 +346,7 @@ test("an option that went out is not sent twice from a reopened panel", async ({
   });
   await page.reload();
   await page.locator('[data-match="m-chat"]').click();
-  await page.getByRole("button", { name: text }).click();
+  await page.getByRole("button", { name: "Try another" }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator("#state-m-chat")).toHaveText(/Sending/);
   // Tinder takes it, but YOVLO never reads the chat again.
@@ -548,12 +551,13 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         page.getByRole("heading", { name: l.chat.draftUnsent }),
       ).toBeVisible();
       // Every control there is: the rest moved into the menu.
-      await expectScreen("chat", [DRAFT], [], 8);
+      await expectScreen("chat", [DRAFT], [], 7);
 
       await open([...people, sara]);
       await tab(l.tab.dates);
-      // Every control there is: both dates, this week, Pause and Settings.
-      await expectScreen("dates", [l.date.proposed], ["Museum café"], 8);
+      // Every control there is: both dates, this week and Settings. Pause
+      // shows only while something runs by itself.
+      await expectScreen("dates", [l.date.proposed], ["Museum café"], 7);
 
       await open([noa, lea, jess], {
         id: "p1",
@@ -756,7 +760,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         exact: true,
       });
       const askOut = page.getByRole("button", {
-        name: l.chat.askOut.replace("{{name}}", "Lea"),
+        name: l.chat.askOut,
       });
       const says = {
         connect: l.ai.pick,

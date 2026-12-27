@@ -26,11 +26,12 @@ website and dashboard. Colors, type, shapes, components and voice live in
   messages stopped, paused, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
 - Anything that runs by itself says so on Chats, and Pause stays in the header.
 - A chat and the date planner have no bottom bar: Back leads out. Everything rare is behind "…": ask for a number,
-  Snapchat or Instagram, Notes, Open in Tinder.
-- The reply sits at the bottom in one order: tone, text, versions, Send, Write another / Not like me. The text box is always
-  there, with or without a draft or an AI. Words the user typed are never lost: they stay until sent, and can be
-  restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
-- After Send: "Sent to Noa" and who is next, until they answer.
+  Snapchat or Instagram, Not like me, Notes, Open in Tinder.
+- The draft is the last bubble, with quiet links under it: Undo, Try another, Tone. Ask out and Send stay at the bottom.
+  The text box is always there, with or without a draft or an AI. Words the user typed are never lost: they stay until
+  sent, and can be restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
+- Exactly one Pause or Resume on a screen, only while something runs by itself or is paused (`one-pause.test.tsx`).
+- After Send: "Sent to Noa", Ask out and "Next: Lina", until they answer.
 - Dates leads with the next confirmed date as one green ticket, then "Did you meet?" once per date, then what waits,
   "This week", and past dates on tap.
 - Moods are words, never emoji.

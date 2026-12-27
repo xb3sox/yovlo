@@ -16,6 +16,8 @@ import { Switch } from "@workspace/ui-web/switch";
 import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
 import { useT } from "~/modules/yovlo/lib/hooks";
 
+import { HeaderPause } from "./pause";
+
 import type { KeyboardEvent, ReactNode } from "react";
 import type { TranslationKey } from "~/modules/yovlo/lib/i18n";
 import type { Outbox } from "~/modules/yovlo/lib/storage";
@@ -68,9 +70,12 @@ export const ScreenHeader = ({
   title,
   right,
   onBack,
+  hasResume,
 }: {
   title: ReactNode;
   right?: ReactNode;
+  /** This screen has its own Resume. */
+  hasResume?: boolean;
   /** Back to a view inside this screen, not to the screen before it. */
   onBack?: () => void;
 }) => {
@@ -90,6 +95,7 @@ export const ScreenHeader = ({
       <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight rtl:tracking-normal">
         {title}
       </h1>
+      <HeaderPause hasResume={hasResume} />
       {right}
     </div>
   );

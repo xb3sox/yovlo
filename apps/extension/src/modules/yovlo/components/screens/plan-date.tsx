@@ -290,7 +290,7 @@ const PlanForm = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenHeader title={t("plan.title", { name: c.name })} />
+      <ScreenHeader title={t("plan.title", { name: c.name })} hasResume />
 
       {c.date ? (
         removing ? (

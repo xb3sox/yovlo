@@ -1,5 +1,7 @@
 import { expect } from "@playwright/test";
 
+import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
+import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -14,12 +16,12 @@ const LOCALES = {
   en: {
     paused: "Auto is paused",
     hold: "Autopilot is about to send a message",
-    cancel: "Cancel, keep as draft",
+    cancel: en.chat.autoHold.cancel,
   },
   ar: {
     paused: "الوضع التلقائي متوقف مؤقتًا",
     hold: "الوضع التلقائي على وشك إرسال رسالة",
-    cancel: "إلغاء، خلّها مسودة",
+    cancel: ar.chat.autoHold.cancel,
   },
 } as const;
 

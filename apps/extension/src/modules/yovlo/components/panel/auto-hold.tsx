@@ -1,31 +1,13 @@
-import { useEffect, useState } from "react";
-
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { AUTO_HOLD_MS, holdLeft } from "~/modules/yovlo/lib/auto-draft";
-import { useAutoHold, useConversations, useT } from "~/modules/yovlo/lib/hooks";
+import { AUTO_HOLD_MS } from "~/modules/yovlo/lib/auto-draft";
+import { useConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { outboxOp } from "~/modules/yovlo/lib/outbox";
 
+import { PauseButton, useHold } from "./pause";
+
 import type { AutoHold } from "~/modules/yovlo/lib/storage";
-
-/** The message Autopilot is about to type, and the seconds left. */
-export const useHold = () => {
-  const hold = useAutoHold();
-  const [now, setNow] = useState(Date.now);
-  // Until the Tinder tab types it or the window goes stale: Cancel still
-  // works at 0s (the tab checks again right before its click).
-  const left = holdLeft(hold, now);
-
-  useEffect(() => {
-    if (!hold) return;
-    // Shows within a tick of the window opening (an older `now` reads none).
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [hold]);
-
-  return hold && left !== null ? { hold, left } : null;
-};
 
 /**
  * Autopilot's next message, a few seconds before the Tinder tab types it:
@@ -78,13 +60,16 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
       >
         {hold.text}
       </p>
-      <Button
-        variant="secondary"
-        className="h-auto min-h-11 w-full whitespace-normal"
-        onClick={() => void outboxOp({ kind: "keep", ref: hold })}
-      >
-        <Icons.X /> {t("chat.autoHold.cancel")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          className="h-auto min-h-11 flex-1 whitespace-normal"
+          onClick={() => void outboxOp({ kind: "keep", ref: hold })}
+        >
+          <Icons.X /> {t("chat.autoHold.cancel")}
+        </Button>
+        <PauseButton from="chats" />
+      </div>
     </section>
   );
 };

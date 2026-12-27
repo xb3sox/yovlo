@@ -161,9 +161,7 @@ for (const [locale, story] of Object.entries(STORIES))
       });
 
       // Plan a date from the same chat, and send it with one more tap.
-      await button(page, copy.chat.askOut.replace("{{name}}", "Lea"))
-        .first()
-        .click({ timeout: 20_000 });
+      await button(page, copy.chat.askOut).first().click({ timeout: 20_000 });
       await button(page, copy.plan.write).click();
       await expect(button(page, copy.chat.sendInvite)).toBeEnabled({
         timeout: 20_000,

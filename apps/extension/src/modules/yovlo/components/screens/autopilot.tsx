@@ -212,7 +212,7 @@ const AutoSwitch = ({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="max-h-[90dvh] gap-4 overflow-y-auto rounded-t-3xl p-5"
+          className="text-foreground max-h-[90dvh] gap-4 overflow-y-auto rounded-t-3xl p-5"
         >
           <SheetTitle className="text-xl font-bold">{ask}</SheetTitle>
           <SheetDescription>{warn}</SheetDescription>
