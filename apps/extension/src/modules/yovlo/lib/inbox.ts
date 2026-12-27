@@ -26,8 +26,8 @@ interface InboxInput {
 }
 
 /**
- * The Chats screen: each person once, in the first group that fits. Possible
- * scams are never the next step.
+ * Home: who needs an answer, each once. Quiet chats are only `next`, once
+ * nobody waits; possible scams come last and are never `next`.
  */
 export const inboxOf = (
   chats: Conversation[],
@@ -54,22 +54,18 @@ export const inboxOf = (
   };
   const due = moves.filter(({ conversation: c }) => !isOldMatch(c, now));
   const mine = due.filter(({ conversation }) => !isAuto(conversation));
-  const auto = due.filter(({ conversation }) => isAuto(conversation));
-  const [next = null, ...later] = mine;
-
-  const seen = new Set<string>();
-  const once = (list: Conversation[]) =>
-    list.filter((c) => !seen.has(c.matchId) && seen.add(c.matchId));
-  if (next) seen.add(next.conversation.matchId);
-  const newestFirst = [...chats].sort((a, b) => b.updatedAt - a.updatedAt);
+  const waiting = [
+    ...mine.filter((m) => m.kind !== "revive").map((m) => m.conversation),
+    ...chats.filter(
+      (c) => c.flags?.length && c.messages.at(-1)?.role === "them",
+    ),
+  ];
+  const isOut = new Set(toCheck.map((c) => c.matchId));
 
   return {
-    next,
-    scams: once(newestFirst.filter((c) => c.flags?.length)),
-    yours: once([...toCheck, ...later.map((m) => m.conversation)]),
-    auto: once(auto.map((m) => m.conversation)),
-    rest: once(newestFirst),
-    /** People who wait for the user; a chat that went quiet does not. */
-    waiting: mine.filter((m) => m.kind !== "revive").length,
+    next: mine[0] ?? null,
+    people: [...toCheck, ...waiting.filter((c) => !isOut.has(c.matchId))],
+    /** A message that may be out is something to check, not to answer. */
+    waiting: waiting.filter((c) => !isOut.has(c.matchId)).length,
   };
 };

@@ -14,7 +14,6 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
 import { Notices } from "~/modules/yovlo/components/panel/notices";
-import { HeaderPause } from "~/modules/yovlo/components/panel/pause";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
 import { Autopilot } from "~/modules/yovlo/components/screens/autopilot";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
@@ -44,17 +43,12 @@ import {
 } from "~/modules/yovlo/lib/telemetry";
 import { forgetUnsent } from "~/modules/yovlo/lib/unsent";
 
-import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
+import type { Detail, Nav } from "~/modules/yovlo/components/panel/kit";
 
 /** How the screen on show arrived: picks its enter animation. */
 type Arrival = "none" | "tab" | "forward" | "back";
 
-const TABS = [
-  ["chats", Icons.MessagesSquare],
-  ["dates", Icons.CalendarHeart],
-] as const;
-
-/** The shell: first run, or header + one screen + bottom navigation. */
+/** The shell: first run, or home, or one screen with Back. */
 export const App = () => {
   const { t, locale, rtl } = useT();
   useLocaleMirror();
@@ -65,7 +59,6 @@ export const App = () => {
   useSelectorBrokenTracking();
   const settings = useSettings();
   const aiOk = useAiOk();
-  const [tab, setTab] = useState<Tab>("chats");
   const [stack, setStack] = useState<Detail[]>([]);
   const [arrival, setArrival] = useState<Arrival>("none");
   const detail = stack.at(-1) ?? null;
@@ -78,16 +71,14 @@ export const App = () => {
 
   const nav = useMemo<Nav>(
     () => ({
-      tab,
       detail,
-      go: (next) => {
+      home: () => {
         scrolls.current = [];
         restore.current = null;
         cameFrom.current = null;
         cancelAnimationFrame(retry.current);
         setArrival("tab");
         setStack([]);
-        setTab(next);
         window.scrollTo(0, 0);
       },
       open: (next) => {
@@ -110,7 +101,7 @@ export const App = () => {
         setStack((s) => s.slice(0, -1));
       },
     }),
-    [tab, detail],
+    [detail],
   );
 
   // After the revealed screen has rendered, put it back where it was.
@@ -152,20 +143,17 @@ export const App = () => {
     forgetUnsent();
   }, [onboarded]);
 
-  // One job at a time: these two have their own main button at the bottom.
-  const hasBar = detail?.screen !== "chat" && detail?.screen !== "plan";
-
   const screenKey = `${stack.length}:${
     detail
       ? `${detail.screen}${"matchId" in detail ? detail.matchId : ""}${"page" in detail ? detail.page : ""}`
-      : tab
+      : "home"
   }`;
 
   const need = useAiNeedState(
     account,
     screenKey,
     // Chats shows it once a draft has failed.
-    detail !== null || (tab === "chats" && aiOk === false),
+    detail !== null || aiOk === false,
   );
 
   // Each keyed screen mounts once per navigation, including consecutive pushes.
@@ -182,7 +170,7 @@ export const App = () => {
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={locale}
-      className="bg-background text-foreground min-h-screen font-sans"
+      className="bg-background text-foreground flex min-h-screen flex-col font-sans"
     >
       {!settings.onboarded ? (
         <FirstRun />
@@ -198,9 +186,30 @@ export const App = () => {
               <Icons.LogoText aria-hidden className="h-9 w-20 shrink-0" />
               <span className="sr-only">{BRAND}</span>
               <SiteSwitcher />
-              <div className="ms-auto">
-                {tab === "chats" ? null : <HeaderPause />}
-              </div>
+              <span className="ms-auto" />
+              <Button
+                size="icon"
+                variant="ghost"
+                className={cn(HIT, "size-10")}
+                onClick={() => {
+                  chatListStore.reset();
+                  nav.open({ screen: "search" });
+                }}
+                aria-label={t("chats.search")}
+                title={t("chats.search")}
+              >
+                <Icons.Search />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className={cn(HIT, "size-10")}
+                onClick={() => nav.open({ screen: "dates" })}
+                aria-label={t("tab.dates")}
+                title={t("tab.dates")}
+              >
+                <Icons.CalendarHeart />
+              </Button>
               <Button
                 size="icon"
                 variant="ghost"
@@ -214,14 +223,24 @@ export const App = () => {
             </header>
           )}
 
-          <main className={cn("px-4", hasBar && "pb-28", detail && "pt-3")}>
+          <main
+            className={cn(
+              "px-4",
+              detail ? "pt-3" : "flex flex-1 flex-col",
+              // These two end in their own button.
+              detail &&
+                detail.screen !== "chat" &&
+                detail.screen !== "plan" &&
+                "pb-6",
+            )}
+          >
             <AiNeedContext.Provider value={need}>
               <Notices
                 matchId={
                   detail && "matchId" in detail ? detail.matchId : undefined
                 }
                 isPlan={detail?.screen === "plan"}
-                isHome={!detail && tab === "chats"}
+                isHome={!detail}
                 isAutopilot={detail?.screen === "autopilot"}
               />
               <div
@@ -229,7 +248,10 @@ export const App = () => {
                 tabIndex={-1}
                 key={screenKey}
                 data-arrival={arrival}
-                className="yovlo-screen outline-none"
+                className={cn(
+                  "yovlo-screen outline-none",
+                  !detail && "flex flex-1 flex-col",
+                )}
               >
                 {detail?.screen === "chat" ? (
                   <ChatScreen
@@ -247,62 +269,14 @@ export const App = () => {
                   <Week />
                 ) : detail?.screen === "autopilot" ? (
                   <Autopilot />
-                ) : tab === "chats" ? (
-                  <Chats />
-                ) : (
+                ) : detail?.screen === "dates" ? (
                   <Dates />
+                ) : (
+                  <Chats />
                 )}
               </div>
             </AiNeedContext.Provider>
           </main>
-
-          {/* The bar floats: people scroll behind it, never cut by a line. */}
-          <div
-            hidden={!hasBar}
-            aria-hidden
-            className="from-background pointer-events-none fixed inset-x-0 bottom-0 z-10 h-24 bg-linear-to-t from-30% to-transparent"
-          />
-          <nav
-            aria-label={BRAND}
-            hidden={!hasBar}
-            className="fixed inset-x-4 bottom-4 z-10 flex justify-center gap-2.5 [&[hidden]]:hidden"
-          >
-            <div className="bg-card shadow-float flex min-w-0 rounded-full p-1.5">
-              {TABS.map(([value, Icon]) => {
-                const on = !detail && tab === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-current={on ? "page" : undefined}
-                    onClick={() => nav.go(value)}
-                    className={cn(
-                      "flex min-h-11 min-w-24 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors",
-                      on
-                        ? "bg-muted text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <Icon aria-hidden className="size-5 shrink-0" />
-                    {t(`tab.${value}`)}
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              aria-label={t("chats.search")}
-              title={t("chats.search")}
-              aria-current={detail?.screen === "search" ? "page" : undefined}
-              onClick={() => {
-                chatListStore.reset();
-                if (detail?.screen !== "search") nav.open({ screen: "search" });
-              }}
-              className="bg-card shadow-float hover:bg-muted flex size-14 shrink-0 items-center justify-center rounded-full transition-colors"
-            >
-              <Icons.Search aria-hidden className="size-5" />
-            </button>
-          </nav>
         </NavContext.Provider>
       )}
     </div>

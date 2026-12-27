@@ -43,7 +43,6 @@ const openPanel = async (
     ],
   });
   await page.reload();
-  await page.getByRole("button", { name: "Chats", exact: true }).click();
   return page;
 };
 

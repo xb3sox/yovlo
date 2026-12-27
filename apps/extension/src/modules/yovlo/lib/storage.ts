@@ -74,10 +74,6 @@ export const MODES: Record<Mode, Actions> = {
   autopilot: { swipe: "off", chat: "auto", followUp: "auto", askOut: "ask" },
 };
 
-/** Any "auto" asks once for the Tinder risk checkbox. */
-export const needsRiskAck = (riskAccepted: boolean, actions: Actions) =>
-  !riskAccepted && Object.values(actions).includes("auto");
-
 /** The user turned every message action off: YOVLO writes nothing by itself. */
 export const isAllOff = ({ like: _like, ...messages }: Actions) =>
   Object.values(messages).every((level) => level === "off");
@@ -92,10 +88,6 @@ export const withoutAuto = (actions: Actions): Actions => ({
 
 export const hasAuto = (actions: Actions) =>
   Object.values(actions).some((level) => level === "auto");
-
-/** Messages go out by themselves (Like for me alone sends none). */
-export const hasAutoMessages = ({ like: _like, ...messages }: Actions) =>
-  hasAuto(messages);
 
 /** "Send replies" is on: first messages, replies and follow-ups, to everyone. */
 export const sendsReplies = ({

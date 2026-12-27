@@ -75,7 +75,7 @@ const seed = {
 /** Labels the test clicks, per panel language. */
 const LOCALES = {
   en: {
-    tabs: ["Chats", "Dates"],
+    dates: en.tab.dates,
     search: en.chats.search,
     settings: "Settings",
     askOut: en.chat.askOut,
@@ -89,7 +89,7 @@ const LOCALES = {
     help: "Contact us",
   },
   ar: {
-    tabs: ["المحادثات", "المواعيد"],
+    dates: ar.tab.dates,
     search: ar.chats.search,
     settings: "الإعدادات",
     askOut: ar.chat.askOut,
@@ -103,7 +103,7 @@ const LOCALES = {
     help: "تواصل معنا",
   },
   es: {
-    tabs: ["Chats", "Citas"],
+    dates: es.tab.dates,
     search: es.chats.search,
     settings: "Ajustes",
     askOut: es.chat.askOut,
@@ -180,12 +180,12 @@ for (const [locale, l] of Object.entries(LOCALES))
 
       const tab = (name: string) =>
         page.getByRole("button", { name, exact: true }).click();
-      const [chats, dates] = l.tabs;
 
-      // Two places, and a search button beside them.
-      const primary = page.getByRole("navigation").getByRole("button");
-      await expect(primary).toHaveText([chats, dates, ""]);
-      await expect(primary.first()).toHaveAttribute("aria-current", "page");
+      // Everything else is one tap away, in the header.
+      for (const name of [l.search, l.dates, l.settings])
+        await expect(
+          page.getByRole("banner").getByRole("button", { name, exact: true }),
+        ).toBeVisible();
       await tab(l.search);
       const search = page.getByRole("searchbox");
       await expect(search).toBeFocused();
@@ -220,7 +220,6 @@ for (const [locale, l] of Object.entries(LOCALES))
       ).toBeVisible();
       await expectHealthy(page, errors, "plan");
 
-      // Writing and planning have no bottom bar: back, and back again.
       const copy = { en, ar, es }[locale as "en" | "ar" | "es"];
       const back = page.getByRole("button", {
         name: copy.common.back,
@@ -229,7 +228,10 @@ for (const [locale, l] of Object.entries(LOCALES))
       await back.click();
       await expect(draft).toHaveValue("My unfinished reply");
       await back.click();
-      await tab(dates);
+      // The chat was opened from search.
+      await expect(search).toBeVisible();
+      await back.click();
+      await tab(l.dates);
       await expect(page.getByText(l.dateWithMia)).toBeVisible();
       await expectHealthy(page, errors, "dates");
 
@@ -241,7 +243,8 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expectHealthy(page, errors, "this week");
 
       // Settings: the list, then every page behind it, each scanned.
-      await primary.first().click();
+      await back.click();
+      await back.click();
       await page.getByRole("button", { name: l.settings }).click();
       await expect(page.locator("[data-page]")).toHaveCount(7);
       await expectHealthy(page, errors, "settings");
@@ -446,12 +449,12 @@ const paintedIn = (page: Page, token: string) =>
       );
   }, token);
 
-/** Controls that are whole on the screen, above the tabs. */
+/** Controls that are whole on the screen, above the dock. */
 const wholeControls = (page: Page) =>
   page.evaluate(() => {
-    // The bottom bar covers what is under it; a chat has none.
-    const bar = document.querySelector("nav")!.getBoundingClientRect();
-    const floor = bar.height ? bar.top : window.innerHeight;
+    // The dock covers what is under it; only home has one.
+    const dock = document.querySelector("[data-dock]");
+    const floor = dock?.getBoundingClientRect().top ?? window.innerHeight;
     return [
       ...document.querySelectorAll(
         "button, a[href], textarea, input, [role=switch]",
@@ -459,7 +462,7 @@ const wholeControls = (page: Page) =>
     ].filter((el) => {
       const box = el.getBoundingClientRect();
       return (
-        !el.closest("nav") &&
+        !el.closest("[data-dock]") &&
         // Selects and switches keep a hidden input nobody sees.
         !el.closest("[aria-hidden=true]") &&
         box.width > 0 &&
@@ -523,8 +526,8 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       };
 
       await open(people);
-      await expect(page.getByText(l.plan.unconfirmed)).toBeVisible();
-      await expectScreen("chats", [l.plan.unconfirmed, l.chat.ready], [], 5);
+      await expect(page.getByText(l.date.proposed)).toBeVisible();
+      await expectScreen("chats", [l.date.proposed, l.chat.ready], [], 5);
       // No strip at the edge: nothing kept free for a scrollbar, and the page
       // color behind everything. (Headless Chrome hides the scrollbar itself.)
       expect(
@@ -541,8 +544,8 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       await open([...people, sara, tom]);
       await expectScreen(
         "chats with dates",
-        [l.plan.unconfirmed, l.chat.ready, l.date.agreed],
-        [l.date.confirmed],
+        [l.date.proposed, l.chat.ready, l.date.agreed],
+        [/Sara/, l.date.confirmed],
         5,
       );
 
@@ -592,7 +595,7 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       conversations: [
         { ...tom, draft: { text: DRAFT, at: now } },
         { ...mia, draft: { text: DRAFT, at: now } },
-        // Mia is the next step, so Zoe shows the same as a row.
+        // Two dates to confirm: each says so.
         {
           ...mia,
           matchId: "m-zoe",
@@ -610,7 +613,6 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
     await expectTheme(page, "light");
 
     // 320 px: a date's label is whole, also beside "Ready".
-    await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
     for (const [id, label] of [
       ["m-tom", l.date.agreed],
       ["m-zoe", l.date.proposed],
@@ -717,8 +719,10 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
               : { text },
         });
       });
+      let isOllamaUp = true;
       await context.route("http://localhost:11434/**", (route) =>
-        route.abort("connectionrefused"),
+        // Up: it thinks until Stop, so the chat at rest can be compared.
+        isOllamaUp ? undefined : route.abort("connectionrefused"),
       );
 
       const page = await context.newPage();
@@ -750,9 +754,6 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         await expect(page.locator('[data-match="m-chat"]')).toBeVisible();
       };
       const openChat = async () => {
-        await page
-          .getByRole("button", { name: l.tab.chats, exact: true })
-          .click();
         await page.locator('[data-match="m-chat"]').click();
       };
       const write = page.getByRole("button", {
@@ -791,16 +792,13 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         signIn: { name: l.ai.signIn, href: /\/auth\/login$/ },
         freeUsed: { name: l.account.upgrade, href: /\/pricing$/ },
       }[state];
-      const floor = async () =>
-        (await page.locator("nav").boundingBox())?.y ??
-        page.viewportSize()!.height;
-      /** The words and the button, whole and above any tabs. */
+      /** The words and the button, whole on the screen. */
       const expectStep = async (name: string) => {
         await expect(page.getByText(says).first()).toBeVisible();
         const box = await step.boundingBox();
         expect(box, name).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
-          await floor(),
+          page.viewportSize()!.height,
         );
         await expect(page.getByText(l.ai.err.offline)).toHaveCount(0);
         if (isOff) await expect(cloud).not.toBeChecked();
@@ -819,9 +817,14 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       await open({ ollamaModel: "llama3" });
       const inList = await wholeControls(page);
       await openChat();
+      // The row said Write, so it writes.
+      await page
+        .getByRole("button", { name: l.chat.stop, exact: true })
+        .click();
       await expect(write).toBeVisible();
       const inChat = await wholeControls(page);
 
+      isOllamaUp = false;
       await open();
       await expect
         .poll(() => wholeControls(page), "chats")
@@ -865,7 +868,10 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
           page.getByRole("link", { name: l.account.upgrade }),
         ).toBeInViewport();
       else await expect(page.locator('[data-page="ownAi"]')).toBeInViewport();
-      await page.getByRole("navigation").getByRole("button").first().click();
+      if (!opensHere)
+        await page
+          .getByRole("button", { name: l.common.back, exact: true })
+          .click();
 
       await openChat();
       await askOut.click();
@@ -984,7 +990,6 @@ test("a refusal by YOVLO Cloud is said as such, and Cloud is tried again", async
       async () => (await chrome.storage.local.get("cloudAi")).cloudAi,
     );
   await expect.poll(eligible).toBe(true);
-  await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
   await page.locator('[data-match="m-chat"]').click();
   const write = page.getByRole("button", { name: l.chat.write, exact: true });
   await write.click();
@@ -1034,7 +1039,6 @@ test("an Ollama nobody tested can write, and that clears the notice", async ({
   const banner = page.getByRole("button", { name: l.ai.banner });
   await expect(banner).toBeVisible();
 
-  await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
   await page.locator('[data-match="m-chat"]').click();
   const connect = page.getByRole("button", { name: l.ai.connect });
   await expect(connect).toBeVisible();

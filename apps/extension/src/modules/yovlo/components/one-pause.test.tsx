@@ -69,9 +69,8 @@ const at = (key: string) => {
 
 const NOW = new Date(2026, 11, 24, 10, 0).getTime();
 const nav: Nav = {
-  tab: "chats",
   detail: null,
-  go: () => undefined,
+  home: () => undefined,
   open: () => undefined,
   back: () => undefined,
 };

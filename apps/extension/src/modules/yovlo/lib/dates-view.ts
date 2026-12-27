@@ -1,6 +1,8 @@
 /**
  * The Dates screen's upcoming view, grouped. Pure: the clock is a parameter.
  */
+import { intlLocale } from "@workspace/shared/utils";
+
 import { datesOf, whenOf } from "./journey";
 
 import type { Conversation } from "./storage";
@@ -18,7 +20,7 @@ export interface DatesView {
   featuredDays: number;
 }
 
-const startOfDay = (ms: number) => {
+export const startOfDay = (ms: number) => {
   const d = new Date(ms);
   d.setHours(0, 0, 0, 0);
   return d.getTime();
@@ -27,6 +29,19 @@ const startOfDay = (ms: number) => {
 /** Whole calendar days from `now` to `at` in local time (23:00 → 01:00 = 1). */
 export const dayDiff = (at: number, now: number) =>
   Math.round((startOfDay(at) - startOfDay(now)) / 86_400_000);
+
+/** "tomorrow", "Tuesday" or "14 March", whichever is clear from today. */
+export const dayName = (at: number, now: number, locale: string) => {
+  const days = dayDiff(at, now);
+  return days < 2
+    ? new Intl.RelativeTimeFormat(intlLocale(locale), {
+        numeric: "auto",
+      }).format(days, "day")
+    : new Intl.DateTimeFormat(
+        intlLocale(locale),
+        days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" },
+      ).format(at);
+};
 
 /** Split the upcoming dates (soonest first) into the three groups. */
 export const datesView = (

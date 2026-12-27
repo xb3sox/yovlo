@@ -31,17 +31,21 @@ import type { Root } from "react-dom/client";
 // Each state is rendered by its real screen; the fill it sits on must be the
 // right one, and a word plus an icon must say the same.
 
+const find = (path: string) =>
+  path
+    .split(".")
+    .reduce<unknown>(
+      (at, part) => (at as Record<string, unknown> | undefined)?.[part],
+      en,
+    );
+
 /** The real English text, without loading the i18n runtime. */
 vi.mock("@workspace/i18n", async (original) => ({
   ...(await original<object>()),
   useTranslation: () => ({
     t: (key: string, values: Record<string, unknown> = {}) => {
-      const text = key
-        .split(".")
-        .reduce<unknown>(
-          (at, part) => (at as Record<string, unknown> | undefined)?.[part],
-          en,
-        );
+      const text =
+        find(key) ?? find(`${key}_${values.count === 1 ? "one" : "other"}`);
       return (typeof text === "string" ? text : key).replace(
         /\{\{(\w+)\}\}/g,
         (_, name: string) => String(values[name]),
@@ -112,11 +116,11 @@ const tom = person("tom", "Tom", {
   date: { stage: "confirmed", at: NOW, when: "Sat 7 pm" },
 });
 
+const open = vi.fn<Nav["open"]>();
 const nav: Nav = {
-  tab: "chats",
   detail: null,
-  go: () => undefined,
-  open: () => undefined,
+  home: () => undefined,
+  open,
   back: () => undefined,
 };
 
@@ -332,7 +336,7 @@ describe("not sent yet is peach", () => {
   });
 
   it("Autopilot's message while it waits, and nothing else on its card", async () => {
-    await show(<AutoHoldBar />, [lea], {
+    await show(<AutoHoldBar isHome={false} />, [lea], {
       autoHold: {
         matchId: "lea",
         text: DRAFT,
@@ -343,20 +347,14 @@ describe("not sent yet is peach", () => {
     expect(peach()).toHaveLength(1);
   });
 
-  it("a waiting reply sits on peach in the next step", async () => {
-    await show(<Chats />, [lea]);
-    expect(fillOf(byText(DRAFT))).toBe("bg-draft");
-  });
-
-  it("the reply in a date to confirm has a pencil and the words", async () => {
+  it("a reply in a date to confirm says Ready with a pencil", async () => {
     await show(<Chats />, [{ ...mia, draft: lea.draft }]);
-    expect(fillOf(byText(DRAFT))).toBe("bg-draft");
-    const label = byText("Draft, not sent");
+    const label = byText("Ready");
     expect(fillOf(label)).toBe("bg-draft");
     expect(hasIcon(label, "pencil")).toBe(true);
   });
 
-  it.each(QUEUE)("the next move, %s: %s", async (_, look, stored) => {
+  it.each(QUEUE)("a date to confirm, %s: %s", async (_, look, stored) => {
     const c = { ...mia, matchId: "lea", name: "Lea" };
     await show(
       <Chats />,
@@ -364,10 +362,7 @@ describe("not sent yet is peach", () => {
       stored(DRAFT, "sent"),
     );
     // Only words that are not out yet are called a draft.
-    expect(host.textContent?.includes("Draft, not sent")).toBe(
-      look === "draft",
-    );
-    expect(host.textContent?.includes(DRAFT)).toBe(look === "draft");
+    expect(host.textContent?.includes("Ready")).toBe(look === "draft");
   });
 
   it("a first message that is ready, and nothing else there", async () => {
@@ -378,9 +373,11 @@ describe("not sent yet is peach", () => {
       }),
       person("noa", "Noa", { messages: [] }),
     ]);
-    const opener = byText("Hi Ana");
-    expect(fillOf(opener)).toBe("bg-draft");
-    expect(peach()).toEqual([opener.parentElement]);
+    const ready = byText("Ready");
+    expect(ready.closest("[data-match]")).toBe(
+      host.querySelector('[data-match="ana"]'),
+    );
+    expect(peach()).toEqual([ready]);
     expect(fillOf(byText("Noa"))).toBe("bg-card");
   });
 
@@ -574,14 +571,15 @@ const goesOut = () =>
     await out;
   });
 
-/** Lea's reply where Chats can show it: up close, in a row, or as an opener. */
-const LISTS: [string, Conversation[], Conversation["messages"], RegExp][] = [
-  ["the next step", [], lea.messages, /reply to Lea is ready/i],
-  ["a row", [mia], lea.messages, /Ready/],
-  ["a first message", [], [], /Say hi to Lea/],
+/** Lea's reply where home can show it: alone, among others, or as an opener. */
+const LISTS: [string, Conversation[], Conversation["messages"]][] = [
+  ["the only row", [], lea.messages],
+  ["a row", [mia], lea.messages],
+  ["a first message", [], []],
 ];
 
-describe.each(LISTS)("Lea's reply in %s", (_, others, messages, ready) => {
+describe.each(LISTS)("Lea's reply in %s", (_, others, messages) => {
+  const ready = /Ready/;
   const chat = { ...lea, messages, draft: { text: DRAFT, at: DRAFTED } };
   const row = () => host.textContent ?? "";
   const screen = <Chats />;
@@ -595,7 +593,11 @@ describe.each(LISTS)("Lea's reply in %s", (_, others, messages, ready) => {
     expect(ready.test(row())).toBe(isDraft);
     expect(peachNow().length > 0).toBe(isDraft);
     // Nor is it asked for again in other words.
-    if (!isDraft) expect(row()).not.toMatch(/Ready|ready|Reply to Lea|say hi/i);
+    if (!isDraft)
+      // Sent: she is off the list altogether.
+      expect(
+        host.querySelector('[data-match="lea"]')?.textContent ?? "",
+      ).not.toMatch(/Ready|Write|Open/);
   });
 
   it("agrees with the box on words of your own", async () => {
@@ -776,17 +778,12 @@ describe("a plan is peach until it is confirmed, then green", () => {
     expect(hasIcon(label, "clock")).toBe(true);
   });
 
-  it("the next move shows the waiting plan as one peach box", async () => {
+  it("a plan to confirm is one peach label on a plain row", async () => {
     await show(<Chats />, [mia]);
-    const label = byText("Your plan, not confirmed");
-    expect(fillOf(label)).toBe("bg-draft");
+    const label = byText("Pending");
     expect(hasIcon(label, "clock")).toBe(true);
-    expect(label.parentElement?.textContent).toMatch(
-      /Sat, Dec 26, 7:00\sPM · Café Sol$/,
-    );
-    expect(label.parentElement?.children).toHaveLength(2);
-    // The card itself is an outline, not an ink fill.
-    expect(fillOf(byText("Confirm the date with Mia"))).toBe("bg-card");
+    expect(peach()).toEqual([label]);
+    expect(fillOf(host.querySelector('[data-match="mia"]'))).toBe("bg-card");
   });
 
   it("a second date to confirm says Pending", async () => {
@@ -947,7 +944,7 @@ describe("the rest is never peach", () => {
     }
   });
 
-  it("people are plain rows on a card; a possible scam keeps its red outline", async () => {
+  it("people are plain rows; a possible scam comes last, with no nudge to answer", async () => {
     await show(<Chats />, [
       mia,
       lea,
@@ -963,7 +960,12 @@ describe("the rest is never peach", () => {
     const row = (id: string) => host.querySelector(`[data-match="${id}"]`);
     expect(fillOf(row("lea"))).toBe("bg-card");
     expect(row("lea")?.className).not.toContain("destructive");
-    expect(row("jess")?.className).toContain("border-destructive");
+    expect(fillOf(row("jess"))).toBe("bg-card");
+    expect(row("jess")?.textContent).not.toMatch(/Ready|Write|Open/);
+    expect(
+      [...host.querySelectorAll<HTMLElement>("[data-match]")].at(-1)?.dataset
+        .match,
+    ).toBe("jess");
   });
 });
 
@@ -984,6 +986,21 @@ describe("the words match what is true", () => {
     expect(host.textContent).not.toContain(en.ai.err.rate);
   });
 
+  it("words typed while the first draft is on its way win", async () => {
+    vi.mocked(draftFor).mockReturnValueOnce(
+      new Promise((resolve) => {
+        setTimeout(() => resolve({ text: DRAFT }), 2000);
+      }),
+    );
+    await show(<ChatScreen matchId="noa" write />, [person("noa", "Noa")]);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(byText(en.chat.stop)).toBeTruthy();
+    await type("hey you");
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(host.querySelector("textarea")?.value).toBe("hey you");
+    expect(host.querySelector("textarea")?.ariaBusy).not.toBe("true");
+  });
+
   it("a blocked AI names a button that is on this screen", async () => {
     vi.mocked(draftFor).mockResolvedValueOnce({
       text: "",
@@ -995,5 +1012,122 @@ describe("the words match what is true", () => {
     expect(host.textContent).toContain(en.ai.err.permission);
     expect(en.ai.err.permission).not.toContain(en.settings.test);
     expect(byText(en.ai.open).closest("button")).not.toBeNull();
+  });
+});
+
+describe("home", () => {
+  const dated = (id: string, name: string, when: string) =>
+    person(id, name, { date: { stage: "confirmed", at: NOW, when } });
+  const done = (kind: string, ago: number, more = {}) => ({
+    kind,
+    name: "Lea",
+    matchId: "lea",
+    at: NOW - ago,
+    ...more,
+  });
+  const dock = () => host.querySelector("[data-dock]")?.textContent;
+
+  it("counts who needs an answer", async () => {
+    await show(<Chats />, [lea, mia]);
+    expect(host.querySelector("h1")?.textContent).toBe("2 to answer");
+  });
+
+  it("a row does what it says: Write starts writing, Ready only opens", async () => {
+    await show(<Chats />, [
+      lea,
+      person("noa", "Noa"),
+      person("ana", "Ana", {
+        messages: [],
+        preview: { role: "them", content: "Are you around?" },
+      }),
+    ]);
+    for (const [id, tag, write] of [
+      ["lea", "Ready", false],
+      ["noa", "Write", true],
+      // Not read yet: Tinder opens it first, then it is written.
+      ["ana", "Open", true],
+    ] as const) {
+      const row = host.querySelector<HTMLElement>(`[data-match="${id}"]`);
+      expect(row?.textContent).toContain(tag);
+      await act(async () => row?.click());
+      expect(open).toHaveBeenLastCalledWith({
+        screen: "chat",
+        matchId: id,
+        write,
+      });
+    }
+  });
+
+  it("says what was done today, and nothing about zeros", async () => {
+    await show(<Chats />, [lea], {
+      activity: [
+        done("sent", HOUR),
+        done("invite", HOUR),
+        done("date", HOUR),
+        done("sent", 30 * HOUR),
+      ],
+      // Liking is off: its count is not today's news.
+      likeState: { day: "2026-12-24", likes: 7, skips: 0 },
+    });
+    expect(byText("Today:").parentElement?.textContent).toBe(
+      "Today: 2 replies, 1 date",
+    );
+    await show(<Chats />, [lea], { activity: [] });
+    expect(host.textContent).not.toContain("Today:");
+  });
+
+  it("shows the next confirmed date in green, with how many follow", async () => {
+    const day = (n: number) => new Date(NOW + n * 24 * HOUR).toISOString();
+    await show(<Chats />, [
+      dated("zoe", "Zoe", day(3)),
+      dated("ana", "Ana", day(1)),
+    ]);
+    const ticket = [...host.querySelectorAll("button")].find((b) =>
+      b.textContent?.startsWith("Ana, tomorrow"),
+    );
+    expect(ticket?.textContent).toMatch(/and 1 more/);
+    expect(fillOf(ticket ?? null)).toBe("bg-success");
+  });
+
+  it("says a message went out by itself, for a moment", async () => {
+    await show(<Chats />, [lea], {
+      activity: [done("sent", 1_000, { via: "auto" })],
+    });
+    expect(dock()).toContain("Sent to Lea");
+    expect(dock()).toContain(en.status.pause);
+    await act(() => vi.advanceTimersByTimeAsync(6_000));
+    expect(dock()).not.toContain("Sent to Lea");
+  });
+
+  it("never says so for a message you sent yourself", async () => {
+    await show(<Chats />, [lea], {
+      activity: [done("sent", 1_000, { via: "panel" })],
+    });
+    expect(dock()).not.toContain("Sent to Lea");
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+  ])("Cancel in time (%s) says the draft is kept", async (isInTime, isSaid) => {
+    vi.mocked(sendMessage).mockResolvedValue(isInTime);
+    await show(<Chats />, [lea], {
+      autoHold: { matchId: "lea", text: DRAFT, at: NOW },
+    });
+    expect(dock()).toBeUndefined();
+    await act(async () =>
+      (byText(en.chat.autoHold.cancel) as HTMLButtonElement).click(),
+    );
+    await browserStorage.removeItem("local:autoHold");
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(dock()?.includes("Not sent. Lea's draft is kept.")).toBe(isSaid);
+  });
+
+  it("without chats, says what to do and still has the dock", async () => {
+    await show(<Chats />, []);
+    // No Tinder tab here: that comes first.
+    expect(host.querySelector("h1")?.textContent).toBe(en.status.coaching);
+    expect(byText(en.common.openTinder)).toBeTruthy();
+    expect(dock()).toContain(en.status.pause);
   });
 });

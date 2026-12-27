@@ -1,3 +1,4 @@
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
@@ -13,7 +14,12 @@ import type { AutoHold } from "~/modules/yovlo/lib/storage";
  * Autopilot's next message, a few seconds before the Tinder tab types it:
  * Cancel keeps it as a draft for the user to send (or not).
  */
-export const AutoHoldBar = () => {
+export const AutoHoldBar = ({
+  isHome,
+}: {
+  /** The dock on home shows the card. */
+  isHome: boolean;
+}) => {
   const { t } = useT();
   const held = useHold();
 
@@ -24,12 +30,23 @@ export const AutoHoldBar = () => {
       <p role="status" className="sr-only">
         {held ? t("chat.autoHold.label") : ""}
       </p>
-      {held ? <HoldCard {...held} /> : null}
+      {held && !isHome ? <HoldCard {...held} className="mb-4" /> : null}
     </>
   );
 };
 
-const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
+export const HoldCard = ({
+  hold,
+  left,
+  className,
+  onKept,
+}: {
+  hold: AutoHold;
+  left: number;
+  className?: string;
+  /** Cancelled in time: it stays a draft. */
+  onKept?: (name: string) => void;
+}) => {
   const { t } = useT();
   const name =
     useConversations().find((c) => c.matchId === hold.matchId)?.name ?? "";
@@ -37,7 +54,10 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
   return (
     <section
       aria-label={t("chat.autoHold.label")}
-      className="bg-card shadow-float mb-4 flex flex-col gap-3 overflow-hidden rounded-3xl p-4"
+      className={cn(
+        "bg-card shadow-float flex flex-col gap-3 overflow-hidden rounded-3xl p-4",
+        className,
+      )}
     >
       <div aria-hidden className="flex items-center gap-3">
         <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
@@ -64,7 +84,9 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
         <Button
           variant="secondary"
           className="h-auto min-h-11 flex-1 whitespace-normal"
-          onClick={() => void outboxOp({ kind: "keep", ref: hold })}
+          onClick={async () => {
+            if (await outboxOp({ kind: "keep", ref: hold })) onKept?.(name);
+          }}
         >
           <Icons.X /> {t("chat.autoHold.cancel")}
         </Button>

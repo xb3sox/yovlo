@@ -138,9 +138,10 @@ for (const [locale, story] of Object.entries(STORIES))
       await page.locator(`[data-match="${LEA}"]`).click({ timeout: 20_000 });
       const box = page.getByRole("textbox", { name: copy.chat.suggested });
       // A chat Tinder only listed so far: one tap shows it there,
-      // YOVLO reads it and writes the draft by itself.
+      // YOVLO reads it and writes the draft.
       await button(page, copy.common.openInTinder).click();
       await expect(box).toHaveValue(reply, { timeout: 20_000 });
+      await expect(box).toHaveAttribute("aria-busy", "false");
       // Nothing goes out before the tap.
       await expect(sent).toHaveCount(0);
       await expectNoA11yViolations(page, `journey draft (${locale}, ${mode})`);

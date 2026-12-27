@@ -12,7 +12,7 @@ import { isAllOff, KEYS, MODES, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
 import { SettingsScreen } from "./screens/settings";
 
-import type { Detail, Nav, SettingsPage, Tab } from "./panel/kit";
+import type { Detail, Nav, SettingsPage } from "./panel/kit";
 import type { Root } from "react-dom/client";
 
 const account = vi.hoisted(() => ({
@@ -66,11 +66,10 @@ vi.mock("~/config/app", () => ({
 }));
 
 const open = vi.fn<(detail: Detail) => void>();
-const go = vi.fn<(tab: Tab) => void>();
+const home = vi.fn<() => void>();
 const nav: Nav = {
-  tab: "chats",
   detail: null,
-  go,
+  home,
   open,
   back: () => undefined,
 };
@@ -103,6 +102,10 @@ beforeEach(() => {
   vi.stubGlobal("chrome", fakeBrowser);
   vi.useFakeTimers({ shouldAdvanceTime: true });
   fakeBrowser.reset();
+  fakeBrowser.permissions.getAll = async () => ({
+    permissions: [],
+    origins: [],
+  });
   resetFakeSecrets();
   open.mockClear();
   account.now = {
@@ -129,10 +132,10 @@ describe("Delete all data", () => {
         (el) => el.textContent?.trim() === en.settings.wipe,
       );
     await act(async () => wipe()?.click());
-    expect(go).not.toHaveBeenCalled();
+    expect(home).not.toHaveBeenCalled();
     await act(async () => wipe()?.click());
     await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(go).toHaveBeenCalledWith("chats");
+    expect(home).toHaveBeenCalledOnce();
   });
 });
 

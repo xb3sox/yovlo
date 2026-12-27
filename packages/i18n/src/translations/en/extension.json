@@ -211,24 +211,13 @@
   },
   "mode": {
     "autopilot": "Autopilot",
-    "copilot": "Copilot",
     "region": "Autopilot is not available in the EU, EEA and UK for now, or when your country is unknown. YOVLO uses Copilot: you approve every message.",
     "notNow": "Not now",
     "riskAck": "I accept this risk",
     "autoOn": "Turn on"
   },
   "today": {
-    "activity": "Recent activity",
-    "cta": {
-      "review": "Review reply",
-      "reviewInvite": "Review invitation",
-      "confirm": "Check and confirm",
-      "date": "Plan the date",
-      "reply": "Write a reply",
-      "revive": "Write a message",
-      "hello": "Say hi",
-      "reviewHello": "Review message"
-    }
+    "activity": "Recent activity"
   },
   "status": {
     "paused": "Paused",
@@ -243,14 +232,6 @@
     "autoPausedDesc": "Tinder changed, so YOVLO stopped acting on its own. Drafts still work.",
     "autoDisabledDesc": "Automatic actions are temporarily disabled. You can still review drafts."
   },
-  "move": {
-    "confirm": "Confirm the date with {{name}}",
-    "send": "Your reply to {{name}} is ready",
-    "date": "Ask {{name}} out",
-    "reply": "Reply to {{name}}",
-    "revive": "Bring {{name}} back",
-    "hello": "Say hi to {{name}}"
-  },
   "activity": {
     "like": "Liked {{name}}",
     "pass": "Passed {{name}}",
@@ -261,9 +242,6 @@
     "superLike": "Super Liked {{name}}"
   },
   "chats": {
-    "allHandled": "Autopilot handles these chats",
-    "yourTurn": "Your turn",
-    "scam": "Possible scam",
     "empty": "New chats show up here.",
     "search": "Search by name",
     "searchPlaceholder": "Search by name",
@@ -272,11 +250,23 @@
     "results_one": "{{count}} chat",
     "results_other": "{{count}} chats",
     "noOne": "No one is waiting",
-    "newMatch": "New match. Say hi.",
-    "everyoneElse": "Everyone else",
-    "showAll": "Show all {{n}}",
-    "waitingForYou_one": "{{count}} person is waiting for you",
-    "waitingForYou_other": "{{count}} people are waiting for you"
+    "newMatch": "New match",
+    "none": "No chats yet",
+    "noneDesc": "Match with someone and they show up here.",
+    "today": "Today:",
+    "open": "Open",
+    "write": "Write",
+    "nextDate": "{{name}}, {{when}}",
+    "toAnswer_one": "{{count}} to answer",
+    "toAnswer_other": "{{count}} to answer",
+    "likes_one": "{{count}} like",
+    "likes_other": "{{count}} likes",
+    "replies_one": "{{count}} reply",
+    "replies_other": "{{count}} replies",
+    "dates_one": "{{count}} date",
+    "dates_other": "{{count}} dates",
+    "moreDates_one": "{{date}} and {{count}} more",
+    "moreDates_other": "{{date}} and {{count}} more"
   },
   "date": {
     "proposed": "Pending",
@@ -333,7 +323,8 @@
     "resumeSend": "Resume to send",
     "done": "Done",
     "notYet": "Not yet",
-    "neverAuto": "Never send here by itself"
+    "neverAuto": "Never send here by itself",
+    "keptFor": "Not sent. {{name}}'s draft is kept."
   },
   "memory": {
     "none": "YOVLO hasn't read {{name}} yet.",

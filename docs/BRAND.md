@@ -134,7 +134,7 @@ Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md
 - **Messages:** round bubbles with one tight corner, yours at the end side, theirs at the start side.
 - **Cards:** white on the grey page, 28 px corners, a soft shadow (`shadow-soft`), no line. In dark the card is lighter than the page and has no shadow.
 - **Plans and other boxes inside a card:** 20 px. **Icon tiles:** 44 px with 14 px corners. **Fields:** 14 px.
-- **What floats** (the tab bar, a sheet): `shadow-float`. Nothing else floats.
+- **What floats** (the dock, a sheet): `shadow-float`. Nothing else floats.
 - **Glow:** a soft blue and green light behind the setup screens only. Never peach, never behind the logo.
 - **Buttons and labels:** full pills. Everything mirrors in Arabic.
 

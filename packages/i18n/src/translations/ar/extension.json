@@ -211,24 +211,13 @@
   },
   "mode": {
     "autopilot": "الوضع التلقائي",
-    "copilot": "وضع المساعد",
     "region": "الوضع التلقائي غير متاح حاليًا في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة، أو حين لا نعرف بلدك. يعمل YOVLO بوضع المساعد: أنت توافق على كل رسالة.",
     "notNow": "ليس الآن",
     "riskAck": "أقبل هذه المخاطرة",
     "autoOn": "تفعيل"
   },
   "today": {
-    "activity": "آخر النشاط",
-    "cta": {
-      "review": "راجع الرد",
-      "reviewInvite": "راجع الدعوة",
-      "confirm": "تحقق وأكّد",
-      "date": "خطط للموعد",
-      "reply": "اكتب ردًا",
-      "revive": "اكتب رسالة",
-      "hello": "قل مرحبًا",
-      "reviewHello": "راجع الرسالة"
-    }
+    "activity": "آخر النشاط"
   },
   "status": {
     "paused": "متوقف مؤقتًا",
@@ -243,14 +232,6 @@
     "autoPausedDesc": "تغيّر تيندر، لذلك توقف YOVLO عن التصرف وحده. المسودات ما زالت تعمل.",
     "autoDisabledDesc": "الإجراءات التلقائية متوقفة مؤقتًا. يمكنك مراجعة المسودات."
   },
-  "move": {
-    "confirm": "أكّد الموعد مع {{name}}",
-    "send": "ردك على {{name}} جاهز",
-    "date": "ادعُ {{name}} للخروج",
-    "reply": "رد على {{name}}",
-    "revive": "أعد الحديث مع {{name}}",
-    "hello": "قل مرحبًا لـ {{name}}"
-  },
   "activity": {
     "like": "إعجاب: {{name}}",
     "pass": "تخطّي: {{name}}",
@@ -261,9 +242,6 @@
     "superLike": "سوبر لايك لـ {{name}}"
   },
   "chats": {
-    "allHandled": "الوضع التلقائي يتولى هذه المحادثات",
-    "yourTurn": "دورك",
-    "scam": "احتيال محتمل",
     "empty": "تظهر المحادثات الجديدة هنا.",
     "search": "ابحث بالاسم",
     "searchPlaceholder": "ابحث بالاسم",
@@ -276,15 +254,43 @@
     "results_many": "{{count}} محادثة",
     "results_other": "{{count}} محادثة",
     "noOne": "لا أحد ينتظرك",
-    "newMatch": "مطابقة جديدة. قل مرحبًا.",
-    "everyoneElse": "البقية",
-    "showAll": "عرض الكل ({{n}})",
-    "waitingForYou_zero": "لا أحد ينتظرك",
-    "waitingForYou_one": "شخص واحد ينتظرك",
-    "waitingForYou_two": "شخصان ينتظرانك",
-    "waitingForYou_few": "{{count}} أشخاص ينتظرونك",
-    "waitingForYou_many": "{{count}} شخصًا ينتظرك",
-    "waitingForYou_other": "{{count}} شخص ينتظرك"
+    "newMatch": "مطابقة جديدة",
+    "none": "لا محادثات بعد",
+    "noneDesc": "عند مطابقتك مع أحد تظهر المحادثة هنا.",
+    "today": "اليوم:",
+    "open": "فتح",
+    "write": "كتابة",
+    "nextDate": "{{name}}، {{when}}",
+    "toAnswer_zero": "لا أحد ينتظرك",
+    "toAnswer_one": "محادثة بانتظار ردك",
+    "toAnswer_two": "محادثتان بانتظار ردك",
+    "toAnswer_few": "{{count}} محادثات بانتظار ردك",
+    "toAnswer_many": "{{count}} محادثة بانتظار ردك",
+    "toAnswer_other": "{{count}} محادثة بانتظار ردك",
+    "likes_zero": "لا إعجابات",
+    "likes_one": "إعجاب واحد",
+    "likes_two": "إعجابان",
+    "likes_few": "{{count}} إعجابات",
+    "likes_many": "{{count}} إعجابًا",
+    "likes_other": "{{count}} إعجاب",
+    "replies_zero": "لا ردود",
+    "replies_one": "رد واحد",
+    "replies_two": "ردّان",
+    "replies_few": "{{count}} ردود",
+    "replies_many": "{{count}} ردًا",
+    "replies_other": "{{count}} رد",
+    "dates_zero": "لا مواعيد",
+    "dates_one": "موعد واحد",
+    "dates_two": "موعدان",
+    "dates_few": "{{count}} مواعيد",
+    "dates_many": "{{count}} موعدًا",
+    "dates_other": "{{count}} موعد",
+    "moreDates_zero": "{{date}}",
+    "moreDates_one": "{{date}} وموعد آخر",
+    "moreDates_two": "{{date}} وموعدان آخران",
+    "moreDates_few": "{{date}} و{{count}} مواعيد أخرى",
+    "moreDates_many": "{{date}} و{{count}} موعدًا آخر",
+    "moreDates_other": "{{date}} و{{count}} موعد آخر"
   },
   "date": {
     "proposed": "بانتظار الرد",
@@ -341,7 +347,8 @@
     "resumeSend": "استئناف للإرسال",
     "done": "تم",
     "notYet": "ليس بعد",
-    "neverAuto": "عدم الإرسال هنا تلقائيًا"
+    "neverAuto": "عدم الإرسال هنا تلقائيًا",
+    "keptFor": "لم تُرسل. مسودة {{name}} محفوظة."
   },
   "memory": {
     "none": "YOVLO لم يقرأ {{name}} بعد.",

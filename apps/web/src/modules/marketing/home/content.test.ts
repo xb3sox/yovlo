@@ -59,7 +59,6 @@ const homeKeys = [
     "place",
     "confirmed",
     "invite",
-    "others.scam",
     "others.pending",
     "others.reply",
   ].map((key) => `sample.${key}`),

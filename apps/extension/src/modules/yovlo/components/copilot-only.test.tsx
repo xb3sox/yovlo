@@ -43,9 +43,8 @@ vi.mock("../lib/account", async (original) => ({
 }));
 
 const nav: Nav = {
-  tab: "chats",
   detail: null,
-  go: () => undefined,
+  home: () => undefined,
   open: () => undefined,
   back: () => undefined,
 };

@@ -800,11 +800,13 @@ const Suggestion = ({
     await draft();
   };
 
-  // "Write a reply" or "Ask number" was the tap: start on it, once.
+  const { need, canTry } = useAiNeed();
+  // "Write a reply" or "Ask number" was the tap: start on it, once. With
+  // nobody to write it, the chat says so and keeps the button.
   useEffect(() => {
     const start = setTimeout(() => {
       const way = takeWanted();
-      if (!way || (way === "auto" && (c.draft || text.trim()))) return;
+      if (!way || (way === "auto" && (need || c.draft || text.trim()))) return;
       void (way === "dislike" ? dislike() : draft({ way }));
     });
     return () => clearTimeout(start);
@@ -826,7 +828,6 @@ const Suggestion = ({
   };
 
   // Nothing to send, and nobody known to write it.
-  const { need, canTry } = useAiNeed();
   const needsAi = useNeedsAi(failed);
   const isStuck = need !== null && !busy && !c.draft && !text.trim();
   // The switch, its consent text and Write need the room.
@@ -875,7 +876,11 @@ const Suggestion = ({
           ref={box}
           dir="auto"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            // Typing while the first draft is on its way: they write it.
+            if (busy && !c.draft) stop();
+            setText(e.target.value);
+          }}
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
@@ -1116,7 +1121,7 @@ const SentTo = ({
         {askOut}
         <Button
           className={MAIN}
-          onClick={() => (move ? nav.open(moveDetail(move)) : nav.go("chats"))}
+          onClick={() => (move ? nav.open(moveDetail(move)) : nav.home())}
         >
           {move
             ? t("chat.next", { name: move.conversation.name })

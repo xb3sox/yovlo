@@ -9,7 +9,6 @@ import {
   sampleTimes,
 } from "~/modules/marketing/home/content";
 import { HomeSection, HomeTitle } from "~/modules/marketing/home/layout";
-import { PanelTabs } from "~/modules/marketing/home/panel";
 
 export const Plan = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
@@ -123,7 +122,6 @@ const Planner = async () => {
           </p>
         </div>
       </div>
-      <PanelTabs />
     </div>
   );
 };

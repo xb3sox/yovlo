@@ -16,9 +16,9 @@ import { resetFakeSecrets } from "./secrets.fake";
 import {
   KEYS,
   MODES,
-  hasAutoMessages,
   isAllOff,
   modeOf,
+  sendsReplies,
   storage,
 } from "./storage";
 
@@ -291,7 +291,8 @@ describe("the switch is its own", () => {
 
   it("sends and writes no messages", () => {
     const off = { chat: "off", followUp: "off", askOut: "off" } as const;
-    expect(hasAutoMessages({ ...MODES.copilot, like: "auto" })).toBe(false);
+    const actions = { ...MODES.copilot, like: "auto" } as const;
+    expect(sendsReplies({ actions, autoTo: "both" })).toBe(false);
     expect(isAllOff({ swipe: "off", ...off, like: "auto" })).toBe(true);
   });
 });

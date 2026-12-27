@@ -309,7 +309,7 @@ const DataPage = () => {
   const deleteAll = async () => {
     const left = await deleteAllData(user?.id ?? null).catch(() => null);
     // The next first run ends on Chats, not back here.
-    if (left !== null) nav.go("chats");
+    if (left !== null) nav.home();
     if (left === "done") return;
     toast.add({
       type: "error",

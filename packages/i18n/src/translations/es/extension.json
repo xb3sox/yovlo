@@ -211,24 +211,13 @@
   },
   "mode": {
     "autopilot": "Piloto automático",
-    "copilot": "Copilot",
     "region": "El piloto automático no está disponible por ahora en la UE, el EEE y el Reino Unido, ni cuando no sabemos tu país. YOVLO usa Copilot: tú apruebas cada mensaje.",
     "notNow": "Ahora no",
     "riskAck": "Acepto este riesgo",
     "autoOn": "Activar"
   },
   "today": {
-    "activity": "Actividad reciente",
-    "cta": {
-      "review": "Revisar respuesta",
-      "reviewInvite": "Revisar invitación",
-      "confirm": "Revisar y confirmar",
-      "date": "Planear la cita",
-      "reply": "Escribir una respuesta",
-      "revive": "Escribir un mensaje",
-      "hello": "Saludar",
-      "reviewHello": "Revisar mensaje"
-    }
+    "activity": "Actividad reciente"
   },
   "status": {
     "paused": "En pausa",
@@ -243,14 +232,6 @@
     "autoPausedDesc": "Tinder cambió, así que YOVLO dejó de actuar por su cuenta. Los borradores siguen funcionando.",
     "autoDisabledDesc": "Las acciones automáticas están desactivadas temporalmente. Puedes revisar los borradores."
   },
-  "move": {
-    "confirm": "Confirma la cita con {{name}}",
-    "send": "Tu respuesta a {{name}} está lista",
-    "date": "Invita a salir a {{name}}",
-    "reply": "Responde a {{name}}",
-    "revive": "Retoma con {{name}}",
-    "hello": "Saluda a {{name}}"
-  },
   "activity": {
     "like": "Like a {{name}}",
     "pass": "Pasaste a {{name}}",
@@ -261,9 +242,6 @@
     "superLike": "Super Like a {{name}}"
   },
   "chats": {
-    "allHandled": "El piloto automático lleva estos chats",
-    "yourTurn": "Te toca",
-    "scam": "Posible estafa",
     "empty": "Los chats nuevos aparecen aquí.",
     "search": "Buscar por nombre",
     "searchPlaceholder": "Buscar por nombre",
@@ -272,11 +250,23 @@
     "results_one": "{{count}} chat",
     "results_other": "{{count}} chats",
     "noOne": "Nadie te espera",
-    "newMatch": "Match nuevo. Saluda.",
-    "everyoneElse": "Los demás",
-    "showAll": "Ver los {{n}}",
-    "waitingForYou_one": "{{count}} persona te espera",
-    "waitingForYou_other": "{{count}} personas te esperan"
+    "newMatch": "Nuevo match",
+    "none": "Aún no hay chats",
+    "noneDesc": "Cuando hagas match, aparecerá aquí.",
+    "today": "Hoy:",
+    "open": "Abrir",
+    "write": "Escribir",
+    "nextDate": "{{name}}, {{when}}",
+    "toAnswer_one": "{{count}} por responder",
+    "toAnswer_other": "{{count}} por responder",
+    "likes_one": "{{count}} like",
+    "likes_other": "{{count}} likes",
+    "replies_one": "{{count}} respuesta",
+    "replies_other": "{{count}} respuestas",
+    "dates_one": "{{count}} cita",
+    "dates_other": "{{count}} citas",
+    "moreDates_one": "{{date}} y {{count}} más",
+    "moreDates_other": "{{date}} y {{count}} más"
   },
   "date": {
     "proposed": "Pendiente",
@@ -333,7 +323,8 @@
     "resumeSend": "Reanudar para enviar",
     "done": "Listo",
     "notYet": "Todavía no",
-    "neverAuto": "Nunca enviar aquí solo"
+    "neverAuto": "Nunca enviar aquí solo",
+    "keptFor": "No enviado. Se guardó el borrador para {{name}}."
   },
   "memory": {
     "none": "YOVLO aún no ha leído a {{name}}.",

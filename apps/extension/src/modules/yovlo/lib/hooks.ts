@@ -142,6 +142,15 @@ export const useSiteConversations = () => {
 };
 export const useLikeState = () =>
   useWatch<LikeState>(KEYS.likeState, DEFAULT_LIKE_STATE);
+/** A minute clock: "tomorrow" turns into "today" while the panel is open. */
+export const useNow = () => {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+};
 export const useAutomation = () =>
   useWatch<AutomationState>(KEYS.automation, DEFAULT_AUTOMATION);
 

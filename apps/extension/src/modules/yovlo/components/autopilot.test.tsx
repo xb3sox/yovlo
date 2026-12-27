@@ -47,9 +47,8 @@ vi.mock("../lib/account", async (original) => ({
 }));
 
 const nav: Nav = {
-  tab: "chats",
   detail: null,
-  go: () => undefined,
+  home: () => undefined,
   open: () => undefined,
   back: () => undefined,
 };
@@ -126,6 +125,10 @@ describe("the Autopilot page", () => {
     vi.stubGlobal("chrome", fakeBrowser);
     vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
     fakeBrowser.reset();
+    fakeBrowser.permissions.getAll = async () => ({
+      permissions: [],
+      origins: [],
+    });
     vi.spyOn(fakeBrowser.tabs, "query").mockImplementation((() =>
       Promise.resolve([{ url: "https://tinder.com/app/recs" }])) as never);
     host = document.body.appendChild(document.createElement("div"));

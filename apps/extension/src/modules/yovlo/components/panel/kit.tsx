@@ -25,13 +25,13 @@ import type { Conversation } from "~/modules/yovlo/lib/storage";
 
 // ── Navigation: a tab plus the detail screens on top. ──────────────
 
-export type Tab = "chats" | "dates";
 export type Detail =
   /** `write`: the tap already asked for a reply, so start on it. */
   | { screen: "chat"; matchId: string; write?: boolean }
   /** `retry`: an invitation that wasn't sent, to edit and send again. */
   | { screen: "plan"; matchId: string; retry?: Outbox }
   | { screen: "search" }
+  | { screen: "dates" }
   | { screen: "week" }
   | { screen: "autopilot" }
   /** No `page`: the list of them. */
@@ -48,9 +48,8 @@ export type SettingsPage =
   | "ownAi";
 
 export interface Nav {
-  tab: Tab;
   detail: Detail | null;
-  go: (tab: Tab) => void;
+  home: () => void;
   open: (detail: Detail) => void;
   back: () => void;
 }
@@ -299,33 +298,23 @@ export const EmptyState = ({
   </div>
 );
 
-/** A tappable row: avatar, title, subtitle, right side, chevron. No box: see `ROWS`. */
+/** A tappable row: avatar, title, subtitle, right side. No box: see `ROWS`. */
 export const Row = ({
   name,
   photo,
   title,
   subtitle,
-  draft,
   right,
-  flagged,
   onClick,
-  tabIndex,
-  onFocus,
   className,
   matchId,
 }: {
   name: string;
   photo?: string;
   title: ReactNode;
-  subtitle?: ReactNode;
-  /** Your words, not sent yet: shown on peach in place of the subtitle. */
-  draft?: string;
+  subtitle: ReactNode;
   right?: ReactNode;
-  flagged?: boolean;
   onClick: () => void;
-  /** For a list with one tab stop (arrow keys move inside it). */
-  tabIndex?: 0 | -1;
-  onFocus?: () => void;
   className?: string;
   /** Lets Back return the keyboard focus to this row. */
   matchId?: string;
@@ -333,83 +322,30 @@ export const Row = ({
   <button
     type="button"
     data-match={matchId}
-    data-flagged={flagged || undefined}
     onClick={onClick}
-    tabIndex={tabIndex}
-    onFocus={onFocus}
     className={cn(
-      "yovlo-press hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl border border-transparent px-3 py-2 text-start",
-      flagged && "border-destructive/40",
+      "yovlo-press hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2 text-start",
       className,
     )}
   >
-    <Avatar name={name} photo={photo} flagged={flagged} />
+    <Avatar name={name} photo={photo} />
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="truncate text-sm font-medium">{title}</span>
-      {draft ? (
-        <DraftLine text={draft} />
-      ) : subtitle ? (
-        // Its own direction, so a long message is cut at its end, not its start.
-        <span
-          dir="auto"
-          className={cn(
-            "truncate text-left text-xs [[dir=rtl]_&]:text-right",
-            flagged ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {subtitle}
-        </span>
-      ) : null}
+      {/* Its own direction, so a long message is cut at its end, not its start. */}
+      <span
+        dir="auto"
+        className="text-muted-foreground truncate text-left text-xs [[dir=rtl]_&]:text-right"
+      >
+        {subtitle}
+      </span>
     </span>
     {right}
-    <Icons.ChevronRight className="text-muted-foreground size-4 shrink-0 rtl:rotate-180" />
   </button>
 );
 
-/**
- * The list around `Row`s (each in an `li`): one card, a thin line between two
- * people. A possible scam has its own red outline instead, with space under it.
- */
+/** The list around `Row`s (each in an `li`): one card, a thin line between two people. */
 export const ROWS =
-  "bg-card shadow-soft flex flex-col rounded-3xl border border-transparent p-1 [&>li+li]:border-t [&>li:has([data-flagged])]:border-transparent [&>li:has([data-flagged])]:pb-2 [&>li:has([data-flagged])+li]:border-transparent";
-
-/** The first words of a reply that is not sent, on one line. */
-export const DraftLine = ({
-  text,
-  label,
-  isLarge,
-}: {
-  text: string;
-  /** Says it is not sent, where nothing around it does. */
-  label?: string;
-  /** To read, not just to recognize: up to three lines. */
-  isLarge?: boolean;
-}) => (
-  <span
-    className={cn(
-      "bg-draft text-draft-foreground max-w-full",
-      isLarge
-        ? "flex flex-col gap-1 rounded-2xl rounded-ee-md px-4 py-2.5 text-base"
-        : "self-start rounded-xl rounded-ee-[4px] px-2.5 py-0.5 text-xs",
-    )}
-  >
-    {label ? (
-      <span className="flex items-center gap-1 text-xs font-semibold">
-        <Icons.Pencil aria-hidden className="size-3 shrink-0" />
-        {label}
-      </span>
-    ) : null}
-    {/* Its own direction, so it is cut at its end; the shape is the panel's. */}
-    <span
-      dir="auto"
-      className={
-        isLarge ? "line-clamp-3 leading-snug break-words" : "block truncate"
-      }
-    >
-      {text}
-    </span>
-  </span>
-);
+  "bg-card shadow-soft flex flex-col rounded-3xl border border-transparent p-1 [&>li+li]:border-t";
 
 /** Small status pill. */
 export const Pill = ({

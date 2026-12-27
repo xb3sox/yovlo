@@ -12,11 +12,12 @@ import {
   EmptyState,
   HIT,
   Pill,
+  ScreenHeader,
   Section,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
-import { datesView, metToAsk } from "~/modules/yovlo/lib/dates-view";
-import { useSiteConversations, useT } from "~/modules/yovlo/lib/hooks";
+import { datesView, metToAsk, dayName } from "~/modules/yovlo/lib/dates-view";
+import { useSiteConversations, useT, useNow } from "~/modules/yovlo/lib/hooks";
 import { datesOf, whenOf } from "~/modules/yovlo/lib/journey";
 import { storage } from "~/modules/yovlo/lib/storage";
 import { confirmDate } from "~/modules/yovlo/lib/telemetry";
@@ -30,13 +31,9 @@ export const Dates = () => {
   const { t, locale } = useT();
   const nav = useNav();
   const conversations = useSiteConversations();
-  // A minute clock: "tomorrow" turns into "today" and a date that has started
-  // stops being the next one, even when nothing in storage changes.
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, []);
+  // A date that has started stops being the next one, even when nothing in
+  // storage changes.
+  const now = useNow();
   const { groups, upcoming, past } = useMemo(
     () => ({
       groups: datesView(conversations, now),
@@ -109,13 +106,10 @@ export const Dates = () => {
 
   return (
     <div className="flex flex-col gap-5">
+      <ScreenHeader title={t("tab.dates")} />
       {featured ? (
-        <NextDate c={featured} days={groups.featuredDays} />
-      ) : (
-        <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
-          {t("tab.dates")}
-        </h1>
-      )}
+        <NextDate c={featured} days={groups.featuredDays} now={now} />
+      ) : null}
       <DidYouMeet ask={metToAsk(conversations, now)} />
       {waiting.length ? (
         <Section title={t("dates.needsStep")}>{waiting.map(stepCard)}</Section>
@@ -153,7 +147,7 @@ export const Dates = () => {
               size="sm"
               variant="secondary"
               className={HIT}
-              onClick={() => nav.go("chats")}
+              onClick={() => nav.home()}
             >
               {t("dates.goChats")}
             </Button>
@@ -215,30 +209,31 @@ export const Dates = () => {
 };
 
 /** The next confirmed date: the screen's title and one green ticket. */
-const NextDate = ({ c, days }: { c: Conversation; days: number }) => {
+const NextDate = ({
+  c,
+  days,
+  now,
+}: {
+  c: Conversation;
+  days: number;
+  now: number;
+}) => {
   const { t, locale } = useT();
   const nav = useNav();
   const at = whenOf(c.date?.when);
   if (at === null) return null;
   const show = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(intlLocale(locale), options).format(at);
-  const day =
-    days < 2
-      ? new Intl.RelativeTimeFormat(intlLocale(locale), {
-          numeric: "auto",
-        }).format(days, "day")
-      : show(
-          days < 7 ? { weekday: "long" } : { day: "numeric", month: "long" },
-        );
+  const day = dayName(at, now, locale);
 
   return (
     <>
-      <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance break-words rtl:tracking-normal">
+      <h2 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance break-words rtl:tracking-normal">
         {t(days < 2 ? "dates.titleSoon" : "dates.titleOn", {
           name: c.name,
           day,
         })}
-      </h1>
+      </h2>
       <div className="bg-success text-success-foreground shadow-soft flex flex-col gap-4 rounded-3xl p-4">
         <div className="flex flex-wrap items-center gap-3">
           <span className="bg-card text-foreground flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl leading-none">

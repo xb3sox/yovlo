@@ -55,7 +55,7 @@ const inbox = (
     actions: MODES.copilot,
     autoTo: "both",
   };
-  const { next, waiting, ...groups } = inboxOf(
+  const { next, people, waiting } = inboxOf(
     chats,
     {
       moves: nextMoves(chats, chats.length),
@@ -69,36 +69,53 @@ const inbox = (
   return {
     next: next?.conversation.matchId,
     waiting,
-    ...Object.fromEntries(
-      Object.entries(groups).map(([k, list]) => [
-        k,
-        list.map((c) => c.matchId),
-      ]),
-    ),
+    people: people.map((c) => c.matchId),
   };
 };
 
-describe("the Chats screen", () => {
-  it("lists each person once, and a possible scam is never next", () => {
+describe("home", () => {
+  it("lists who needs an answer once; a possible scam is last and never next", () => {
     expect(inbox(EVERYONE)).toEqual({
       next: "noa",
-      waiting: 3,
-      scams: ["scam"],
-      yours: ["lina", "sam"],
-      auto: [],
-      rest: ["omar", "old"],
+      waiting: 4,
+      people: ["noa", "lina", "sam", "scam"],
     });
   });
 
+  it("a scam you already answered does not wait for you", () => {
+    const answered = {
+      ...scam,
+      messages: [...scam.messages, { role: "me" as const, content: "No." }],
+    };
+    expect(inbox([answered])).toMatchObject({ waiting: 0, people: [] });
+  });
+
+  it("a chat that went quiet is next, but nobody waits", () => {
+    const at = (days: number) => new Date(NOW - days * DAY).toISOString();
+    const quiet = chat("quiet", "me", {
+      messages: [
+        { role: "them", content: "Hey", sentAt: at(12) },
+        { role: "them", content: "Good weekend?", sentAt: at(12) },
+        { role: "me", content: "Great, yours?", sentAt: at(8) },
+      ],
+    });
+    expect(quiet.triage?.category).toBe("stale");
+    expect(inbox([quiet])).toEqual({ next: "quiet", waiting: 0, people: [] });
+  });
+
   it("does not count a match nobody wrote to for a week", () => {
-    expect(inbox([old])).toMatchObject({ waiting: 0, rest: ["old"] });
+    expect(inbox([old])).toEqual({
+      next: undefined,
+      waiting: 0,
+      people: [],
+    });
   });
 
   it("a message that may be out comes first, and is not counted", () => {
     expect(inbox([omar, noa, lina], { toCheck: [omar] })).toMatchObject({
       next: "noa",
       waiting: 2,
-      yours: ["omar", "lina"],
+      people: ["omar", "noa", "lina"],
     });
   });
 
@@ -109,13 +126,13 @@ describe("the Chats screen", () => {
     } as const;
     expect(inbox(EVERYONE, { settings })).toMatchObject({
       next: "sam",
-      waiting: 1,
-      auto: ["noa", "lina"],
+      waiting: 2,
+      people: ["sam", "scam"],
     });
     // Paused, or Tinder is closed: nobody else answers.
     expect(inbox(EVERYONE, { settings, canRun: false })).toMatchObject({
-      waiting: 3,
-      auto: [],
+      waiting: 4,
+      people: ["noa", "lina", "sam", "scam"],
     });
   });
 
@@ -141,7 +158,7 @@ describe("the Chats screen", () => {
     it("keeps an ordinary reply with Autopilot", () => {
       expect(inbox([withDraft()], { settings: auto })).toMatchObject({
         waiting: 0,
-        auto: ["noa"],
+        people: [],
       });
     });
 
@@ -156,7 +173,7 @@ describe("the Chats screen", () => {
       expect(inbox([c], { settings: auto })).toMatchObject({
         next: "noa",
         waiting: 1,
-        auto: [],
+        people: ["noa"],
       });
     });
   });

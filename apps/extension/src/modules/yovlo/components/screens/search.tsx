@@ -3,7 +3,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 
-import { ROWS } from "~/modules/yovlo/components/panel/kit";
+import { ROWS, ScreenHeader } from "~/modules/yovlo/components/panel/kit";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { chatListStore, matchesQuery } from "~/modules/yovlo/lib/chat-list";
 import { useSiteConversations, useT } from "~/modules/yovlo/lib/hooks";
@@ -29,8 +29,8 @@ export const Search = () => {
   const trimmed = query.trim();
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="sr-only">{t("chats.search")}</h1>
+    <div className="flex flex-col gap-3">
+      <ScreenHeader title={t("chats.search")} />
       <div className="relative">
         <Icons.Search
           aria-hidden

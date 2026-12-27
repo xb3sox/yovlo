@@ -13,6 +13,7 @@ import {
   useCopilotNotice,
   useRepliesNotice,
   useSavedSettings,
+  useSiteConversations,
   useSwipeNotice,
   useT,
   useTinderChanged,
@@ -78,7 +79,7 @@ export const Notices = ({
 
   return (
     <>
-      <AutoHoldBar />
+      <AutoHoldBar isHome={isHome} />
       {!isHolding && unsure ? <DeliveryCheck {...unsure} /> : null}
       {/* Always mounted, so screen readers announce the text when it appears. */}
       <div role="status">{isHolding || unsure ? null : status}</div>
@@ -126,6 +127,7 @@ const useStatus = (
   const hadSwipe = useSwipeNotice();
   const hadLevels = useRepliesNotice();
   const { paused } = useAutomation();
+  const hasChats = useSiteConversations().length > 0;
 
   // It stops what goes out by itself: nothing to say where that is off.
   if (stop)
@@ -153,7 +155,8 @@ const useStatus = (
         }
       />
     );
-  if (isHome && away)
+  // With no chats to show, home says it in full.
+  if (isHome && away && hasChats)
     return (
       <Notice
         icon={<Icons.Flame />}

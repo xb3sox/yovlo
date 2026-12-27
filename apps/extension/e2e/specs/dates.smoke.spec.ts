@@ -109,7 +109,6 @@ test("An invitation that wasn't sent keeps its text, day and time", async ({
     },
   );
   await page.reload();
-  await page.getByRole("button", { name: "Chats", exact: true }).click();
   await page.locator('[data-match="a"]').click();
   await page.getByRole("button", { name: "Edit date" }).click();
 

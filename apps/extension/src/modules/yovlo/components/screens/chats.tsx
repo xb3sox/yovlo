@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { intlLocale } from "@workspace/shared/utils";
 import { Button } from "@workspace/ui-web/button";
@@ -6,17 +6,10 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { Dock } from "~/modules/yovlo/components/panel/dock";
 import {
-  Avatar,
-  Card,
   DatePill,
-  DraftLine,
-  EmptyState,
   Pill,
   ROWS,
   Row,
-  Section,
-  ago,
-  flagText,
   lastLine,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
@@ -24,10 +17,15 @@ import { useAwayNotice } from "~/modules/yovlo/components/panel/notices";
 import { openChat } from "~/modules/yovlo/components/panel/shared";
 import { TesterSurvey } from "~/modules/yovlo/components/panel/survey";
 import { prefetchPhotoNotes } from "~/modules/yovlo/lib/ai";
+import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
-import { isNewMatch } from "~/modules/yovlo/lib/auto-draft";
+import { isNewMatch, isStub } from "~/modules/yovlo/lib/auto-draft";
+import { datesView, dayName, startOfDay } from "~/modules/yovlo/lib/dates-view";
 import {
+  useActivity,
   useAutomation,
+  useLikeState,
+  useNow,
   useSettings,
   useSiteConversations,
   useT,
@@ -35,16 +33,14 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { inboxOf } from "~/modules/yovlo/lib/inbox";
 import { matchesOf, whenOf } from "~/modules/yovlo/lib/journey";
+import { likesToday } from "~/modules/yovlo/lib/likes";
 import { nextRowIndex, tabStopId } from "~/modules/yovlo/lib/list-keys";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 
 import type { KeyboardEvent } from "react";
 import type { Detail } from "~/modules/yovlo/components/panel/kit";
 import type { Move } from "~/modules/yovlo/lib/learn";
-import type { Conversation } from "~/modules/yovlo/lib/storage";
-
-/** Everyone else, before "Show all". */
-const SHORT_LIST = 5;
+import type { ActivityKind, Conversation } from "~/modules/yovlo/lib/storage";
 
 /** Who needs the user, from what is saved now. */
 export const useInbox = () => {
@@ -67,62 +63,121 @@ export const useInbox = () => {
   };
 };
 
-/** Who needs you, best first; then everyone else. */
+/** Home: who needs an answer, best first. Everyone else is in Search. */
 export const Chats = () => {
   const { t } = useT();
-  const [isLong, setIsLong] = useState(false);
-  const { all, next, waiting, scams, yours, auto, rest } = useInbox();
+  const { all, people, waiting } = useInbox();
   const away = useAwayNotice();
+  const now = useNow();
   const matches = useMemo(() => matchesOf(all), [all]);
   useEffect(() => void prefetchPhotoNotes(matches), [matches]);
-  const shown = isLong ? rest : rest.slice(0, SHORT_LIST);
 
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
-        {waiting
-          ? t("chats.waitingForYou", { count: waiting })
-          : t(next || yours.length ? "tab.chats" : "chats.noOne")}
-      </h1>
-      {all.length ? null : (
-        <EmptyState
-          icon={<Icons.MessageCircle />}
-          text={t("chats.empty")}
-          action={
-            // The notice above already has this button.
-            away ? undefined : (
-              <Button size="lg" onClick={() => openChat()}>
-                {t("common.openTinder")}
-              </Button>
-            )
-          }
-        />
-      )}
-      {next ? <NextMove key={next.conversation.matchId} move={next} /> : null}
-      <Dock />
-      <Rows>
-        {scams.length ? <Group title={t("chats.scam")} chats={scams} /> : null}
-        {yours.length ? (
-          <Group title={t("chats.yourTurn")} chats={yours} />
-        ) : null}
-        {auto.length ? (
-          <Group title={t("chats.allHandled")} chats={auto} />
-        ) : null}
-        {rest.length ? (
-          <Group title={t("chats.everyoneElse")} chats={shown} />
-        ) : null}
-      </Rows>
-      {shown.length < rest.length ? (
-        <Button
-          variant="ghost"
-          className="-mt-3 h-11 self-start"
-          onClick={() => setIsLong(true)}
+    <div className="flex flex-1 flex-col gap-4">
+      {all.length ? (
+        <>
+          <div>
+            <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
+              {waiting
+                ? t("chats.toAnswer", { count: waiting })
+                : // A message to check is not an answer, but not nothing.
+                  t(people.length ? "tab.chats" : "chats.noOne")}
+            </h1>
+            <Today now={now} />
+          </div>
+          <NextDate chats={all} now={now} />
+          {people.length ? (
+            <Rows>
+              <ul aria-label={t("tab.chats")} className={ROWS}>
+                {people.map((c) => (
+                  <li key={c.matchId}>
+                    <ChatRow c={c} />
+                  </li>
+                ))}
+              </ul>
+            </Rows>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("chats.empty")}</p>
+          )}
+        </>
+      ) : (
+        <div
+          role="status"
+          className="my-auto flex flex-col items-center gap-3 px-4 text-center"
         >
-          {t("chats.showAll", { n: rest.length })}
-        </Button>
-      ) : null}
+          <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight text-balance rtl:tracking-normal">
+            {t(away ? `status.${away}` : "chats.none")}
+          </h1>
+          <p className="text-muted-foreground text-sm text-balance">
+            {t(away ? `status.${away}Desc` : "chats.noneDesc")}
+          </p>
+          <Button size="lg" className="mt-2" onClick={() => openChat()}>
+            {t("common.openTinder")}
+          </Button>
+        </div>
+      )}
       <TesterSurvey />
+      <Dock />
     </div>
+  );
+};
+
+/** What was done today, in one line. Nothing yet: no line. */
+const Today = ({ now }: { now: number }) => {
+  const { t, locale } = useT();
+  const { actions } = useSettings();
+  const { likes } = likesToday(useLikeState(), now);
+  const since = startOfDay(now);
+  const today = useActivity().filter((a) => a.at >= since);
+  const count = (...kinds: ActivityKind[]) =>
+    today.filter((a) => kinds.includes(a.kind)).length;
+  const replies = count("sent", "followUp", "invite");
+  const dates = count("date");
+  const done = [
+    actions.like === "auto" && likes > 0 && t("chats.likes", { count: likes }),
+    replies > 0 && t("chats.replies", { count: replies }),
+    dates > 0 && t("chats.dates", { count: dates }),
+  ].filter((text) => text !== false);
+  if (!done.length) return null;
+  return (
+    <p className="mt-1 text-sm">
+      <b className="font-semibold">{t("chats.today")}</b>{" "}
+      {done.join(locale === "ar" ? "، " : ", ")}
+    </p>
+  );
+};
+
+/** The next confirmed date, one tap from the rest. */
+const NextDate = ({ chats, now }: { chats: Conversation[]; now: number }) => {
+  const { t, locale } = useT();
+  const nav = useNav();
+  const { featured, confirmed } = datesView(chats, now);
+  const at = whenOf(featured?.date?.when);
+  if (!featured || at === null) return null;
+  const more = confirmed.filter((c) => (whenOf(c.date?.when) ?? 0) > now);
+  const time = new Intl.DateTimeFormat(intlLocale(locale), {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(at);
+  const text = t("chats.nextDate", {
+    name: featured.name,
+    when: `${dayName(at, now, locale)} ${time}`,
+  });
+  return (
+    <button
+      type="button"
+      onClick={() => nav.open({ screen: "dates" })}
+      className="yovlo-press bg-success text-success-foreground shadow-soft flex min-h-12 w-full items-center gap-3 rounded-3xl px-4 py-2 text-start text-sm font-semibold"
+    >
+      <Icons.CalendarHeart aria-hidden className="size-5 shrink-0" />
+      <span className="min-w-0 flex-1 break-words">
+        {more.length
+          ? t("chats.moreDates", { date: text, count: more.length })
+          : text}
+      </span>
+      <Icons.Check aria-hidden className="size-4 shrink-0" />
+      <span className="sr-only">{t("date.confirmed")}</span>
+    </button>
   );
 };
 
@@ -178,34 +233,27 @@ export const Rows = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-const Group = ({ title, chats }: { title: string; chats: Conversation[] }) => (
-  <Section title={title}>
-    <ul className={ROWS}>
-      {chats.map((c) => (
-        <li key={c.matchId}>
-          <ChatRow c={c} />
-        </li>
-      ))}
-    </ul>
-  </Section>
-);
-
 /** One person: their last words, or what is up with the chat. */
 export const ChatRow = ({ c }: { c: Conversation }) => {
-  const { t, locale } = useT();
+  const { t } = useT();
   const nav = useNav();
   const { out } = useSendStates();
   const state = out(c)?.state;
-  const sentAt = c.messages.at(-1)?.sentAt;
+  // A possible scam gets no nudge to answer.
+  const isYours = !state && !c.flags?.length;
+  const isNext =
+    isYours && !c.draft && !c.date && c.triage?.category === "needs_reply";
+  // Writes on the tap, unless nobody can or it would spend a free draft.
+  const { need, freeDrafts } = useAiNeed();
+  const isToWrite = isNext && need === null && freeDrafts === null;
 
   return (
     <Row
-      // Clear of the bottom bar when the keyboard scrolls it into view.
+      // Clear of the dock when the keyboard scrolls it into view.
       className="scroll-mt-4 scroll-mb-28"
       matchId={c.matchId}
       name={c.name}
       photo={c.photo}
-      flagged={Boolean(c.flags?.length)}
       title={
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <span className="min-w-[4ch] truncate">{c.name}</span>
@@ -213,9 +261,7 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
         </span>
       }
       subtitle={
-        c.flags?.length ? (
-          flagText(c, t)
-        ) : state ? (
+        state ? (
           <span className="whitespace-normal">{t(`chat.status.${state}`)}</span>
         ) : isNewMatch(c) ? (
           t("chats.newMatch")
@@ -224,117 +270,34 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
         )
       }
       right={
-        c.draft && !state && !c.flags?.length ? (
+        isYours && c.draft ? (
           <Pill tone="draft">
             <Icons.Pencil /> {t("chat.ready")}
           </Pill>
-        ) : sentAt ? (
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {ago(Date.parse(sentAt), locale)}
+        ) : isNext ? (
+          <span className="text-muted-foreground shrink-0 text-xs">
+            {t(
+              // Not read yet: Tinder opens it first.
+              isToWrite && !isStub(c) ? "chats.write" : "chats.open",
+            )}
           </span>
         ) : null
       }
-      onClick={() => nav.open({ screen: "chat", matchId: c.matchId })}
+      onClick={() =>
+        nav.open({ screen: "chat", matchId: c.matchId, write: isToWrite })
+      }
     />
   );
 };
 
-/** The button does what it says: planning opens the planner, writing starts. */
-const ctaOf = ({ kind, conversation: { draft } }: Move) => {
-  if (kind !== "confirm" && draft)
-    return draft.kind === "date" ? "reviewInvite" : "review";
-  return kind === "send" ? "review" : kind;
-};
-
-/** Where that button leads. */
-export const moveDetail = (move: Move): Detail => {
-  const cta = ctaOf(move);
-  const { matchId } = move.conversation;
-  return cta === "date"
+/** Where the next person's chat opens: planning, writing, or just the chat. */
+export const moveDetail = ({ kind, conversation }: Move): Detail => {
+  const { matchId, draft } = conversation;
+  return kind === "date" && !draft
     ? { screen: "plan", matchId }
-    : { screen: "chat", matchId, write: cta === "reply" || cta === "revive" };
+    : {
+        screen: "chat",
+        matchId,
+        write: !draft && (kind === "reply" || kind === "revive"),
+      };
 };
-
-/** The one thing worth doing now, with its own primary button. */
-export const NextMove = ({ move }: { move: Move }) => {
-  const { t, locale } = useT();
-  const nav = useNav();
-  const c = move.conversation;
-  const isHello = isNewMatch(c);
-  // A yes without a day is not "your plan": the label says how it stands.
-  const plan = c.date?.stage === "proposed" ? c.date : null;
-  const planAt = whenOf(plan?.when);
-  const cta = ctaOf(move);
-
-  return (
-    <Card className="shadow-float flex flex-col gap-4 rounded-4xl p-5">
-      <div className="flex items-center gap-3">
-        <Avatar name={c.name} photo={c.photo} className="size-14 text-lg" />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="text-lg leading-snug font-bold wrap-anywhere">
-            {isHello
-              ? t("move.hello", { name: c.name })
-              : t(`move.${move.kind}`, { name: c.name })}
-          </h2>
-          <span
-            dir="auto"
-            className="text-muted-foreground line-clamp-2 text-sm"
-          >
-            {isHello ? t("chats.newMatch") : lastLine(c, t("common.you"))}
-          </span>
-          {c.date && !plan ? <DatePill date={c.date} /> : null}
-        </span>
-      </div>
-      {c.draft ? (
-        <DraftLine
-          text={c.draft.text}
-          // "Your reply to X is ready" already says it.
-          label={
-            move.kind === "send" && !isHello
-              ? undefined
-              : t(
-                  c.draft.kind === "date"
-                    ? "plan.invitationUnsent"
-                    : "chat.draftUnsent",
-                )
-          }
-          isLarge
-        />
-      ) : null}
-      {plan ? (
-        <div className="bg-draft text-draft-foreground min-w-0 rounded-2xl px-4 py-2.5">
-          <p className="flex items-center gap-1.5 text-xs font-semibold">
-            <Icons.Clock aria-hidden className="size-3.5 shrink-0" />
-            {t("plan.unconfirmed")}
-          </p>
-          <p className="truncate text-sm">
-            <strong className="font-semibold">
-              {planAt === null
-                ? t("dates.noDay")
-                : shortDate(locale).format(planAt)}
-            </strong>
-            {plan.place ? ` · ${plan.place}` : null}
-          </p>
-        </div>
-      ) : null}
-      <Button
-        size="lg"
-        className="w-full"
-        // Back from the chat returns the keyboard here.
-        data-match={c.matchId}
-        onClick={() => nav.open(moveDetail(move))}
-      >
-        {t(`today.cta.${isHello ? (c.draft ? "reviewHello" : "hello") : cta}`)}
-      </Button>
-    </Card>
-  );
-};
-
-const shortDate = (locale: string) =>
-  new Intl.DateTimeFormat(intlLocale(locale), {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });

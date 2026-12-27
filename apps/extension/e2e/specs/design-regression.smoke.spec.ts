@@ -91,8 +91,15 @@ for (const [locale, strings] of [
         { exact: true },
       ),
     ).toBeVisible();
-    await page.getByRole("navigation").getByRole("button").first().click();
-    await page.getByRole("button", { name: strings.settings.title }).click();
+    const back = page.getByRole("button", {
+      name: strings.common.back,
+      exact: true,
+    });
+    const title = page.getByRole("heading", {
+      name: strings.settings.title,
+      exact: true,
+    });
+    while (!(await title.isVisible())) await back.click();
     await page.locator('[data-page="advanced"]').click();
     await page.locator('[data-page="ownAi"]').click();
     await expect(
