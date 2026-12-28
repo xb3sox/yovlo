@@ -260,7 +260,7 @@ First real backup, 2026-12-25: production (Supabase, Postgres 17), 18 tables, 59
 
 | Flag                  | Off means                                                 |
 | --------------------- | --------------------------------------------------------- |
-| `yovlo-automation`    | Every **Auto** action becomes **Ask**, Like for me stops. |
+| `yovlo-automation`    | Every **Auto** action becomes **Ask**, Like people stops. |
 | `yovlo-photo-openers` | Photo-aware openers off; no photo is sent to an AI.       |
 
 - The background re-reads both flags every minute while an action is saved on **Auto** or photo openers are on, else every 15 minutes, and at once when a setting changes that (`chrome.alarms`, also with the panel closed) from `GET /api/yovlo/flags` (no cookies, no user data), and stores them. Every settings read, including the Tinder tab's next tick, applies them. The user's own settings are kept and come back when the flag is on again.

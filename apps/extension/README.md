@@ -49,4 +49,4 @@ src/modules/yovlo/lib/         storage · ai · analyze (triage, scam flags) · 
 src/modules/yovlo/components/  screens · panel
 ```
 
-What YOVLO may do alone is one setting, `actions`: `chat`, `followUp`, `askOut` (auto, ask or off); `like` (Like for me: auto or missing, never part of a preset); `swipe` is an old value and always off. Copilot and Autopilot are presets of the first three; any other mix is Custom. Panel numbers come from stored chats and the activity log.
+What YOVLO may do alone is one setting, `actions`: `chat`, `followUp`, `askOut` (auto, ask or off); `like` (Like people: auto or missing, never part of a preset); `swipe` is an old value and always off. Copilot and Autopilot are presets of the first three; any other mix is Custom. Panel numbers come from stored chats and the activity log.

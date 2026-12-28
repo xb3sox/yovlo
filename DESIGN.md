@@ -31,7 +31,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - A chat shows only what Tinder does not: who, the last message as a bubble (six lines at most), then the
   draft with quiet links under it (Undo, Try another, Tone), Ask out and Send, together at the bottom. The chat itself is in Tinder, beside it.
 - The panel and Tinder show the same chat. A name tapped in the panel opens there; a chat clicked in Tinder opens its
-  reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic, or off the swipe page while Like for me works.
+  reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic, or off the swipe page while Like people works.
   The text box is always there, with or without a draft or an AI. Words the user typed are never lost: they stay until
   sent, and can be restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
 - Never more than one Pause or Resume on a screen. Home always has it; other pages only while something runs by itself

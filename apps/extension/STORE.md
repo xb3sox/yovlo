@@ -42,7 +42,7 @@ replies in your voice, and helps you plan dates, from a side panel.
 | `storage`                                                                  | Keeps matches, chats, drafts and settings on the device (local-first).                                                                                                                      |
 | `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                                                     |
 | `alarms`                                                                   | Checks the remote safety switches every minute (a public, no-cookie request to the YOVLO site; no user data), even with the panel closed, so automatic actions can be stopped remotely.     |
-| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and sends there. Likes or skips profiles only when the user turns Like for me on.   |
+| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and sends there. Likes or skips profiles only when the user turns Like people on.   |
 | Host `https://images-ssl.gotndr1.com/*`                                    | Reads a match's photo only when the user turns on photo-based openers, to describe it to their chosen AI.                                                                                   |
 | Host: the YOVLO site                                                       | Sign-in, plan check, YOVLO Cloud AI, opt-in sync and the safety-switch check.                                                                                                               |
 | Optional hosts: other dating sites (none yet), with optional `scripting`   | Asked for one site's hosts only when the user turns that site on (no such switch while Tinder is the only site), to run the same panel there; given back when turned off. Never at install. |
@@ -92,10 +92,10 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 > 2. Confirm 18+, read "What YOVLO reads, and who gets it", tap "I understand, accept". Nothing is read before this.
 > 3. Pick who writes your drafts: **YOVLO Cloud**.
 > 4. Chats → open a chat → review the suggested reply → **Send**. YOVLO opens that chat in Tinder and types and sends only this message.
-> 5. Autopilot (off by default; needs a second tap and a risk tick): Settings → Advanced → **Replies** and **Follow-ups** → **Auto**. Before each message it sends, the panel shows "Autopilot sends to <name> in 10s" for 10 seconds with **Cancel, keep as draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all messages. Asking someone out waits for the user's OK by default (Settings → Advanced can change it), and YOVLO sends at most one message per chat every 10 minutes.
->    From the EU, EEA or UK, or when the country is unknown, there is no **Auto** to pick: step 5 does not apply there, and a line under the choices says why.
+> 5. Autopilot (off by default; needs a second tap and a risk tick): on the first screen tap **Autopilot off** at the bottom → **Send replies**. Before each message it sends, the panel shows "Sending to <name> in 10s" with **Cancel, keep draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all messages. A date invite always waits for the user to press Send, and YOVLO sends at most one message per chat every 10 minutes.
+>    From the EU, EEA or UK, or when the country is unknown, the Autopilot page has no switches and says why: steps 5 and 6 do not apply there.
 >
-> 6. Like for me (off by default; needs a second tap and a risk tick): the switch on the first screen. On Tinder's main page it likes at most 25 people a day, one a minute, and skips the user's deal-breakers. **Pause** or the switch stops it. Not shown in the EU, EEA or UK, or when the country is unknown.
+> 6. Like people (off by default; needs a second tap and a risk tick): the switch on the Autopilot page. On Tinder's main page it likes at most 25 people a day, one a minute, and skips the user's deal-breakers. **Pause** or the switch stops it. Not shown in the EU, EEA or UK, or when the country is unknown.
 > 7. Settings → Privacy and data → **Delete all data** clears everything on the device.
 >
 > No remote code. Optional hosts are asked only when the user adds an AI provider. Not affiliated with Tinder or Match Group.
@@ -122,7 +122,7 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 - Chats: who needs a reply, who went quiet, and what to do next
 - Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
-- You press send. Autopilot (YOVLO sends safe replies for you) is off until you turn it on, and Pause stops it at any time. Like for me (up to 25 likes a day) is a separate switch, also off. Neither is available in the EU, EEA and UK. Tinder may limit or ban accounts that use automation.
+- You press send. Autopilot (YOVLO sends safe replies for you) is off until you turn it on, and Pause stops it at any time. Like people (up to 25 likes a day) is a separate switch, also off. Neither is available in the EU, EEA and UK. Tinder may limit or ban accounts that use automation.
 - Two ways to get drafts: the AI built into your browser, or YOVLO Cloud, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. Or bring your own: Ollama, LM Studio or an API key. An online AI gets names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style, only to write the draft.
 
 Private by design: your chats are stored in your browser, and the AI you choose gets only what a draft needs. No account needed. Nothing sold, nothing used for ads.
@@ -144,7 +144,7 @@ YOVLO vive en un panel lateral junto a Tinder en la web y te ayuda a convertir m
 - Chats: a quién le toca respuesta, quién se quedó en silencio y qué hacer después
 - Borradores con tu estilo, en inglés, árabe o español, listos para editar o enviar
 - Planificación de citas cuando el chat está listo
-- Tú pulsas Enviar. El piloto automático (YOVLO envía respuestas seguras por ti) está apagado hasta que lo actives, y Pausa lo detiene en cualquier momento. No está disponible en la UE, el EEE ni el Reino Unido.
+- Tú pulsas Enviar. El piloto automático (YOVLO envía respuestas seguras por ti) está apagado hasta que lo actives, y Pausa lo detiene en cualquier momento. Dar likes (hasta 25 al día) es otro interruptor, también apagado. Ninguno está disponible en la UE, el EEE ni el Reino Unido. Tinder puede limitar o bloquear cuentas que usan automatización.
 - Dos formas de recibir borradores: la IA integrada en tu navegador o YOVLO Cloud, si inicias sesión y lo activas: 20 borradores gratis por cuenta, sin tarjeta, y más con un plan de pago. O usa la tuya: Ollama, LM Studio o una clave de API. Una IA en línea recibe nombres, texto de perfiles, el texto reciente del chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir, solo para escribir el borrador.
 
 Privado por diseño: tus chats se guardan en tu navegador, y la IA que elijas recibe solo lo que un borrador necesita. No necesitas cuenta. No vendemos nada ni usamos nada para anuncios.
@@ -166,7 +166,7 @@ YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede re
 - المحادثات: من ينتظر ردك، ومن توقف عن الرد، وما الخطوة التالية
 - مسودات بأسلوبك، بالعربية أو الإنجليزية أو الإسبانية، جاهزة للتعديل أو الإرسال
 - تخطيط الموعد عندما تكون المحادثة جاهزة له
-- أنت من يضغط إرسال. الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك) متوقف إلى أن تشغّله، والإيقاف المؤقت يوقفه في أي وقت. وهو غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة.
+- أنت من يضغط إرسال. الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك) متوقف إلى أن تشغّله، والإيقاف المؤقت يوقفه في أي وقت. و«إعجاب تلقائي» (حتى 25 إعجابًا في اليوم) مفتاح منفصل، متوقف أيضًا. كلاهما غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة. قد يقيّد تيندر الحسابات التي تستخدم الأتمتة أو يحظرها.
 - طريقتان للحصول على المسودات: الذكاء المدمج في متصفحك، أو YOVLO Cloud إذا سجّلت دخولك وشغّلته: 20 مسودة مجانية لكل حساب بدون بطاقة، والمزيد في الخطة المدفوعة. أو استخدم ذكاءك الخاص: Ollama أو LM Studio أو مفتاح API. الذكاء الاصطناعي عبر الإنترنت تصله الأسماء ونصوص الملفات الشخصية ونص المحادثة الأخير والملاحظات وخطط المواعيد وملفك ومعرّفات حساباتك وأسلوبك في الكتابة، فقط لكتابة المسودة.
 
 خصوصيتك أولًا: محادثاتك محفوظة في متصفحك، والذكاء الاصطناعي الذي تختاره يستلم فقط ما تحتاجه المسودة. لا حاجة لحساب. لا نبيع شيئًا ولا نستخدم شيئًا للإعلانات.

@@ -35,7 +35,7 @@ Your goal, deal-breakers and chat style are in Settings. **My style** learns fro
 | **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                               |
 | **Dates**       | The next one up close. After a date: **Did you meet?** Your answer stays on this computer.                                                                                                          |
 | **This week**   | Under Dates. Last 7 days: messages sent, first messages answered, dates confirmed. Tap it for the rest.                                                                                             |
-| **Settings**    | Seven short pages: Account, Your drafts, AI, Privacy and data (export, **Delete all data**), Language and look, Help, Advanced (Auto/Ask/Off per action, **Use my own AI**).                        |
+| **Settings**    | Seven short pages: Account, Your drafts, AI, Privacy and data (export, **Delete all data**), Language and look, Help, Advanced (automatic drafts, **Use my own AI**).                               |
 
 The toolbar badge counts chats waiting on you.
 
@@ -43,8 +43,8 @@ The toolbar badge counts chats waiting on you.
 
 - Chats flagged **Likely scam** (phone number, WhatsApp/Telegram push, money request) are badged in Tinder's list too. YOVLO never auto-sends to them; you can mark one safe.
 - YOVLO sends at most one message per chat every 10 minutes and logs a send only once Tinder shows it went out.
-- **Pause** (top of the panel) and **Pause everything** (Settings) stop all messages.
-- Autopilot and Like for me are off by default. Tinder may restrict automation; use it at your own risk.
+- **Pause** (in the panel) and **Pause everything** (Settings) stop all messages.
+- Autopilot's two switches, **Like people** and **Send replies**, are off by default. Date invites always wait for you. Tinder may restrict automation; use it at your own risk.
 
 ## 5. Report after 7 days
 
