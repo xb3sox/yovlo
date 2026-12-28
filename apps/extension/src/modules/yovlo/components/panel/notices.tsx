@@ -161,9 +161,8 @@ const useStatus = (
       <Notice
         icon={<Icons.Flame />}
         title={t(`status.${away}`)}
-        text={t(`status.${away}Desc`)}
         action={
-          <Button size="lg" onClick={() => openChat()}>
+          <Button className={HIT} onClick={() => openChat()}>
             {t("common.openTinder")}
           </Button>
         }
@@ -210,7 +209,7 @@ const Notice = ({
 }: {
   icon: ReactNode;
   title?: string;
-  text: string;
+  text?: string;
   action?: ReactNode;
   onClose?: () => void;
   isAlert?: boolean;
@@ -230,9 +229,11 @@ const Notice = ({
         {icon}
       </span>
       {/* Under this width the button drops to its own line, not the words. */}
-      <span className="flex min-w-36 flex-1 flex-col gap-0.5 text-sm">
+      <span className="flex min-w-28 flex-1 flex-col gap-0.5 text-sm">
         {title ? <span className="font-semibold">{title}</span> : null}
-        <span className={title && "text-muted-foreground"}>{text}</span>
+        {text ? (
+          <span className={title && "text-muted-foreground"}>{text}</span>
+        ) : null}
       </span>
       {action}
       {onClose ? (

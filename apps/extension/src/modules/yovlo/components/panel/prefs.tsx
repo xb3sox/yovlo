@@ -112,7 +112,7 @@ export const AskPicker = () => {
   const stats = askStats(conversations);
   return (
     <div className="flex flex-col gap-3">
-      <RadioGroup label={t("ask.title")} className="grid grid-cols-2 gap-2">
+      <RadioGroup label={t("ask.title")} className="flex flex-col gap-2">
         {ASK_WAYS.map((way) => (
           <ChoiceCard
             key={way}
@@ -169,7 +169,10 @@ export const Boundaries = () => {
   const label = (b: string) => dealBreakerLabel(b, t);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
+      <p className="text-muted-foreground px-1 text-sm">
+        {t("prefs.boundariesSub")}
+      </p>
       {value.length ? (
         // mb: the remove buttons' 44 px hit areas stay clear of the row below.
         <div className="mb-1.5 flex flex-wrap gap-x-1.5 gap-y-3.5">
@@ -197,23 +200,6 @@ export const Boundaries = () => {
           ))}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
-        {Object.keys(SUGGESTED_DEAL_BREAKERS)
-          .filter((b) => !value.includes(b))
-          .map((b) => (
-            <button
-              key={b}
-              type="button"
-              className={cn(
-                HIT,
-                "text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs",
-              )}
-              onClick={() => patch({ boundaries: [...value, b] })}
-            >
-              + {label(b)}
-            </button>
-          ))}
-      </div>
       <form
         method="post"
         onSubmit={(e) => {
@@ -232,6 +218,23 @@ export const Boundaries = () => {
           className="h-11"
         />
       </form>
+      <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
+        {Object.keys(SUGGESTED_DEAL_BREAKERS)
+          .filter((b) => !value.includes(b))
+          .map((b) => (
+            <button
+              key={b}
+              type="button"
+              className={cn(
+                HIT,
+                "bg-card hover:border-primary flex min-h-8 items-center rounded-full border px-3 text-xs font-medium",
+              )}
+              onClick={() => patch({ boundaries: [...value, b] })}
+            >
+              + {label(b)}
+            </button>
+          ))}
+      </div>
     </div>
   );
 };
@@ -262,21 +265,23 @@ export const StyleNotes = () => {
     : [];
 
   return (
-    <div className="flex flex-col gap-3">
-      <span className="text-muted-foreground text-xs">
-        {style
-          ? t("style.learned.from", { count: style.sample })
-          : t("style.learned.none")}
-      </span>
-      {traits.length ? (
-        <div className="flex flex-wrap gap-1.5">
-          {traits.map((trait) => (
-            <Badge key={trait} variant="secondary">
-              {trait}
-            </Badge>
-          ))}
-        </div>
-      ) : null}
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <span className="text-muted-foreground text-xs">
+          {style
+            ? t("style.learned.from", { count: style.sample })
+            : t("style.learned.none")}
+        </span>
+        {traits.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {traits.map((trait) => (
+              <Badge key={trait} variant="secondary">
+                {trait}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{t("style.notes")}</span>
         {/* Keyed by the saved value: a change elsewhere resets the field. */}

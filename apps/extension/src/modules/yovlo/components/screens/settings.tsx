@@ -341,16 +341,26 @@ const AiPage = () => {
     <>
       <AiSetup isShort />
       <Card className="flex flex-col gap-3">
-        <CloudConsent />
-        {user || isPending ? null : (
-          <a
-            href={SIGN_IN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(buttonVariants(), "h-11")}
-          >
-            {t("account.signIn")}
-          </a>
+        {user || isPending ? (
+          <CloudConsent />
+        ) : (
+          <>
+            {/* No switch to flip before there is an account. */}
+            <p className="flex flex-col text-sm font-medium">
+              {t("settings.ai.cloud")}
+              <span className="text-muted-foreground text-xs font-normal">
+                {t("settings.useCloudSignIn")}
+              </span>
+            </p>
+            <a
+              href={SIGN_IN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(buttonVariants(), "h-11")}
+            >
+              {t("account.signIn")}
+            </a>
+          </>
         )}
         <UpgradePrompt />
       </Card>
@@ -399,18 +409,18 @@ const DataPage = () => {
             ? t("settings.privacySynced")
             : t(`settings.data.${cloud}`)}
       </p>
-      <Card>
-        <SwitchRow
-          id="cloud-sync"
-          label={t("settings.sync")}
-          desc={user ? t("settings.syncDesc") : t("settings.syncSignIn")}
-          disabled={!user}
-          checked={isSyncing}
-          onCheckedChange={(on) => {
-            if (user) void setCloudSync(user.id, on);
-          }}
-        />
-      </Card>
+      {/* Sync needs an account: no dead switch without one. */}
+      {user ? (
+        <Card>
+          <SwitchRow
+            id="cloud-sync"
+            label={t("settings.sync")}
+            desc={t("settings.syncDesc")}
+            checked={isSyncing}
+            onCheckedChange={(on) => void setCloudSync(user.id, on)}
+          />
+        </Card>
+      ) : null}
       <UsageConsent />
       <YourData cloud={cloud} />
       <Card className="flex flex-col gap-3">
@@ -462,8 +472,8 @@ const HelpPage = () => {
         >
           {t("settings.help")}
         </a>
+        <ReportRestriction />
       </Card>
-      <ReportRestriction />
       <p className="text-muted-foreground px-1 text-xs">
         {t("settings.notAffiliated")}
       </p>
@@ -485,7 +495,7 @@ const ReportRestriction = () => {
   };
 
   return (
-    <Card className="flex flex-col gap-3">
+    <>
       {done ? (
         <p role="status" className="text-sm">
           {t(
@@ -505,15 +515,11 @@ const ReportRestriction = () => {
           <Icons.ShieldAlert /> {t("settings.restriction")}
         </Button>
       )}
-    </Card>
+    </>
   );
 };
 
-const OwnAiPage = () => (
-  <Card>
-    <AiSetup />
-  </Card>
-);
+const OwnAiPage = () => <AiSetup />;
 
 const PAGES = {
   account: AccountPage,

@@ -48,7 +48,7 @@ export const AccountCard = () => {
           href={SIGN_IN_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline" }), HIT)}
+          className={cn(buttonVariants(), "h-11")}
         >
           <Icons.LogIn className="rtl:rotate-180" /> {t("account.signIn")}
         </a>

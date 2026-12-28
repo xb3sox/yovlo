@@ -144,6 +144,7 @@
   },
   "prefs": {
     "boundaries": "Deal-breakers",
+    "boundariesSub": "Drafts and automatic likes respect these.",
     "boundaryAdd": "Add your own, then Enter",
     "dealBreaker": {
       "smoker": "smoker",
@@ -422,7 +423,6 @@
     "test": "Test",
     "sync": "Sync to my account",
     "syncDesc": "Goal, dates and counts. Never chats.",
-    "syncSignIn": "Sign in to see your goal and dates on the web.",
     "useCloud": "Use YOVLO Cloud for drafts",
     "useCloudDesc": "Sends names, chats, profiles, notes, date plans and your own profile, handles and style to YOVLO's AI.",
     "useCloudFree": "Sends YOVLO's AI names, chats, profiles (yours too), notes, plans, your handles and style.",
@@ -666,8 +666,8 @@
     "regionDesc": "Or we can't tell your country. You press send on every message.",
     "changed": "Autopilot changed",
     "changedDesc": "Some messages that went out by themselves now wait for you to send them.",
-    "drafts": "Write drafts by itself",
-    "draftsDesc": "Ready when someone is waiting. Never sent by itself.",
+    "drafts": "Automatic drafts",
+    "draftsDesc": "Ready when someone is waiting. You press send.",
     "draftsDescAuto": "Ready when someone is waiting."
   }
 }

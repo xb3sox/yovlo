@@ -309,11 +309,16 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
             provider={p}
             result={results[p]}
             open={open === p}
-            setUp={isSetUp(
-              p,
-              settings,
-              cloudAllowed(cloudAi, consent) || isFreeOn,
-            )}
+            setUp={
+              p === "ollama"
+                ? isOllamaSetUp(settings)
+                : isSetUp(
+                    p,
+                    settings,
+                    cloudAllowed(cloudAi, consent) || isFreeOn,
+                  )
+            }
+            isReady={p === "builtin" && browserStatus === "available"}
             canTest={p !== "cloud" || freeDrafts === null}
             accessUrl={
               isPreset(p)
@@ -484,6 +489,7 @@ const ProviderRow = ({
   result,
   open,
   setUp,
+  isReady,
   canTest,
   accessUrl,
   onToggle,
@@ -493,6 +499,8 @@ const ProviderRow = ({
   result?: Result;
   open: boolean;
   setUp: boolean;
+  /** There and ready before any test: this computer's own AI. */
+  isReady: boolean;
   canTest: boolean;
   /** A hosted provider's site, asked for inside the Test click. */
   accessUrl?: string;
@@ -519,7 +527,13 @@ const ProviderRow = ({
               {name}
             </span>
             {canTest || !setUp ? (
-              <StatusLine result={result} setUp={setUp} />
+              isReady && !result ? (
+                <span className="text-muted-foreground text-xs">
+                  {t("ai.builtin.available")}
+                </span>
+              ) : (
+                <StatusLine result={result} setUp={setUp} />
+              )
             ) : null}
           </span>
           <Icons.ChevronDown
