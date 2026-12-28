@@ -251,7 +251,12 @@ for (const [locale, copy] of Object.entries(COPY))
     await expect(page.getByText(copy.onb.ai.otherTab)).toBeVisible();
     await expectNoA11yViolations(page, "setup waiting for sign-in");
     isSignedIn = true;
-    await page.getByRole("button", { name: copy.onb.ai.back }).click();
+    // The panel may notice the sign-in first and move on by itself: then there
+    // is no button left to press. The next screen is asked for either way.
+    await page
+      .getByRole("button", { name: copy.onb.ai.back })
+      .click({ timeout: 2000 })
+      .catch(() => undefined);
 
     for (const text of [
       copy.onb.cloud.chats,
@@ -463,6 +468,21 @@ test("one tap switches the language, at the start and in Settings", async ({
   await expect(root).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("button", { name: ar.onb.start })).toBeVisible();
 
+  // Saved, and nothing still being saved, before the test writes there itself.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () =>
+          (
+            await chrome.storage.local.get<{ settings: { locale: string } }>(
+              "settings",
+            )
+          ).settings.locale,
+      ),
+    )
+    .toBe("ar");
+  await page.reload();
+  await expect(page.getByRole("button", { name: ar.onb.start })).toBeVisible();
   await page.evaluate((data) => chrome.storage.local.set(data), {
     settings: { onboarded: true, disclosureAccepted: 1, adult: true },
   });
