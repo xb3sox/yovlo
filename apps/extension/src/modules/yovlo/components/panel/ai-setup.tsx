@@ -234,7 +234,7 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
       <div
         role="status"
         className={cn(
-          "flex flex-wrap items-center gap-3 rounded-xl border p-3",
+          "flex flex-wrap items-center gap-3 rounded-3xl border p-4",
           working
             ? "border-success/40 bg-success/10"
             : hasFailure && !busy
@@ -512,11 +512,11 @@ const ProviderRow = ({
   const panelId = `ai-${p}`;
 
   return (
-    <li className="bg-card rounded-xl border">
+    <li className="bg-card overflow-hidden rounded-3xl border [&_button]:-outline-offset-2">
       <div className="flex min-h-12 items-center">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-start"
+          className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 text-start"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}

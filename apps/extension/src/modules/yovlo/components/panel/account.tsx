@@ -35,7 +35,7 @@ export const AccountCard = () => {
   const signOut = useSignOut();
 
   if (isPending) {
-    return <Skeleton className="h-20 w-full rounded-xl" />;
+    return <Skeleton className="h-20 w-full rounded-3xl" />;
   }
 
   if (!user) {
@@ -171,7 +171,7 @@ const Note = ({
 }) => (
   <div
     role="status"
-    className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-lg p-2"
+    className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-2xl p-3"
   >
     <span className="text-muted-foreground min-w-40 flex-1 text-xs">
       {text}
@@ -193,7 +193,7 @@ export const UpgradePrompt = () => {
     useAccount();
   if (isPending || cloudAi || hasOpenSubscription || !plusOnSale) return null;
   return (
-    <div className="bg-muted/50 flex flex-col gap-2 rounded-lg p-3">
+    <div className="bg-muted/50 flex flex-col gap-2 rounded-2xl p-3">
       <UpgradeBody onUpgrade={watchCheckout} />
     </div>
   );

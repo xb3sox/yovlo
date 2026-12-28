@@ -628,6 +628,7 @@
   "like": {
     "title": "Like people",
     "desc": "Up to {{max}} a day",
+    "perDay": "Likes a day",
     "count": "{{n}} of {{max}} likes today",
     "warn": "Up to {{max}} likes a day. Skips profiles that mention a deal-breaker, a different goal or scam signs.",
     "waiting": "Open Tinder's main page and keep it visible",
@@ -650,7 +651,6 @@
     "on": "Autopilot on",
     "off": "Autopilot off",
     "both": "Likes and replies",
-    "likes": "Likes",
     "replies": "Sending replies",
     "draftsOnly": "Drafts only",
     "nothing": "Nothing is automatic",

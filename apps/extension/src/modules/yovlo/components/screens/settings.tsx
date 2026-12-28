@@ -168,7 +168,7 @@ const ControlRow = ({
   label: string;
   children: ReactNode;
 }) => (
-  <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+  <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
     <Tile>{icon}</Tile>
     <span className="flex-1 text-sm font-semibold">{label}</span>
     {children}
@@ -193,7 +193,7 @@ const PageRow = ({
         type="button"
         data-page={page}
         onClick={() => nav.open({ screen: "settings", page })}
-        className="hover:bg-muted flex min-h-14 w-full items-center gap-3 rounded-[1.25rem] px-3 py-2 text-start transition-colors"
+        className="hover:bg-muted flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors"
       >
         <Tile>{icon}</Tile>
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">

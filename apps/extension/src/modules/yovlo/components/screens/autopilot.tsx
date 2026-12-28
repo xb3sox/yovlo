@@ -13,6 +13,7 @@ import {
 import {
   Card,
   ScreenHeader,
+  Segmented,
   SwitchRow,
   Tile,
   useNav,
@@ -26,8 +27,9 @@ import {
   useT,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import { DAILY_LIKES, likesToday } from "~/modules/yovlo/lib/likes";
+import { likesToday } from "~/modules/yovlo/lib/likes";
 import {
+  LIKES_PER_DAY,
   modeOf,
   sendsReplies,
   storage,
@@ -36,6 +38,7 @@ import {
 import { trackModeChange } from "~/modules/yovlo/lib/telemetry";
 
 import type { ReactNode } from "react";
+import type { LikesPerDay } from "~/modules/yovlo/lib/storage";
 
 /** The one place that says what YOVLO does by itself. */
 export const Autopilot = () => {
@@ -86,41 +89,71 @@ export const Autopilot = () => {
 /** Automatic likes: off until the user says yes here. */
 const LikePeople = () => {
   const { t } = useT();
-  const { actions } = useSettings();
+  const { actions, likesPerDay } = useSettings();
   const state = useLikeState();
   const isTinderClosed = useTinderOpen() === false;
   const isOn = actions.like === "auto";
   const status = isTinderClosed ? "waiting" : state.status;
 
+  // More than today's count: go on, without waiting for the next look.
+  const pick = async (next: LikesPerDay) => {
+    await storage.setSettings({ likesPerDay: next });
+    if (state.status === "done" && likesToday(state).likes < next)
+      await storage.setLikeState({ status: "waiting" });
+  };
+
   return (
-    <AutoSwitch
-      id="like-people"
-      icon={<Icons.Heart />}
-      label={t("like.title")}
-      desc={
-        isOn
-          ? [
-              t("like.count", { n: likesToday(state).likes, max: DAILY_LIKES }),
-              ...(status === "running" ? [] : [t(`like.${status}`)]),
-            ].join(" · ")
-          : t("like.desc", { max: DAILY_LIKES })
-      }
-      isOn={isOn}
-      ask={t("like.ask")}
-      warn={t("like.warn", { max: DAILY_LIKES })}
-      onTurnOn={async () => {
-        // A fresh yes looks again, also after Tinder ran out of likes.
-        await storage.setLikeState({ status: "waiting", likesOutUntil: 0 });
-        await storage.setSettings({
-          actions: { ...actions, like: "auto" },
-          riskAccepted: true,
-        });
-      }}
-      onTurnOff={() => {
-        const { like: _like, ...rest } = actions;
-        void storage.setSettings({ actions: rest });
-      }}
-    />
+    <div className="flex flex-col gap-3">
+      <AutoSwitch
+        id="like-people"
+        icon={<Icons.Heart />}
+        label={t("like.title")}
+        desc={
+          isOn
+            ? [
+                t("like.count", {
+                  n: likesToday(state).likes,
+                  max: likesPerDay,
+                }),
+                ...(status === "running" ? [] : [t(`like.${status}`)]),
+              ].join(" · ")
+            : t("like.desc", { max: likesPerDay })
+        }
+        isOn={isOn}
+        ask={t("like.ask")}
+        warn={t("like.warn", { max: likesPerDay })}
+        onTurnOn={async () => {
+          // A fresh yes looks again, also after Tinder ran out of likes.
+          await storage.setLikeState({ status: "waiting", likesOutUntil: 0 });
+          await storage.setSettings({
+            actions: { ...actions, like: "auto" },
+            riskAccepted: true,
+          });
+        }}
+        onTurnOff={() => {
+          const { like: _like, ...rest } = actions;
+          void storage.setSettings({ actions: rest });
+        }}
+      />
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="text-muted-foreground flex-1 ps-12 text-xs"
+        >
+          {t("like.perDay")}
+        </span>
+        <Segmented
+          label={t("like.perDay")}
+          className="w-40"
+          value={String(likesPerDay)}
+          options={LIKES_PER_DAY.map((n) => [String(n), n])}
+          onChange={(v) => {
+            const next = LIKES_PER_DAY.find((n) => String(n) === v);
+            if (next) void pick(next);
+          }}
+        />
+      </div>
+    </div>
   );
 };
 

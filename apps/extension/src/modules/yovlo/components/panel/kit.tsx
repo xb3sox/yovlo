@@ -83,7 +83,8 @@ export const ScreenHeader = ({
   const { t } = useT();
   const { back } = useNav();
   return (
-    <div className="flex items-center gap-2 pb-3">
+    // As wide as the panel, so nothing shows beside it while it stays on top.
+    <div className="yovlo-top -mx-4 -mt-3 flex items-center gap-2 py-2 ps-2 pe-4">
       <Button
         size="icon"
         variant="ghost"
@@ -223,7 +224,7 @@ export const SettingRow = ({
 export const Tile = ({ children }: { children: ReactNode }) => (
   <span
     aria-hidden
-    className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-xl [&>svg]:size-4.5"
+    className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg [&>svg]:size-4.5"
   >
     {children}
   </span>
@@ -292,7 +293,7 @@ export const EmptyState = ({
   action?: ReactNode;
 }) => (
   <div className="text-muted-foreground bg-card shadow-soft flex flex-col items-center gap-3 rounded-3xl border border-transparent px-5 py-9 text-center text-sm text-balance">
-    <span className="bg-muted text-foreground flex size-12 items-center justify-center rounded-2xl [&>svg]:size-6">
+    <span className="bg-muted text-foreground flex size-12 items-center justify-center rounded-xl [&>svg]:size-6">
       {icon}
     </span>
     {text}
@@ -326,7 +327,7 @@ export const Row = ({
     data-match={matchId}
     onClick={onClick}
     className={cn(
-      "yovlo-press hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 rounded-2xl px-3 py-2 text-start",
+      "yovlo-press hover:bg-accent/60 flex min-h-16 w-full items-center gap-3 px-4 py-2 text-start",
       className,
     )}
   >
@@ -345,9 +346,10 @@ export const Row = ({
   </button>
 );
 
-/** The list around `Row`s (each in an `li`): one card, a thin line between two people. */
+/** The list around `Row`s (each in an `li`): one card, a thin line between two
+ * people. A row fills it to the edge, so its hover and focus take its shape. */
 export const ROWS =
-  "bg-card shadow-soft flex flex-col rounded-3xl border border-transparent p-1 [&>li+li]:border-t";
+  "bg-card shadow-soft flex flex-col overflow-hidden rounded-3xl border border-transparent [&_button]:-outline-offset-2 [&>li+li]:border-t";
 
 /** The dark check on a set date: green alone looks like peach to some eyes. */
 export const DoneMark = () => (
@@ -583,7 +585,7 @@ export const ConfirmInline = ({
   return (
     <div
       role="alert"
-      className="bg-destructive/10 flex flex-wrap items-center justify-end gap-2 rounded-xl px-3 py-2"
+      className="bg-destructive/10 flex flex-wrap items-center justify-end gap-2 rounded-2xl px-3 py-2"
     >
       <span className="text-destructive flex min-w-40 flex-1 items-center gap-1.5 text-xs">
         <Icons.TriangleAlert className="size-3.5 shrink-0" /> {text}

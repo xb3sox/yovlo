@@ -31,6 +31,7 @@ import { Search } from "~/modules/yovlo/components/screens/search";
 import { SettingsScreen } from "~/modules/yovlo/components/screens/settings";
 import { Week } from "~/modules/yovlo/components/screens/week";
 import { useAccount } from "~/modules/yovlo/lib/account";
+import { useAccountWatch } from "~/modules/yovlo/lib/account-watch";
 import { AiNeedContext, useAiNeedState } from "~/modules/yovlo/lib/ai-need";
 import { chatListStore } from "~/modules/yovlo/lib/chat-list";
 import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
@@ -62,6 +63,7 @@ export const App = () => {
   useLocaleMirror();
   useFlagGuards();
   const account = useAccount();
+  useAccountWatch();
   useCloudSync();
   useActivityTracking();
   useSelectorBrokenTracking();
@@ -263,7 +265,7 @@ export const App = () => {
       ) : (
         <NavContext.Provider value={nav}>
           {detail ? null : (
-            <header className="flex flex-wrap items-center gap-1 px-4 py-3">
+            <header className="yovlo-top flex flex-wrap items-center gap-1 py-2 ps-4 pe-2">
               <Icons.LogoText aria-hidden className="h-9 w-20 shrink-0" />
               <span className="sr-only">{BRAND}</span>
               <SiteSwitcher />
@@ -306,8 +308,7 @@ export const App = () => {
 
           <main
             className={cn(
-              "px-4",
-              detail && "pt-3",
+              "px-4 pt-3",
               isFull && "flex flex-1 flex-col",
               // These two end in their own button.
               detail &&

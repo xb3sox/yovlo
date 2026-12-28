@@ -254,6 +254,8 @@ export interface Settings {
   actions: Actions;
   /** No longer used: the daily auto-swipe limit. */
   autoSwipeCap: number;
+  /** Most people liked in a day (Like people). */
+  likesPerDay: LikesPerDay;
   /** Who autopilot messages: new matches (openers), ongoing chats, or both. */
   autoTo: AutoTo;
   /** No longer used: Explore categories for auto-swipe. */
@@ -379,6 +381,10 @@ export interface Conversation {
 
 export type AutoTo = "both" | "new" | "replies";
 
+/** The picks for likes a day; the last one is the most YOVLO ever does. */
+export const LIKES_PER_DAY = [10, 15, 25] as const;
+export type LikesPerDay = (typeof LIKES_PER_DAY)[number];
+
 /** Like for me: where it is, and today's counts. No names, no profiles. */
 export interface LikeState {
   status: "waiting" | "running" | "done" | "outOfLikes" | "stuck";
@@ -423,6 +429,7 @@ export const DEFAULT_SETTINGS: Settings = {
   disclosureAccepted: 0,
   actions: MODES.copilot,
   autoSwipeCap: 50,
+  likesPerDay: 25,
   autoTo: "both",
   exploreHubs: [],
   superLikes: 0,
@@ -1235,6 +1242,7 @@ const PANEL_ONLY = new Set([
   "actions",
   "aiProvider",
   "ollamaUrl",
+  "likesPerDay",
 ]);
 
 /** A Tinder-tab settings change without the panel-only fields. */
@@ -1428,6 +1436,8 @@ export const normalizeSettings = (settings: Settings): Settings => {
     // Whatever is stored: nothing swipes.
     actions: swipeOff(ai.actions),
     tone: flavorOf(ai.tone),
+    // Whatever is stored: never more than the picks allow.
+    likesPerDay: LIKES_PER_DAY.includes(ai.likesPerDay) ? ai.likesPerDay : 25,
     // Spanish was a panel language until 2026-12: it reads English now.
     locale: ai.locale === "ar" ? "ar" : "en",
   };

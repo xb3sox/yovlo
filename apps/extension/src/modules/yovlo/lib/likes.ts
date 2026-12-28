@@ -21,11 +21,9 @@ import type { LikeState, Settings } from "./storage";
  * a person is saved or sent anywhere, and nobody is judged on looks.
  */
 
-/** Likes a day, fixed: the panel says this number. */
-export const DAILY_LIKES = 25;
 /** Skips a day: a strict deal-breaker never burns through everyone nearby. */
 const DAILY_SKIPS = 75;
-/** At most one like in this time, so 25 never go out in one burst. */
+/** At most one like in this time, so they never go out in one burst. */
 export const LIKE_GAP_MS = 60_000;
 /** Hands off while the user is on the page themselves. */
 export const LIKE_IDLE_MS = 10_000;
@@ -162,7 +160,7 @@ export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
   if ((state.likesOutUntil ?? 0) > Date.now())
     return set({ status: "outOfLikes" });
   const today = likesToday(state);
-  if (today.likes >= DAILY_LIKES || today.skips >= DAILY_SKIPS)
+  if (today.likes >= settings.likesPerDay || today.skips >= DAILY_SKIPS)
     return set({ status: "done" });
   if (!(await mayAct(doc, isUserBusy))) return set({ status: "waiting" });
   if (likesGone(doc)) return outOfLikes();
@@ -203,10 +201,13 @@ const likeCard = async (
   },
 ) => {
   // Counted again: another tab may have liked someone just before our turn.
-  const state = await storage.getLikeState();
+  const [state, { likesPerDay }] = await Promise.all([
+    storage.getLikeState(),
+    storage.getSettings(),
+  ]);
   const today = likesToday(state);
   if (
-    today.likes >= DAILY_LIKES ||
+    today.likes >= likesPerDay ||
     today.skips >= DAILY_SKIPS ||
     Date.now() - (state.likedAt ?? 0) < LIKE_GAP_MS
   )

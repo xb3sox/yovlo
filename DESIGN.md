@@ -78,7 +78,7 @@ Tokens live in `packages/ui/shared/src/styles/globals.css`.
 - Transform and opacity only. No layout properties.
 - Nothing delays an action the user repeats (send, pick, switch tab).
 - Loops run only on screen, have a pause control and rest on a complete frame.
-- Under reduced motion: end state, no fades, loops start paused.
+- Under reduced motion: end state, no fades, loops start paused. Exception: the live edge stays put and slowly fades, because it says YOVLO acts by itself; Pause ends it.
 - One library: `motion` (already a dependency). CSS transitions first.
 
 ### Built
@@ -91,6 +91,7 @@ Tokens live in `packages/ui/shared/src/styles/globals.css`.
 | Scroll restore    | `app.tsx` (`scrolls`, `restore`)                              | Back returns to the scroll offset the detail was opened from                                                                                       |
 | Draft replacement | `chat.tsx` `Suggestion` (`yovlo-swap-a/b`)                    | Box text fades 0.4 to 1 in 220 ms when a draft or option replaces it; never on typing                                                              |
 | Send confirmation | `chat.tsx` `SendState` (`yovlo-pop`)                          | The sent check scales 0.8 to 1 once                                                                                                                |
+| Fixed header      | extension `globals.css` (`yovlo-top`)                         | Stays on top while the page scrolls under it; scrolls away in a window under 24 rem high                                                           |
 | Press feedback    | extension `globals.css` (`yovlo-press`)                       | `scale(0.985)` on `:active`, 100 ms; apply per control                                                                                             |
 
 Not built: list-to-chat continuity. Some components still use literal durations; move them to the

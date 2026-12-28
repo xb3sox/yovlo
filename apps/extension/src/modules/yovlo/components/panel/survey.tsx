@@ -83,7 +83,7 @@ export const TesterSurvey = () => {
         tabIndex={-1}
         className={
           step === "thanks"
-            ? "bg-card rounded-xl border p-3 text-sm outline-none"
+            ? "bg-card rounded-3xl border p-4 text-sm outline-none"
             : "sr-only"
         }
       >
@@ -148,7 +148,7 @@ const SurveyForm = ({
               aria-checked={score === n}
               onClick={() => onScore(n)}
               className={cn(
-                "h-9 rounded-md border text-xs tabular-nums transition-colors",
+                "h-9 rounded-lg border text-xs tabular-nums transition-colors",
                 score === n
                   ? "border-primary bg-primary text-primary-foreground"
                   : "hover:border-primary/60",

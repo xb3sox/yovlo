@@ -216,7 +216,7 @@ export const ChatScreen = ({
   );
 };
 
-const ITEM = "min-h-11 gap-3 rounded-xl px-3";
+const ITEM = "min-h-11 gap-3 rounded-[14px] px-3";
 
 /** Everything that is not the reply. */
 const More = ({
@@ -853,10 +853,11 @@ const Suggestion = ({
           aria-busy={busy}
           aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
           className={cn(
-            "focus-visible:ring-ring/50 [field-sizing:content] max-h-60 w-full resize-none rounded-3xl rounded-ee-md border px-4 text-lg leading-snug transition-opacity outline-none focus-visible:ring-[3px]",
+            "focus-visible:ring-ring/50 [field-sizing:content] max-h-60 w-full resize-none rounded-2xl border px-4 text-base leading-snug transition-opacity outline-none focus-visible:ring-[3px]",
             isTight ? "min-h-11 py-2" : "min-h-16 py-4",
             state === "draft"
-              ? "border-draft-edge bg-draft text-draft-foreground font-semibold"
+              ? // A message, not an empty field: the tight corner of a bubble.
+                "border-draft-edge bg-draft text-draft-foreground rounded-ee-md font-semibold"
               : "border-input bg-card placeholder:text-muted-foreground",
             busy && "opacity-50",
             swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),

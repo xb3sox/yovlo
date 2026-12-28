@@ -185,6 +185,22 @@ describe("the Autopilot page", () => {
     expect(host.textContent).toContain("0 of 25 likes today");
   });
 
+  it("the user picks how many likes a day, and a higher pick goes on", async () => {
+    const today = { day: dayOf(NOW), likes: 10, skips: 0 };
+    await show(ON, { state: { ...today, status: "done" } });
+    const pick = (n: number) =>
+      [...host.querySelectorAll<HTMLElement>('[role="radio"]')].find(
+        (el) => el.textContent === String(n),
+      );
+    expect(pick(25)?.getAttribute("aria-checked")).toBe("true");
+    await click(pick(10));
+    expect(host.textContent).toContain("10 of 10 likes today · Done for today");
+    await click(pick(15));
+    expect((await storage.getSettings()).likesPerDay).toBe(15);
+    expect(dock()).toContain("10 of 15 likes today");
+    expect(host.textContent).not.toContain(en.like.done);
+  });
+
   it("sends replies only after its own yes, and likes stay off", async () => {
     await show(MODES.copilot);
     await click(replies());
@@ -234,7 +250,7 @@ describe("the Autopilot page", () => {
 
   it.each([
     [MODES.copilot, en.autopilot.off, en.autopilot.draftsOnly],
-    [ON, en.autopilot.on, en.autopilot.likes],
+    [ON, en.autopilot.on, "0 of 25 likes today"],
     [MODES.autopilot, en.autopilot.on, en.autopilot.replies],
     [
       { ...MODES.autopilot, like: "auto" as const },
