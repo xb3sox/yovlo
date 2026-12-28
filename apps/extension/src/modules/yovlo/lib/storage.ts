@@ -390,6 +390,8 @@ export interface LikeState {
   likedAt?: number;
   /** Tinder said the free likes ran out: nothing before this time. */
   likesOutUntil?: number;
+  /** One Tinder tab at a time works on a card, until this time at most. */
+  turnUntil?: number;
 }
 
 export const DEFAULT_LIKE_STATE: LikeState = {

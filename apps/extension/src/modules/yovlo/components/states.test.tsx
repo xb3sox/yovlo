@@ -17,7 +17,7 @@ import { AutoHoldBar } from "./panel/auto-hold";
 import { ChoiceCard, NavContext } from "./panel/kit";
 import { TesterSurvey } from "./panel/survey";
 import { ChatScreen } from "./screens/chat";
-import { Chats } from "./screens/chats";
+import { Chats, moveDetail } from "./screens/chats";
 import { Dates } from "./screens/dates";
 import { PlanDate } from "./screens/plan-date";
 
@@ -1170,4 +1170,21 @@ describe("home", () => {
     expect(byText(en.common.openTinder)).toBeTruthy();
     expect(dock()).toContain(en.status.pause);
   });
+});
+
+describe("going to the next chat", () => {
+  const next = {
+    matchId: "m1",
+    name: "Lea",
+    messages: [{ role: "them", content: "Hi" }],
+    updatedAt: 0,
+  } satisfies Conversation;
+
+  it.each([true, false])(
+    "starts a draft only where opening may (%s): never a free one",
+    (writesOnOpen) =>
+      expect(
+        moveDetail({ kind: "reply", conversation: next }, writesOnOpen),
+      ).toEqual({ screen: "chat", matchId: "m1", write: writesOnOpen }),
+  );
 });

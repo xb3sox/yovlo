@@ -1,4 +1,5 @@
 import { detectFlags } from "./analyze";
+import { LIKE_TURN_MS, outboxOp } from "./outbox";
 import { storage } from "./storage";
 import {
   LIKES_BACK_AFTER,
@@ -115,6 +116,11 @@ export const decideCard = (
 
 /** The card no key could move: left alone until another one is on top. */
 let stuckOn: string | null = null;
+/** A profile YOVLO opened and could not close: Pause or the user came first. */
+let leftOpen: string | null = null;
+
+/** How long a full profile gets to load. */
+const PROFILE_MS = 5000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -136,6 +142,8 @@ const mayAct = async (doc: Document, isUserBusy: () => boolean) => {
 /** One card at most. The content script calls it every few seconds. */
 export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
   const settings = await storage.getSettings();
+  // Touched since: that open profile is the user's now.
+  if (isUserBusy()) leftOpen = null;
   if (settings.actions.like !== "auto") return;
   const state = await storage.getLikeState();
   const set = async (patch: Partial<LikeState>) => {
@@ -160,27 +168,79 @@ export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
   if (likesGone(doc)) return outOfLikes();
   if (Date.now() - (state.likedAt ?? 0) < LIKE_GAP_MS)
     return set({ status: "running" });
+  if (leftOpen !== null && !hasPopup(doc) && cardText(doc) === leftOpen)
+    pressCard(doc, "close");
+  leftOpen = null;
   // A popup, no card, or a profile the user opened: theirs, not ours.
   if (hasPopup(doc) || !hasCard(doc) || isCardOpen(doc))
     return set({ status: "waiting" });
   const card = cardText(doc);
   if (card === stuckOn) return set({ status: "stuck" });
 
+  // Two Tinder windows share one count: only one works on a card at a time.
+  const startedAt = Date.now();
+  if (!(await outboxOp({ kind: "likeTurn", now: startedAt }))) return;
+  try {
+    await likeCard(doc, isUserBusy, { card, startedAt, set, outOfLikes });
+  } finally {
+    await storage.setLikeState({ turnUntil: 0 });
+  }
+};
+
+const likeCard = async (
+  doc: Document,
+  isUserBusy: () => boolean,
+  {
+    card,
+    startedAt,
+    set,
+    outOfLikes,
+  }: {
+    card: string;
+    startedAt: number;
+    set: (patch: Partial<LikeState>) => Promise<void>;
+    outOfLikes: () => Promise<void>;
+  },
+) => {
+  // Counted again: another tab may have liked someone just before our turn.
+  const state = await storage.getLikeState();
+  const today = likesToday(state);
+  if (
+    today.likes >= DAILY_LIKES ||
+    today.skips >= DAILY_SKIPS ||
+    Date.now() - (state.likedAt ?? 0) < LIKE_GAP_MS
+  )
+    return;
+  const mayGoOn = async () =>
+    (await mayAct(doc, isUserBusy)) &&
+    !hasPopup(doc) &&
+    Date.now() - startedAt < LIKE_TURN_MS / 2;
+  if (!(await mayGoOn()) || cardText(doc) !== card) return;
+
   // The full profile holds the "Looking for" and lifestyle lines.
   pressCard(doc, "open");
-  await sleep(1500);
+  await waitFor(() => isCardOpen(doc), PROFILE_MS);
+  // The last lines may still be on their way.
+  await sleep(500);
   const profile = cardText(doc);
-  if (isRecsPage(doc.location.href)) pressCard(doc, "close");
+  const isOpen = isCardOpen(doc);
+  // Seconds went by: the user may have paused, left or taken over.
+  if (!(await mayGoOn())) {
+    leftOpen = isOpen && !isUserBusy() ? profile : null;
+    return set({ status: "waiting" });
+  }
+  pressCard(doc, "close");
   await sleep(600);
-  // Seconds went by: the user may have paused, left or swiped on.
-  if (
-    !(await mayAct(doc, isUserBusy)) ||
-    hasPopup(doc) ||
-    cardText(doc) !== card
-  )
+  // Never judged on the small card alone: it hides deal-breakers.
+  if (!isOpen) {
+    stuckOn = card;
+    return set({ status: "stuck" });
+  }
+  if (!(await mayGoOn()) || cardText(doc) !== card)
     return set({ status: "waiting" });
 
-  const choice = decideCard(profile || card, settings);
+  const { boundaries, intent } = await storage.getSettings();
+  const choice = decideCard(profile, { boundaries, intent });
   pressCard(doc, choice);
   // Counted once the card is gone; the upsell or a dead key moves nothing.
   const isGone = await waitFor(

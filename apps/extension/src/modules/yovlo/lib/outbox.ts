@@ -98,7 +98,12 @@ export type OutboxOp =
    * Tester survey answered or dismissed: one queue for every panel, so only
    * the first close (in any window) is recorded and sent.
    */
-  | { kind: "surveyClose"; at: number };
+  | { kind: "surveyClose"; at: number }
+  /** Tinder tab: work on one card. Refused while another tab does. */
+  | { kind: "likeTurn"; now: number };
+
+/** Longer than one card takes; a tab that closed halfway blocks no longer. */
+export const LIKE_TURN_MS = 30_000;
 
 /** Autopilot's text in one chat, and the tab (per page load) that wants it. */
 export interface AutoClaim {
@@ -176,7 +181,8 @@ export const applyOutbox = (
     op.kind === "autoRelease" ||
     op.kind === "checked" ||
     op.kind === "seen" ||
-    op.kind === "surveyClose"
+    op.kind === "surveyClose" ||
+    op.kind === "likeTurn"
   )
     return { next: current, ok: false };
   if (op.kind === "enqueue") {
@@ -268,6 +274,12 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
         ...x,
         autoTried: withoutTried(x.autoTried, op.claim.text),
       }));
+      return true;
+    }
+    if (op.kind === "likeTurn") {
+      const { turnUntil = 0 } = await storage.getLikeState();
+      if (turnUntil > op.now) return false;
+      await storage.setLikeState({ turnUntil: op.now + LIKE_TURN_MS });
       return true;
     }
     if (op.kind === "surveyClose") {

@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { storage as browserStorage } from "wxt/utils/storage";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
@@ -41,7 +42,7 @@ import {
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
-import { storage } from "~/modules/yovlo/lib/storage";
+import { KEYS, storage } from "~/modules/yovlo/lib/storage";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
   useActivityTracking,
@@ -50,6 +51,7 @@ import {
 import { forgetUnsent } from "~/modules/yovlo/lib/unsent";
 
 import type { Detail, Nav } from "~/modules/yovlo/components/panel/kit";
+import type { Conversation } from "~/modules/yovlo/lib/storage";
 
 /** How the screen on show arrived: picks its enter animation. */
 type Arrival = "none" | "tab" | "forward" | "back";
@@ -76,11 +78,14 @@ export const App = () => {
   const retry = useRef(0);
   /** The match just left with Back: its row gets the keyboard focus again. */
   const cameFrom = useRef<string | null>(null);
+  /** Clicked in Tinder before YOVLO has read it: shown once it is there. */
+  const [awaited, setAwaited] = useState<string | null>(null);
 
   const nav = useMemo<Nav>(
     () => ({
       detail,
       home: () => {
+        setAwaited(null);
         scrolls.current = [];
         restore.current = null;
         cameFrom.current = null;
@@ -90,6 +95,7 @@ export const App = () => {
         window.scrollTo(0, 0);
       },
       open: (next) => {
+        setAwaited(null);
         cancelAnimationFrame(retry.current);
         cameFrom.current = null;
         scrolls.current.push(window.scrollY);
@@ -103,6 +109,7 @@ export const App = () => {
         window.scrollTo(0, 0);
       },
       back: () => {
+        setAwaited(null);
         restore.current = scrolls.current.pop() ?? null;
         cameFrom.current =
           detail && "matchId" in detail ? detail.matchId : null;
@@ -119,9 +126,12 @@ export const App = () => {
   const shown = detail?.screen === "chat" ? detail.matchId : null;
   const follow = useCallback(
     async (matchId: string) => {
-      if (!canFollow || !matchId || matchId === shown) return;
-      const known = await storage.getConversations();
-      if (!known.some((c) => c.matchId === matchId)) return;
+      if (!canFollow || !matchId) return;
+      const isKnown =
+        matchId === shown ||
+        (await storage.getConversations()).some((c) => c.matchId === matchId);
+      setAwaited(isKnown ? null : matchId);
+      if (!isKnown || matchId === shown) return;
       if (!shown) scrolls.current.push(window.scrollY);
       setArrival("tab");
       setStack((s) => [
@@ -141,6 +151,23 @@ export const App = () => {
       }),
     [follow],
   );
+
+  useEffect(() => {
+    if (!awaited) return;
+    const look = async (list: Conversation[] | null) => {
+      if (!list?.some((c) => c.matchId === awaited)) return;
+      // Still the chat on show in Tinder, or they have moved on.
+      if ((await chatInView()) === awaited) await follow(awaited);
+      else setAwaited(null);
+    };
+    const stop = browserStorage.watch<Conversation[]>(
+      `local:${KEYS.conversations}`,
+      (list) => void look(list),
+    );
+    // It may have arrived just before the watch began.
+    void storage.getConversations().then(look);
+    return stop;
+  }, [awaited, follow]);
 
   // After the revealed screen has rendered, put it back where it was.
   // The list loads a moment after it mounts, so keep trying for a few frames.

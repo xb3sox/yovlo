@@ -1017,6 +1017,7 @@ const SentTo = ({
   const { t } = useT();
   const nav = useNav();
   const { next } = useInbox();
+  const { writesOnOpen } = useAiNeed();
   const { paused } = useAutomation();
   const hasProfile = useProfile() !== null;
   const { log } = useSendStates();
@@ -1074,7 +1075,9 @@ const SentTo = ({
         {askOut}
         <Button
           className={MAIN}
-          onClick={() => (move ? nav.open(moveDetail(move)) : nav.home())}
+          onClick={() =>
+            move ? nav.open(moveDetail(move, writesOnOpen)) : nav.home()
+          }
         >
           {move
             ? t("chat.next", { name: move.conversation.name })

@@ -331,8 +331,12 @@ export const hasCard = (doc: Document) => {
 /** The card's words; its full profile once it is open. */
 export const cardText = mainText;
 
-/** Open to its full profile: Tinder offers "Report <name>" there. */
-export const isCardOpen = (doc: Document) => /^Report \S/m.test(mainText(doc));
+/**
+ * Open to its full profile: Tinder offers "Report <name>" at its end. Spanish
+ * and Arabic are best-effort; a miss only means no likes.
+ */
+export const isCardOpen = (doc: Document) =>
+  /^(?:report|reportar a|denunciar a|الإبلاغ عن) \S/im.test(mainText(doc));
 
 /**
  * Tinder's "out of likes" upsell (free accounts). YOVLO reads it to stop; it

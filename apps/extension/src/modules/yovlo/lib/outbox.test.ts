@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import {
+  LIKE_TURN_MS,
   applyOutbox,
   canAutoClaim,
   holdsAutoClaim,
@@ -20,6 +21,8 @@ const sam: Conversation = {
   messages: [],
   updatedAt: 0,
 };
+
+const turn = (now: number) => runOutboxOp({ kind: "likeTurn", now });
 
 describe("applyOutbox", () => {
   it("queues into an empty slot, or over the same chat's Send", () => {
@@ -289,6 +292,13 @@ describe("the one outbox writer", () => {
 
 describe("survey close", () => {
   beforeEach(() => fakeBrowser.reset());
+
+  it("lets one Tinder tab at a time work on a card, until its turn is over", async () => {
+    const results = await Promise.all([turn(1000), turn(1001), turn(1002)]);
+    expect(results).toEqual([true, false, false]);
+    // A tab that closed halfway does not hold it for good.
+    expect(await turn(1000 + LIKE_TURN_MS)).toBe(true);
+  });
 
   it("lets one panel close the survey when several race (answer vs dismiss)", async () => {
     await storage.setSurvey({ firstUsedAt: 1 });

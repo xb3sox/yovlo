@@ -294,14 +294,22 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
   );
 };
 
-/** Where the next person's chat opens: planning, writing, or just the chat. */
-export const moveDetail = ({ kind, conversation }: Move): Detail => {
+/**
+ * Where the next person's chat opens: planning, writing, or just the chat.
+ * Writing only where opening may start a draft (`writesOnOpen`): a free draft
+ * is never spent by going to the next chat.
+ */
+export const moveDetail = (
+  { kind, conversation }: Move,
+  writesOnOpen: boolean,
+): Detail => {
   const { matchId, draft } = conversation;
   return kind === "date" && !draft
     ? { screen: "plan", matchId }
     : {
         screen: "chat",
         matchId,
-        write: !draft && (kind === "reply" || kind === "revive"),
+        write:
+          writesOnOpen && !draft && (kind === "reply" || kind === "revive"),
       };
 };

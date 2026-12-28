@@ -45,6 +45,13 @@ const browserAi = (page: Page) =>
     });
   });
 
+const chat = ([matchId, name]: readonly [string, string]) => ({
+  matchId,
+  name,
+  messages: [{ role: "them", content: `Hi, it is ${name}` }],
+  updatedAt: Date.now(),
+});
+
 test("the panel and Tinder show the same chat", async ({
   context,
   extensionId,
@@ -149,6 +156,42 @@ test("the panel and Tinder show the same chat", async ({
   await expect(heading).toHaveAccessibleName("Lea");
   await settle();
   await expect(tinder).toHaveURL(at(NOA));
+});
+
+test("a new chat clicked in Tinder shows as soon as YOVLO has read it", async ({
+  context,
+  extensionId,
+}) => {
+  await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: TINDER }),
+  );
+  const page = await context.newPage();
+  await browserAi(page);
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const save = (data: object) =>
+    page.evaluate((d) => chrome.storage.local.set(d), data);
+  await save({
+    settings: {
+      onboarded: true,
+      adult: true,
+      disclosureAccepted: 1,
+      locale: "en",
+      aiProvider: "builtin",
+    },
+    conversations: [chat(PEOPLE[1])],
+  });
+  const tinder = await context.newPage();
+  await tinder.goto(`https://tinder.com/app/messages/${NOA}`);
+  await page.reload();
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveAccessibleName("Noa");
+
+  await tinder.getByRole("link", { name: "Mia" }).click();
+  await expect(tinder).toHaveURL(at(MIA));
+  await page.waitForTimeout(1000);
+  await expect(heading).toHaveAccessibleName("Noa");
+  await save({ conversations: [chat(PEOPLE[1]), chat(PEOPLE[2])] });
+  await expect(heading).toHaveAccessibleName("Mia");
 });
 
 test("Tinder stays on its chat while replies are automatic", async ({

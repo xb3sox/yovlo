@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import { checkDone } from "./checked.fake";
 import {
   DAILY_LIKES,
   LIKE_GAP_MS,
@@ -23,6 +24,11 @@ import {
 } from "./storage";
 
 vi.mock("./secrets", () => import("./secrets.fake"));
+// The background's one queue, without the message in between.
+vi.mock("./outbox", async (original) => {
+  const outbox = await original<typeof import("./outbox")>();
+  return { ...outbox, outboxOp: outbox.runOutboxOp };
+});
 
 const ANYONE = { boundaries: [], intent: "open" as const };
 
@@ -103,18 +109,25 @@ let cards: string[] = [];
 let isOpen = false;
 let keys: string[] = [];
 let onKey: ((key: string) => void) | null = null;
+/** What only the full profile says, and how long Tinder takes to show it. */
+let fullProfile = "";
+let opensAfter = 0;
 
 const draw = () => {
   const [top = ""] = cards;
   document.querySelector("main")!.innerHTML = top
-    ? `<img alt=""><pre>${top}${isOpen ? "\nReport Sara" : ""}\nOpen Profile</pre>`
+    ? `<img alt=""><pre>${top}${isOpen ? `\n${fullProfile}\nReport Sara` : ""}\nOpen Profile</pre>`
     : "<p>No one new around you</p>";
 };
 
 const listen = (e: KeyboardEvent) => {
   keys.push(e.key);
   onKey?.(e.key);
-  if (e.key === "ArrowUp") isOpen = true;
+  if (e.key === "ArrowUp")
+    setTimeout(() => {
+      isOpen = true;
+      draw();
+    }, opensAfter);
   if (e.key === "ArrowDown") isOpen = false;
   if (e.key === "ArrowRight" || e.key === "ArrowLeft") cards.shift();
   draw();
@@ -147,6 +160,8 @@ describe("Like for me on Tinder's stack", () => {
     isOpen = false;
     keys = [];
     onKey = null;
+    fullProfile = "";
+    opensAfter = 0;
     draw();
     document.body.addEventListener("keydown", listen);
     await run(storage.setKillSwitches({ automation: true, photos: true }));
@@ -240,8 +255,63 @@ describe("Like for me on Tinder's stack", () => {
       if (key === "ArrowUp") void storage.setAutomation({ paused: true });
     };
     await tick();
-    expect(keys).toEqual(["ArrowUp", "ArrowDown"]);
+    // Hands off at once, even from the profile it opened.
+    expect(keys).toEqual(["ArrowUp"]);
     expect((await state()).likes).toBe(0);
+    // Resumed: it closes its own profile and goes on.
+    onKey = null;
+    await run(storage.setAutomation({ paused: false }));
+    // Off until the kill switches are asked again, which takes a moment.
+    await tick();
+    await run(checkDone());
+    await tick();
+    expect(keys[1]).toBe("ArrowDown");
+    await tick();
+    expect((await state()).likes).toBe(1);
+  });
+
+  it("leaves the profile it opened alone once the user has touched it", async () => {
+    onKey = (key) => {
+      if (key === "ArrowUp") void storage.setAutomation({ paused: true });
+    };
+    await tick();
+    onKey = null;
+    await run(storage.setAutomation({ paused: false }));
+    await run(checkDone());
+    await tick(() => true);
+    await tick();
+    expect(keys).toEqual(["ArrowUp"]);
+  });
+
+  it("waits for a slow profile, and skips the deal-breaker in it", async () => {
+    await run(storage.setSettings({ boundaries: ["smoker"] }));
+    fullProfile = "Smoking\nSmoker";
+    opensAfter = 3000;
+    await tick();
+    expect(keys.at(-1)).toBe("ArrowLeft");
+    expect(await state()).toMatchObject({ likes: 0, skips: 1 });
+  });
+
+  it("likes nobody whose full profile never opened", async () => {
+    // Her own name: a card that got stuck is remembered.
+    cards[0] = "Mia 30";
+    draw();
+    opensAfter = 60_000;
+    await tick();
+    expect(keys).not.toContain("ArrowRight");
+    expect(await state()).toMatchObject({ status: "stuck", likes: 0 });
+  });
+
+  it("two Tinder windows send one like between them", async () => {
+    await run(storage.setLikeState({ day: dayOf(), likes: DAILY_LIKES - 1 }));
+    await run(
+      Promise.all([
+        likeTick(document, () => false),
+        likeTick(document, () => false),
+      ]),
+    );
+    expect(keys.filter((k) => k === "ArrowRight")).toHaveLength(1);
+    expect((await state()).likes).toBe(DAILY_LIKES);
   });
 
   it("stops at 25 likes, and starts over the next day", async () => {
@@ -269,7 +339,12 @@ describe("Like for me on Tinder's stack", () => {
 
   it("tries a card that does not move only once", async () => {
     document.body.removeEventListener("keydown", listen);
-    const dead = (e: KeyboardEvent) => void keys.push(e.key);
+    // Its profile opens and closes, but no like goes through.
+    const dead = (e: KeyboardEvent) => {
+      keys.push(e.key);
+      isOpen = e.key === "ArrowUp";
+      draw();
+    };
     document.body.addEventListener("keydown", dead);
     cards = ["Never moves 26"];
     draw();
