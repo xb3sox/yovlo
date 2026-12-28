@@ -123,7 +123,7 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 - Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
 - You press send. Autopilot (YOVLO sends safe replies for you) is off until you turn it on, and Pause stops it at any time. Like people (up to 25 likes a day) is a separate switch, also off. Neither is available in the EU, EEA and UK. Tinder may limit or ban accounts that use automation.
-- Two ways to get drafts: the AI built into your browser, or YOVLO Cloud, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. Or bring your own: Ollama, LM Studio or an API key. An online AI gets names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style, only to write the draft.
+- Two ways to get drafts: the AI built into your browser, or YOVLO Cloud, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. Or bring your own: Ollama, LM Studio or an API key. An online AI gets names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style, only to write the draft.
 
 Private by design: your chats are stored in your browser, and the AI you choose gets only what a draft needs. No account needed. Nothing sold, nothing used for ads.
 
@@ -145,7 +145,7 @@ YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may re
 - مسودات بأسلوبك، بالعربية أو الإنجليزية أو الإسبانية، جاهزة للتعديل أو الإرسال
 - تخطيط الموعد عندما تكون المحادثة جاهزة له
 - أنت من يضغط إرسال. الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك) متوقف إلى أن تشغّله، والإيقاف المؤقت يوقفه في أي وقت. و«إعجاب تلقائي» (حتى 25 إعجابًا في اليوم) مفتاح منفصل، متوقف أيضًا. كلاهما غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة. قد يقيّد تيندر الحسابات التي تستخدم الأتمتة أو يحظرها.
-- طريقتان للحصول على المسودات: الذكاء المدمج في متصفحك، أو YOVLO Cloud إذا سجّلت دخولك وشغّلته: 20 مسودة مجانية لكل حساب بدون بطاقة، والمزيد في الخطة المدفوعة. أو استخدم ذكاءك الخاص: Ollama أو LM Studio أو مفتاح API. الذكاء الاصطناعي عبر الإنترنت تصله الأسماء ونصوص الملفات الشخصية ونص المحادثة الأخير والملاحظات وخطط المواعيد وملفك ومعرّفات حساباتك وأسلوبك في الكتابة، فقط لكتابة المسودة.
+- طريقتان للحصول على المسودات: الذكاء المدمج في متصفحك، أو YOVLO Cloud إذا سجّلت دخولك وشغّلته: 20 مسودة مجانية لكل حساب بدون بطاقة، والمزيد في الخطة المدفوعة. أو استخدم ذكاءك الخاص: Ollama أو LM Studio أو مفتاح API. الذكاء الاصطناعي عبر الإنترنت تصله الأسماء ونصوص الملفات الشخصية ونص المحادثة الأخير والملاحظات وخطط المواعيد وهدفك وخطوطك الحمراء وملفك ومعرّفات حساباتك وأسلوبك في الكتابة، فقط لكتابة المسودة.
 
 خصوصيتك أولًا: محادثاتك محفوظة في متصفحك، والذكاء الاصطناعي الذي تختاره يستلم فقط ما تحتاجه المسودة. لا حاجة لحساب. لا نبيع شيئًا ولا نستخدم شيئًا للإعلانات.
 

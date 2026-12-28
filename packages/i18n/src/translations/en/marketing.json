@@ -74,7 +74,7 @@
     "leaves": {
       "title": "Leaves only when you choose",
       "items": {
-        "draft": "For drafts, chat summaries and profile checks, YOVLO sends what the AI needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. If you turn on photo notes, also a match's main photo. With only a local AI set up, none of it leaves your computer.",
+        "draft": "For drafts, chat summaries and profile checks, YOVLO sends what the AI needs: names, profile text, chat messages, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style. If you turn on photo notes, also a match's main photo. With only a local AI set up, none of it leaves your computer.",
         "sync": "Sync, off by default: your goal, date stages and times, and a log of actions with their time. Never names, chats or places.",
         "stats": "Usage stats, off by default: counts, events such as a send or an edited draft, and error reports. Never names or chats. Linked to your account if you are signed in."
       }
@@ -91,7 +91,7 @@
     "title": "The honest part",
     "body": "YOVLO is not part of Tinder. Tinder may warn, limit or ban an account that uses automation, most of all Autopilot. We can't promise it won't. Autopilot is not available in the EU, EEA and UK.",
     "link": "Read the full safety page",
-    "control": "Autopilot is off until you turn it on. You get 10 seconds to cancel each message, and one Pause stops everything. Automatic likes are a separate switch, also off: up to 25 a day."
+    "control": "Autopilot is off until you turn it on. With the panel open, you get 10 seconds to cancel each message, and one Pause stops everything. Automatic likes are a separate switch, also off: up to 25 a day."
   },
   "cta": {
     "question": "Ready to start?",
@@ -119,7 +119,7 @@
       },
       "whereDoesDataGo": {
         "question": "Where does my data go?",
-        "answer": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the AI you chose what the draft needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. The 20 free drafts of an account send the same to YOVLO's AI, only after you turn it on. With only a local AI set up, none of it leaves your computer. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+        "answer": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends the AI you chose what the draft needs: names, profile text, chat messages, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style. The 20 free drafts of an account send the same to YOVLO's AI, only after you turn it on. With only a local AI set up, none of it leaves your computer. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
       },
       "whichAi": {
         "question": "Which AI does it use?",
@@ -280,7 +280,7 @@
       "panel": "Click the YOVLO icon in the toolbar.",
       "setup": "Pick who writes your drafts. Your first one is next."
     },
-    "privacy": "Names, chats and places are stored on this device. For a draft, YOVLO sends the AI you choose what it needs: names, chat text, profile text, notes, date plans and your writing style.",
+    "privacy": "Names, chats and places are stored on this device. For a draft, YOVLO sends the AI you choose what it needs: names, chat text, profile text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style.",
     "cta": "Open Tinder"
   },
   "goodbye": {
@@ -322,11 +322,11 @@
     },
     "control": {
       "title": "You stay in control",
-      "body": "Autopilot is off by default and asks you to accept the risk first. You choose what may run alone: likes, replies, both or neither. Date invites always wait for you. Before each Autopilot message, the panel gives you a 10-second window to cancel it. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause stops everything at once. Autopilot is not available in the EU, EEA and UK."
+      "body": "Autopilot is off by default and asks you to accept the risk first. You choose what may run alone: likes, replies, both or neither. Date invites always wait for you. While the panel is open, it gives you a 10-second window to cancel each Autopilot message. Autopilot sends at most one message per chat every 10 minutes, keeps messages short, and a best-effort filter leaves anything with links or contact details as a draft. One Pause stops everything at once. Autopilot is not available in the EU, EEA and UK."
     },
     "device": {
       "title": "What is stored on your device, and what a draft sends",
-      "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on (20 free drafts per account, or a paid plan). AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
+      "body": "Your matches, chats and settings are stored in your browser, and no account is needed. To write a draft, YOVLO sends names, profile text, chat messages, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to the AI you chose: on your computer (built-in browser AI, Ollama, LM Studio), a provider you picked with your own key, or YOVLO Cloud AI if you turn it on (20 free drafts per account, or a paid plan). AI keys are kept where the Tinder tab cannot read them. Sync is opt-in and never includes names, chats or places. Delete all data wipes everything on this device."
     },
     "risk": {
       "title": "The real risk",

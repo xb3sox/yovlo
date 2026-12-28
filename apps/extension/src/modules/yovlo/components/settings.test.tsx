@@ -7,6 +7,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
+import { AiNeedContext, useAiNeed } from "../lib/ai-need";
 import { fakeSecrets, resetFakeSecrets } from "../lib/secrets.fake";
 import { isAllOff, KEYS, MODES, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
@@ -77,12 +78,19 @@ const nav: Nav = {
 let root: Root;
 let host: HTMLElement;
 
-const show = async (page?: SettingsPage) => {
+/** The page as someone sees it whose AI cannot write alone. */
+const Unready = () => (
+  <AiNeedContext.Provider value={{ ...useAiNeed(), canSendAlone: false }}>
+    <SettingsScreen page="drafts" />
+  </AiNeedContext.Provider>
+);
+
+const show = async (page?: SettingsPage, isUnready = false) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NavContext.Provider value={nav}>
-          <SettingsScreen page={page} />
+          {isUnready ? <Unready /> : <SettingsScreen page={page} />}
         </NavContext.Provider>
       </QueryClientProvider>,
     ),
@@ -204,6 +212,15 @@ const upgrade = async () => {
 };
 
 const saved = async () => (await storage.getSavedSettings()).actions;
+
+describe("Automatic drafts", () => {
+  it("says what it needs while no AI can write alone", async () => {
+    await show("drafts");
+    expect(host.textContent).not.toContain(en.autopilot.needsAi);
+    await show("drafts", true);
+    expect(host.textContent).toContain(en.autopilot.needsAi);
+  });
+});
 
 describe("settings saved by 0.4.0", () => {
   beforeEach(upgrade);

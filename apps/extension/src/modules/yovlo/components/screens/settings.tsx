@@ -43,6 +43,7 @@ import {
 import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
 import { YourData } from "~/modules/yovlo/components/panel/your-data";
 import { useAccount } from "~/modules/yovlo/lib/account";
+import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { dealBreakerLabel } from "~/modules/yovlo/lib/deal-breakers";
 import { downloadExport } from "~/modules/yovlo/lib/export";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
@@ -236,6 +237,7 @@ const DraftsPage = () => {
   const settings = useSettings();
   const { actions, askWay, boundaries, intent, tone } = settings;
   const profile = useProfile();
+  const { canSendAlone } = useAiNeed();
   return (
     <>
       <ul className={ROWS}>
@@ -282,9 +284,11 @@ const DraftsPage = () => {
           id="write-drafts"
           label={t("autopilot.drafts")}
           desc={t(
-            sendsReplies(settings)
-              ? "autopilot.draftsDescAuto"
-              : "autopilot.draftsDesc",
+            !canSendAlone
+              ? "autopilot.needsAi"
+              : sendsReplies(settings)
+                ? "autopilot.draftsDescAuto"
+                : "autopilot.draftsDesc",
           )}
           checked={!isAllOff(actions)}
           onCheckedChange={(on) => {

@@ -19,13 +19,13 @@
   },
   "modes-en": {
     "y": 98,
-    "height": 198,
+    "height": 206,
     "width": 348,
     "end": 16
   },
   "stored-en": {
     "y": 98,
-    "height": 20,
+    "height": 40,
     "width": 348,
     "end": 16
   },
@@ -49,7 +49,7 @@
   },
   "modes-ar": {
     "y": 98,
-    "height": 198,
+    "height": 206,
     "width": 348,
     "end": 16
   },

@@ -43,7 +43,7 @@
     "serverUrl": "Server URL",
     "remove": "Remove",
     "download": "Download the model (one time)",
-    "cloudDesc": "Runs on our servers. It gets names, chats, profiles, notes, plans and your writing style, and we never store them. 20 free drafts per account.",
+    "cloudDesc": "Runs on our servers. It gets names, chats, profiles (yours too), notes, plans, and your goal, deal-breakers, handles and style. We never store them. 20 free drafts per account.",
     "ollamaHint": "Free and private on this computer. If it's blocked, start Ollama with OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
       "available": "Ready. Runs privately in this browser.",
@@ -76,7 +76,7 @@
     "noneHint": "Add one below, or check its key.",
     "advanced": "Advanced",
     "urlHttps": "Use an https:// address. Plain http works only for a server on this computer.",
-    "hostedNote": "An online AI gets names, chats, profiles, notes, plans, and your own profile, handles and style, under its own privacy terms. A local AI keeps it all here.",
+    "hostedNote": "An online AI gets names, chats, profiles, notes, plans, and your own goal, deal-breakers, profile, handles and style, under its own privacy terms. A local AI keeps it all here.",
     "signIn": "Or sign in: 20 free drafts",
     "freeUsed": "You've used your 20 free drafts. Add your own AI.",
     "byHand": "Free drafts are for replies you ask for yourself. Autopilot and notes on a match need your own AI or a paid plan.",
@@ -133,7 +133,7 @@
       "title": "Turn on YOVLO Cloud?",
       "sub": "To write a draft, our AI gets:",
       "chats": "Names, chats and profiles, yours too",
-      "notes": "Your notes, plans and writing style",
+      "notes": "Your goal, deal-breakers, notes, plans and writing style",
       "handles": "Your Snapchat and Instagram names, if you added them",
       "stored": "We don't store them. Turn it off any time.",
       "on": "Turn on",
@@ -144,13 +144,13 @@
   },
   "prefs": {
     "boundaries": "Deal-breakers",
-    "boundariesSub": "Drafts and automatic likes respect these.",
+    "boundariesSub": "Drafts keep these in mind. Automatic likes skip profiles that mention them.",
     "boundaryAdd": "Add your own, then Enter",
     "dealBreaker": {
       "smoker": "smoker",
       "married": "married",
       "longDistance": "long distance",
-      "noKids": "no kids"
+      "noKids": "doesn't want kids"
     }
   },
   "intent": {
@@ -396,7 +396,7 @@
   "settings": {
     "title": "Settings",
     "help": "Contact us",
-    "helpDesc": "Sends the app version and language. No names or chats.",
+    "helpDesc": "Contact us opens a form with the app version and language filled in.",
     "restriction": "Report a Tinder restriction",
     "restrictionDone": "Thank you. It goes out with your usage stats; we will look into it.",
     "restrictionOff": "Not sent: usage stats are off. Turn them on in Privacy and data to send it.",
@@ -411,7 +411,7 @@
     },
     "language": "Language",
     "privacy": "Privacy and data",
-    "privacyDesc": "Everything is stored only in this browser.",
+    "privacyDesc": "Your chats, dates and settings are stored only in this browser.",
     "export": "Export my data",
     "exportDesc": "One file with everything except your AI keys.",
     "wipe": "Delete all data",
@@ -422,10 +422,10 @@
     "wipeCloudRetry": "YOVLO will try again when it's open, online and signed in to its account.",
     "test": "Test",
     "sync": "Sync to my account",
-    "syncDesc": "Goal, dates and counts. Never chats.",
+    "syncDesc": "Goal, date times, and a log of actions with their time. Never names, chats or places.",
     "useCloud": "Use YOVLO Cloud for drafts",
-    "useCloudDesc": "Sends names, chats, profiles, notes, date plans and your own profile, handles and style to YOVLO's AI.",
-    "useCloudFree": "Sends YOVLO's AI names, chats, profiles (yours too), notes, plans, your handles and style.",
+    "useCloudDesc": "Sends names, chats, profiles, notes, date plans and your own goal, deal-breakers, profile, handles and style to YOVLO's AI.",
+    "useCloudFree": "Sends YOVLO's AI names, chats, profiles (yours too), notes, plans, and your goal, deal-breakers, handles and style.",
     "useCloudPlan": "Needs a paid plan. Off until you turn it on.",
     "privacySynced": "Chats, names and memory are stored only in this browser. Goal, dates and activity sync to your account.",
     "data": {
@@ -502,7 +502,7 @@
     "fresh_few": "New account · {{count}}d old, be careful",
     "fresh_many": "New account · {{count}}d old, be careful",
     "fresh_other": "New account · {{count}}d old, be careful",
-    "photo": "Check photo",
+    "photo": "Check photo with Google",
     "photoDesc": "Reverse image search: is this photo someone else's?"
   },
   "coach": {
@@ -613,14 +613,14 @@
       "chats": "Your chats",
       "profiles": "Bios, interests and prompts",
       "names": "First names",
-      "photos": "A match's main photo, only if you turn it on"
+      "photos": "Match photos, to show them here. AI sees one only if you turn it on."
     },
     "shareTitle": "Who gets it",
     "share": {
       "ai": "The AI you choose, to write for you. An online AI has its own privacy terms.",
       "cloud": "YOVLO Cloud, only if you turn it on"
     },
-    "local": "The rest stays on this computer. We never sell your data.",
+    "local": "The rest stays on this computer unless you choose to share it. We never sell your data.",
     "policy": "Privacy policy",
     "accept": "Accept"
   },
@@ -628,7 +628,7 @@
     "title": "Like people",
     "desc": "Up to {{max}} a day",
     "count": "{{n}} of {{max}} likes today",
-    "warn": "Up to {{max}} likes a day. Passes on deal-breakers, different goals and scam signs.",
+    "warn": "Up to {{max}} likes a day. Skips profiles that mention a deal-breaker, a different goal or scam signs.",
     "waiting": "Open Tinder's main page and keep it visible",
     "done": "Done for today",
     "outOfLikes": "Tinder is out of likes",
@@ -654,9 +654,9 @@
     "draftsOnly": "Drafts only",
     "nothing": "Nothing is automatic",
     "send": "Send replies",
-    "sendDesc": "10 seconds to cancel each",
+    "sendDesc": "Keep this panel open to cancel: 10 seconds each",
     "sendAsk": "Send messages for you?",
-    "sendWarn": "First messages, replies and follow-ups go out unread by you. You get 10 seconds to cancel each. Scam warnings are skipped, but one can slip through.",
+    "sendWarn": "First messages, replies and follow-ups go out unread by you. Keep this panel open to cancel: 10 seconds each. Chats with a scam warning are skipped, but one can slip through.",
     "needsAi": "Needs AI on this computer, your own AI, or Plus.",
     "dates": "You always press send",
     "note": "Works while Tinder is in view.",

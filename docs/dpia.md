@@ -46,7 +46,7 @@ chat already uses, `lib/ai.ts`). Nothing stores that guess.
 
 **What.** For drafts, summaries and profile checks the extension sends the
 match's name, profile text, chat messages, YOVLO's notes and date plans, plus
-the user's own profile, handles and writing style (`lib/ai.ts`, `draftFor`,
+the user's own goal, deal-breakers, profile, handles and writing style (`lib/ai.ts`, `draftFor`,
 `generateInsight`; privacy policy "AI drafts").
 
 **When.** When the user asks for a draft, or when an action the user set to
