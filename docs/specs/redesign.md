@@ -127,4 +127,4 @@ Every step: tests for new logic, en/es/ar, light and dark, 320 px, keyboard, 0 a
 
 **AI choice (owner, 2026-12-26):** setup shows only "This computer" and "YOVLO Cloud". Your own AI moves to Advanced and keeps working. Taking it away from new users once Plus is on sale is a later decision of its own.
 
-**Finish:** journey e2e in three languages, all `CONSTRAINTS.md` checks (one known exception: Cloud AI cost at the draft limit is over budget today; it is a billing change of its own), taps measured again, one fresh review. **If it goes wrong:** stores can't roll back. Revert the step, raise the version, publish again; the kill switch stops automatic actions sooner. Step 0's swipe switch-off and step 8 are one-way.
+**Finish:** journey e2e in three languages, all `CONSTRAINTS.md` checks, taps measured again, one fresh review. **If it goes wrong:** stores can't roll back. Revert the step, raise the version, publish again; the kill switch stops automatic actions sooner. Step 0's swipe switch-off and step 8 are one-way.
