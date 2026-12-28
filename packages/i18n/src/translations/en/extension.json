@@ -650,7 +650,7 @@
   "autopilot": {
     "on": "Autopilot on",
     "off": "Autopilot off",
-    "both": "Likes and replies",
+    "both": "{{n}} of {{max}} likes, replies on",
     "replies": "Sending replies",
     "draftsOnly": "Drafts only",
     "nothing": "Nothing is automatic",

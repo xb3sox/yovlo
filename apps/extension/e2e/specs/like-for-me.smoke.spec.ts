@@ -108,7 +108,9 @@ test("likes only after the switch and the risk tick, and stops on Pause", async 
   await expectNoA11yViolations(page, "like for me, on");
 
   await page.getByRole("button", { name: en.common.back }).click();
-  await expect(page.locator("[data-dock]")).toContainText(en.autopilot.likes);
+  await expect(page.locator("[data-dock]")).toContainText(
+    text(COPY.count, { n: 1, max: 25 }),
+  );
   // Pause, with the minute between two likes already over: nothing more.
   await page.getByRole("button", { name: en.status.pause }).click();
   await page.evaluate(async () => {

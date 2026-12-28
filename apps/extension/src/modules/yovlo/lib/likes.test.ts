@@ -364,6 +364,16 @@ describe("Like for me on Tinder's stack", () => {
     expect((await state()).likes).toBe(11);
   });
 
+  it("a lower number picked while the profile is open stops the like", async () => {
+    await run(storage.setLikeState({ day: dayOf(), likes: 10 }));
+    onKey = (key) => {
+      if (key === "ArrowUp") void storage.setSettings({ likesPerDay: 10 });
+    };
+    await tick();
+    expect(keys).not.toContain("ArrowRight");
+    expect(await state()).toMatchObject({ status: "done", likes: 10 });
+  });
+
   it("never does more than 25, whatever is stored", async () => {
     await run(storage.setSettings({ likesPerDay: 500 as never }));
     expect((await storage.getSettings()).likesPerDay).toBe(25);

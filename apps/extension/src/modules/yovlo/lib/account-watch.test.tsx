@@ -82,6 +82,18 @@ describe("the panel follows the account on the site", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("a sign-out right as the sign-in arrives is not lost", async () => {
+    await show();
+    // The site signs out and reloads; only then does the panel show the user.
+    await fakeBrowser.tabs.onUpdated.trigger(1, { status: "complete" }, {
+      url: site,
+    } as never);
+    panel.id = "sam";
+    await show();
+    await settle();
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("also looks again when the user comes back to the panel", async () => {
     server.id = "sam";
     await show();

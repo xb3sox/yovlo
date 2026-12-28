@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { appConfig } from "~/config/app";
 import { authClient } from "~/lib/auth";
@@ -23,6 +23,12 @@ export const useAccountWatch = () => {
   const { data, refetch } = authClient.useSession();
   const userId = data?.user.id ?? null;
   const queryClient = useQueryClient();
+  // Read when needed: listening anew on each change would drop a look that is
+  // already on its way, such as a sign-out right after a sign-in.
+  const known = useRef({ userId, refetch });
+  useEffect(() => {
+    known.current = { userId, refetch };
+  }, [userId, refetch]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -34,6 +40,7 @@ export const useAccountWatch = () => {
       // Asked on the side: a refetch shows the loading state when signed out.
       const session = await authClient.getSession();
       if (!isCurrent) return;
+      const { userId, refetch } = known.current;
       if ((session?.user.id ?? null) !== userId) await refetch();
       else if (userId)
         await queryClient.invalidateQueries({ queryKey: ["yovlo", "cloud"] });
@@ -63,5 +70,5 @@ export const useAccountWatch = () => {
       window.removeEventListener("focus", onFocus);
       chrome.tabs.onUpdated.removeListener(onTab);
     };
-  }, [userId, refetch, queryClient]);
+  }, [queryClient]);
 };

@@ -255,7 +255,7 @@ describe("the Autopilot page", () => {
     [
       { ...MODES.autopilot, like: "auto" as const },
       en.autopilot.on,
-      en.autopilot.both,
+      "0 of 25 likes, replies on",
     ],
     [
       { swipe: "off", chat: "off", followUp: "off", askOut: "off" } as const,

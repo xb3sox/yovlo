@@ -238,7 +238,9 @@ const likeCard = async (
     return set({ status: "stuck" });
   }
   // Read first: nothing may wait between the last check and the press.
-  const { boundaries, intent } = await storage.getSettings();
+  const { boundaries, intent, ...latest } = await storage.getSettings();
+  // The user may have picked a lower number in the meantime.
+  if (today.likes >= latest.likesPerDay) return set({ status: "done" });
   if (!(await mayGoOn()) || cardText(doc) !== card)
     return set({ status: "waiting" });
 
