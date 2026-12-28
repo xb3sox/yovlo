@@ -179,16 +179,18 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     .addCookies([{ name: "locale", value: "ar", url: baseURL! }]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dashboard/settings");
-  const selector = page.getByRole("combobox").first();
-  await selector.click();
-  const popup = page.getByRole("listbox");
-  await expect(popup).toBeVisible();
-  expect(await popup.evaluate((el) => getComputedStyle(el).direction)).toBe(
-    "rtl",
-  );
-  await page.keyboard.press("Escape");
-  await expect(popup).toHaveCount(0);
-  await expect(selector).toBeFocused();
+  // The language switch keeps its order in Arabic, and works from the keyboard.
+  const arabic = page.getByRole("button", { name: "العربية", exact: true });
+  const english = page.getByRole("button", { name: "English", exact: true });
+  await expect(arabic).toHaveAttribute("aria-pressed", "true");
+  const [left, right] = [
+    await english.boundingBox(),
+    await arabic.boundingBox(),
+  ];
+  expect(left && right && left.x < right.x).toBe(true);
+  await english.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await page
     .context()
     .addCookies([{ name: "locale", value: "en", url: baseURL! }]);

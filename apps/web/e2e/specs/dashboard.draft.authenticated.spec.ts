@@ -21,7 +21,8 @@ test("settings protects unsaved edits across tab switches and dismissal", async 
   const name = dialog.locator("#user-edit-name");
   const originalName = await name.inputValue();
   await name.fill("Temporary draft");
-  await expect(dialog.getByRole("combobox")).toBeDisabled();
+  const arabic = dialog.getByRole("button", { name: "العربية", exact: true });
+  await expect(arabic).toBeDisabled();
   await dialog.getByRole("tab", { name: "Security" }).click();
   await dialog.getByRole("tab", { name: "General" }).click();
   await expect(name).toHaveValue("Temporary draft");
@@ -52,7 +53,7 @@ test("settings protects unsaved edits across tab switches and dismissal", async 
   await expect(dialog).toHaveCount(0);
   await settings.click();
   await expect(name).toHaveValue(originalName);
-  await expect(dialog.getByRole("combobox")).toBeEnabled();
+  await expect(arabic).toBeEnabled();
 
   await dialog.getByRole("tab", { name: "Security" }).click();
   await dialog.getByText("Email", { exact: true }).first().click();
