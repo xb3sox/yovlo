@@ -54,6 +54,28 @@ describe("privacy policy", () => {
     );
   });
 
+  it.each([
+    ["en", "→"],
+    ["ar", "←"],
+  ])("says where the panel's Cloud switch is (%s)", (locale, arrow) => {
+    const { settings } = JSON.parse(
+      readFileSync(
+        join(
+          legal,
+          `../../../../../i18n/src/translations/${locale}/extension.json`,
+        ),
+        "utf8",
+      ),
+    ) as {
+      settings: { title: string; useCloud: string; ai: { title: string } };
+    };
+    const policy = read("privacy-policy", locale);
+    expect(policy).toContain(`**${settings.useCloud}**`);
+    expect(policy).toContain(
+      `**${settings.title} ${arrow} ${settings.ai.title}**`,
+    );
+  });
+
   it("names every service that receives data", () => {
     expect(shape(read("privacy-policy", "en")).services).toEqual([
       "Vercel",
