@@ -41,11 +41,11 @@ test.describe("marketing navigation", () => {
     expect(footer.some((href) => href.includes("turbostarter"))).toBe(false);
   });
 
-  test("FAQ pricing link reaches pricing", async ({ page, baseURL }) => {
+  test("the home pricing link reaches pricing", async ({ page, baseURL }) => {
     await openHome(page, baseURL);
     const link = page
-      .locator("#faq")
-      .getByRole("link", { name: "See pricing" });
+      .locator("#pricing")
+      .getByRole("link", { name: "See plans and prices" });
     await expect(link).toHaveAttribute("href", "/pricing");
     await link.click();
     await expect(page).toHaveURL(/\/pricing$/);

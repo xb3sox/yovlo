@@ -13,7 +13,7 @@ export const Hero = async () => {
     >
       <div className="mx-auto flex w-full flex-col px-6 sm:container lg:max-w-none lg:ps-0 lg:pe-12">
         <div className="pt-7 md:pt-12 lg:my-auto lg:pt-6 lg:pb-10">
-          <h1 className="text-[min(13vw,60px)] leading-[0.98] font-extrabold tracking-[-0.05em] text-balance md:text-[12.7vw] lg:text-[clamp(46px,7.75vw,124px)] lg:leading-[0.94] rtl:leading-[1.22] rtl:tracking-normal lg:rtl:text-[clamp(44px,6.6vw,104px)] [&:lang(es)]:text-[11.6vw] lg:[&:lang(es)]:text-[clamp(46px,6.4vw,104px)]">
+          <h1 className="text-[min(13vw,60px)] leading-[0.98] font-extrabold tracking-[-0.05em] text-balance md:text-[12.7vw] lg:text-[clamp(46px,7.75vw,124px)] lg:leading-[0.94] rtl:leading-[1.22] rtl:tracking-normal lg:rtl:text-[clamp(44px,6.6vw,104px)]">
             {t("hero.headline.lead")}{" "}
             <span className="block">{t("hero.headline.accent")}</span>
           </h1>

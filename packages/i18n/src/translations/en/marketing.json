@@ -25,46 +25,45 @@
     "step": {
       "write": {
         "title": "Lea writes",
-        "body": "YOVLO shows you who is waiting for an answer."
+        "body": "YOVLO shows who is waiting."
       },
       "draft": {
         "title": "YOVLO drafts",
-        "body": "In your voice, in the language of the chat. Change it, or ask for another."
+        "body": "In your voice and the chat's language. Edit it, or get another."
       },
       "send": {
         "title": "You send it",
-        "body": "Then it reaches Lea. Autopilot is off until you turn it on."
+        "body": "Autopilot is off until you turn it on."
       },
       "agree": {
         "title": "You both agree",
-        "body": "YOVLO keeps the day, the time and the place together, on your device."
+        "body": "YOVLO saves the day, time and place on your device."
       }
     }
   },
   "datePlan": {
     "title": "Make a plan, then ask.",
-    "description": "When a chat is warm, the planner in the panel helps you suggest something concrete.",
     "points": {
       "when": {
         "title": "Pick a day and a time",
-        "body": "Choose coffee, dinner or an activity, a day in the next seven days and a time."
+        "body": "Coffee, dinner or an activity, in the next seven days."
       },
       "where": {
         "title": "Suggest a place",
-        "body": "Date ideas from the chat appear as one-tap options. You can type your own."
+        "body": "Tap an idea from the chat, or type your own."
       },
       "invite": {
-        "title": "Edit the invitation, then send it",
-        "body": "YOVLO writes it. You change it and tap Send. Nothing is sent for you."
+        "title": "Send the invitation",
+        "body": "YOVLO writes it. You edit it and tap Send."
       }
     },
     "picture": "The date planner in the YOVLO panel: a day, a time, a place and an invitation that is not sent"
   },
   "dataFlow": {
     "title": "What stays, and what leaves",
-    "description": "Your matches, chats and notes are stored in your browser, not on our servers. We never sell your data, use it for ads or train AI on it.",
+    "description": "We never sell your data, use it for ads or train AI on it.",
     "stays": {
-      "title": "Stored on your device",
+      "title": "Stored in your browser",
       "items": {
         "chats": "Match list, chats, drafts and notes",
         "style": "Your goal, preferences and writing style",
@@ -75,9 +74,9 @@
     "leaves": {
       "title": "Leaves only when you choose",
       "items": {
-        "draft": "Whenever YOVLO uses the AI you picked (drafts, chat summaries, profile checks, and photo notes if you turn those on), it sends what that needs: names, profile text, chat messages, notes, date plans, a match's main photo for a photo note, and your own profile, handles and writing style. With only a local AI set up, none of it leaves your computer.",
+        "draft": "For drafts, chat summaries and profile checks, YOVLO sends what the AI needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. If you turn on photo notes, also a match's main photo. With only a local AI set up, none of it leaves your computer.",
         "sync": "Sync, off by default: your goal, date stages and times, and a log of actions with their time. Never names, chats or places.",
-        "stats": "Usage stats, off by default: counts, events such as a send and whether you edited the draft, and error reports. Never names or chats. Linked to your account if you are signed in."
+        "stats": "Usage stats, off by default: counts, events such as a send or an edited draft, and error reports. Never names or chats. Linked to your account if you are signed in."
       }
     },
     "link": "Read the privacy policy",
@@ -90,9 +89,9 @@
   },
   "limits": {
     "title": "The honest part",
-    "body": "YOVLO is not part of Tinder. Tinder may warn, limit or ban an account that uses automation, most of all Autopilot. We cannot promise that will not happen. Autopilot is not available in the EU, EEA and UK.",
+    "body": "YOVLO is not part of Tinder. Tinder may warn, limit or ban an account that uses automation, most of all Autopilot. We can't promise it won't. Autopilot is not available in the EU, EEA and UK.",
     "link": "Read the full safety page",
-    "control": "So you start in charge: it drafts, you read, you press send. Autopilot is off until you switch it on, gives you 10 seconds to cancel each message, and one Pause stops everything. Like people is a separate switch, also off: up to 25 likes a day."
+    "control": "Autopilot is off until you turn it on. You get 10 seconds to cancel each message, and one Pause stops everything. Automatic likes are a separate switch, also off: up to 25 a day."
   },
   "cta": {
     "question": "Ready to start?",
@@ -109,8 +108,6 @@
   "faq": {
     "title": "Questions, answered",
     "label": "FAQ",
-    "description": "How YOVLO works, what it never does, and where your data stays.",
-    "cta": "See pricing",
     "question": {
       "isYovloADatingApp": {
         "question": "Is YOVLO a dating app?",
@@ -347,9 +344,9 @@
   },
   "band": {
     "title": "It opens beside the tab you already use.",
-    "description": "YOVLO reads the chats in your open Tinder tab and shows whose turn it is, which reply is ready and which chat looks like a scam. It never asks for your Tinder password.",
+    "description": "It reads the chats in your open Tinder tab and shows whose turn it is and which reply is ready.",
     "picture": "A browser window: your Tinder tab, and the YOVLO panel beside it with a list of chats",
-    "caption": "Your Tinder tab stays where it is. YOVLO opens in the side panel of Chrome or Edge, on a computer. The names and chats on this page are made up."
+    "caption": "In the side panel of Chrome or Edge, on a computer. The names and chats on this page are made up."
   },
   "pricingSummary": {
     "link": "See plans and prices",

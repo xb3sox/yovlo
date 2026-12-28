@@ -19,7 +19,7 @@ export const Beside = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <HomeSection className="pt-16 md:pt-20 lg:pt-32">
+    <HomeSection className="pt-16 md:pt-20 lg:pt-28">
       <div className="grid items-end gap-x-[72px] gap-y-5 lg:grid-cols-2">
         <HomeTitle>{t("band.title")}</HomeTitle>
         <p className="text-muted-foreground max-w-[32em] text-[17px] leading-[1.55] text-pretty md:text-lg">
@@ -72,7 +72,7 @@ const ChatList = async () => {
     "bg-draft text-draft-foreground inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold";
 
   return (
-    <div className="bg-background flex min-w-0 flex-col text-sm md:h-[640px] md:border-s">
+    <div className="bg-background flex min-w-0 flex-col text-sm md:h-[520px] md:border-s">
       <div className="flex min-h-[60px] items-center gap-4 ps-4 pe-5 pt-2.5">
         <Icons.LogoText className="me-auto h-9 w-[76px]" />
         <Icons.Search className="size-5" />

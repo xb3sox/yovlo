@@ -14,7 +14,7 @@ export const HomeSection = ({
   <section
     {...props}
     className={cn(
-      "mx-auto w-full px-6 pb-[88px] sm:container md:pb-[104px] lg:pb-36 xl:max-w-[1280px] rtl:[contain-intrinsic-height:auto_800px] rtl:[content-visibility:auto]",
+      "mx-auto w-full px-6 pb-[72px] sm:container md:pb-24 lg:pb-[120px] xl:max-w-[1280px] rtl:[contain-intrinsic-height:auto_800px] rtl:[content-visibility:auto]",
       className,
     )}
   />

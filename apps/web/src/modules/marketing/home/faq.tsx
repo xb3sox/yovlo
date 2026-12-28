@@ -20,16 +20,10 @@ export const Faq = async () => {
       <div className={rail}>
         <div className="flex flex-col items-start">
           <RailTitle>{t("faq.title")}</RailTitle>
-          <p className="text-muted-foreground mt-4 text-pretty">
-            {t("faq.description")}
-          </p>
           <TurboLink
-            href={pathsConfig.marketing.pricing}
+            href={pathsConfig.marketing.safety}
             className={`${textLink} mt-2`}
           >
-            {t("faq.cta")}
-          </TurboLink>
-          <TurboLink href={pathsConfig.marketing.safety} className={textLink}>
             {t("safety.faqLink")}
           </TurboLink>
         </div>

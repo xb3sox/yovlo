@@ -75,7 +75,6 @@ const homeKeys = [
     `steps.step.${key}.body`,
   ]),
   "datePlan.title",
-  "datePlan.description",
   "datePlan.picture",
   ...datePlanPoints.flatMap((key) => [
     `datePlan.points.${key}.title`,
@@ -104,7 +103,6 @@ const homeKeys = [
   "cta.waitlist",
   "cta.draft",
   "faq.title",
-  "faq.description",
   "getExtension.chrome",
   "getExtension.edge",
   "getExtension.waitlist",
