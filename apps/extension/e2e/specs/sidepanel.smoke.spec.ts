@@ -342,7 +342,10 @@ for (const [locale, copy] of Object.entries(COPY))
       .poll(saved)
       .toEqual({ swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" });
     // Both switches are gone, and the page says why.
-    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByRole("switch")).toHaveCount(1);
+    await expect(
+      page.getByRole("switch", { name: copy.autopilot.drafts }),
+    ).toBeVisible();
     await expect(page.getByText(copy.autopilot.regionTitle)).toBeVisible();
     await expectNoA11yViolations(page, `copilot only ${locale}`);
     await page.screenshot({

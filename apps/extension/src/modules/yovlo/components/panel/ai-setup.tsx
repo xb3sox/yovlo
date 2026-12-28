@@ -227,6 +227,9 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
     browserReady &&
     !hasFailure &&
     shown.every((p) => p === "builtin");
+  // This computer is on the page before; among their own AIs it only counts in
+  // the order.
+  const rows = shown.filter((p) => (isShort ? !isSaid : p !== "builtin"));
 
   return (
     <div className="flex flex-col gap-3">
@@ -303,7 +306,7 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
         className="flex flex-col gap-2 empty:hidden"
         aria-label={t(isShort ? "settings.ai.title" : "ai.order")}
       >
-        {(isSaid ? [] : shown).map((p) => (
+        {rows.map((p) => (
           <ProviderRow
             key={p}
             provider={p}

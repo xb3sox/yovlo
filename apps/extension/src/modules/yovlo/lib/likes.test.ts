@@ -374,9 +374,26 @@ describe("Like for me on Tinder's stack", () => {
     expect(await state()).toMatchObject({ status: "done", likes: 10 });
   });
 
-  it("never does more than 25, whatever is stored", async () => {
-    await run(storage.setSettings({ likesPerDay: 500 as never }));
-    expect((await storage.getSettings()).likesPerDay).toBe(25);
+  it.each([1, 7, 60, 1440])("takes %i likes a day", async (likesPerDay) => {
+    await run(storage.setSettings({ likesPerDay }));
+    expect((await storage.getSettings()).likesPerDay).toBe(likesPerDay);
+  });
+
+  it.each([0, -3, 2.5, 1441, Number.NaN, "60", null])(
+    "goes back to 25 when %s is stored",
+    async (likesPerDay) => {
+      await run(storage.setSettings({ likesPerDay: likesPerDay as never }));
+      expect((await storage.getSettings()).likesPerDay).toBe(25);
+    },
+  );
+
+  it("looks at more people when more likes are wanted", async () => {
+    await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 75 }));
+    await tick();
+    expect((await state()).status).toBe("done");
+    await run(storage.setSettings({ likesPerDay: 60 }));
+    await tick();
+    expect((await state()).likes).toBe(1);
   });
 
   it("waits when Tinder runs out of likes, and counts no like for it", async () => {

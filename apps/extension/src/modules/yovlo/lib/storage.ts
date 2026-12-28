@@ -255,7 +255,9 @@ export interface Settings {
   /** No longer used: the daily auto-swipe limit. */
   autoSwipeCap: number;
   /** Most people liked in a day (Like people). */
-  likesPerDay: LikesPerDay;
+  likesPerDay: number;
+  /** The user said yes to more than `LIKES_ASK_OVER` a day. */
+  manyLikes: boolean;
   /** Who autopilot messages: new matches (openers), ongoing chats, or both. */
   autoTo: AutoTo;
   /** No longer used: Explore categories for auto-swipe. */
@@ -381,9 +383,12 @@ export interface Conversation {
 
 export type AutoTo = "both" | "new" | "replies";
 
-/** The picks for likes a day; the last one is the most YOVLO ever does. */
-export const LIKES_PER_DAY = [10, 15, 25] as const;
-export type LikesPerDay = (typeof LIKES_PER_DAY)[number];
+/** More likes a day than this takes one more yes: the risk grows with them. */
+export const LIKES_ASK_OVER = 25;
+/** At one a minute, a day holds no more. */
+export const MAX_LIKES_PER_DAY = 1440;
+const isLikesPerDay = (n: unknown): n is number =>
+  Number.isInteger(n) && Number(n) >= 1 && Number(n) <= MAX_LIKES_PER_DAY;
 
 /** Like for me: where it is, and today's counts. No names, no profiles. */
 export interface LikeState {
@@ -430,6 +435,7 @@ export const DEFAULT_SETTINGS: Settings = {
   actions: MODES.copilot,
   autoSwipeCap: 50,
   likesPerDay: 25,
+  manyLikes: false,
   autoTo: "both",
   exploreHubs: [],
   superLikes: 0,
@@ -1243,6 +1249,7 @@ const PANEL_ONLY = new Set([
   "aiProvider",
   "ollamaUrl",
   "likesPerDay",
+  "manyLikes",
 ]);
 
 /** A Tinder-tab settings change without the panel-only fields. */
@@ -1436,8 +1443,9 @@ export const normalizeSettings = (settings: Settings): Settings => {
     // Whatever is stored: nothing swipes.
     actions: swipeOff(ai.actions),
     tone: flavorOf(ai.tone),
-    // Whatever is stored: never more than the picks allow.
-    likesPerDay: LIKES_PER_DAY.includes(ai.likesPerDay) ? ai.likesPerDay : 25,
+    likesPerDay: isLikesPerDay(ai.likesPerDay)
+      ? ai.likesPerDay
+      : DEFAULT_SETTINGS.likesPerDay,
     // Spanish was a panel language until 2026-12: it reads English now.
     locale: ai.locale === "ar" ? "ar" : "en",
   };

@@ -23,6 +23,8 @@ import type { LikeState, Settings } from "./storage";
 
 /** Skips a day: a strict deal-breaker never burns through everyone nearby. */
 const DAILY_SKIPS = 75;
+/** More likes need more people to look at. */
+const skipsFor = (likes: number) => Math.max(DAILY_SKIPS, likes * 3);
 /** At most one like in this time, so they never go out in one burst. */
 export const LIKE_GAP_MS = 60_000;
 /** Hands off while the user is on the page themselves. */
@@ -160,7 +162,10 @@ export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
   if ((state.likesOutUntil ?? 0) > Date.now())
     return set({ status: "outOfLikes" });
   const today = likesToday(state);
-  if (today.likes >= settings.likesPerDay || today.skips >= DAILY_SKIPS)
+  if (
+    today.likes >= settings.likesPerDay ||
+    today.skips >= skipsFor(settings.likesPerDay)
+  )
     return set({ status: "done" });
   if (!(await mayAct(doc, isUserBusy))) return set({ status: "waiting" });
   if (likesGone(doc)) return outOfLikes();
@@ -208,7 +213,7 @@ const likeCard = async (
   const today = likesToday(state);
   if (
     today.likes >= likesPerDay ||
-    today.skips >= DAILY_SKIPS ||
+    today.skips >= skipsFor(likesPerDay) ||
     Date.now() - (state.likedAt ?? 0) < LIKE_GAP_MS
   )
     return;

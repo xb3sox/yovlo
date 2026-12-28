@@ -401,7 +401,8 @@
     "restriction": "Report a Tinder restriction",
     "restrictionDone": "Thank you. It goes out with your usage stats; we will look into it.",
     "restrictionOff": "Not sent: usage stats are off. Turn them on in Privacy and data to send it.",
-    "profile": "Your profile",
+    "profile": "Your Tinder profile",
+    "profileDesc": "Your bio and interests, for drafts that sound like you.",
     "reimport": "Re-import",
     "noProfile": "Not imported",
     "ai": {
@@ -451,7 +452,9 @@
     "useCloudSignIn": "Sign in for 20 free drafts.",
     "you": "You",
     "app": "App",
-    "drafts": "Your drafts",
+    "does": "What YOVLO does",
+    "isOn": "On",
+    "isOff": "Off",
     "privacyHint": "Export, delete",
     "helpTitle": "Help",
     "notSetUp": "Not set up",
@@ -477,7 +480,7 @@
     "dismiss": "Dismiss"
   },
   "ask": {
-    "title": "Take it further",
+    "title": "Next step",
     "sub": "Your go-to when a chat goes well.",
     "date": "Ask out",
     "number": "Ask for the number",
@@ -635,7 +638,12 @@
     "done": "Done for today",
     "outOfLikes": "Tinder is out of likes",
     "stuck": "Stopped. Check Tinder",
-    "ask": "Like people for you?"
+    "ask": "Like people for you?",
+    "moreAsk": "More than {{max}} likes a day?",
+    "moreWarn": "The more YOVLO likes for you, the higher the risk. It still likes one person a minute at most.",
+    "moreYes": "Like up to {{max}}",
+    "fewer": "Fewer likes",
+    "more": "More likes"
   },
   "swipeOff": {
     "title": "Automatic likes are off",
@@ -667,7 +675,7 @@
     "regionDesc": "Or we can't tell your country. You press send on every message.",
     "changed": "Autopilot changed",
     "changedDesc": "Some messages that went out by themselves now wait for you to send them.",
-    "drafts": "Automatic drafts",
+    "drafts": "Write drafts",
     "draftsDesc": "Ready when someone is waiting. You press send.",
     "draftsDescAuto": "Ready when someone is waiting."
   }

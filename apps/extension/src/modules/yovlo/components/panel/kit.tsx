@@ -39,7 +39,7 @@ export type Detail =
 
 export type SettingsPage =
   | "account"
-  | "drafts"
+  | "profile"
   | "goal"
   | "style"
   | "dealBreakers"

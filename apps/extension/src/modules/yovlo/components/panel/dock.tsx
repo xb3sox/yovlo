@@ -20,7 +20,7 @@ import { useAutoStop } from "./notices";
 import { PauseButton, useHold } from "./pause";
 
 /** What YOVLO does by itself right now, in two short lines. */
-const useAutopilotLine = () => {
+export const useAutopilotLine = () => {
   const { t } = useT();
   const settings = useSettings();
   const { paused } = useAutomation();

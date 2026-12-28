@@ -73,7 +73,7 @@ test("turning sync off deletes the synced data", async ({
   extensionId,
 }) => {
   const page = await context.newPage();
-  await openSettings(page, extensionId, "en", "data");
+  await openSettings(page, extensionId, "en", "account");
   const sync = page.getByRole("switch", { name: en.settings.sync });
 
   await sync.click();

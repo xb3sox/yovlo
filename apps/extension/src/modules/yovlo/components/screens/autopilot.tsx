@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
+import { Input } from "@workspace/ui-web/input";
 import {
   Sheet,
   SheetContent,
@@ -13,13 +14,10 @@ import {
 import {
   Card,
   ScreenHeader,
-  Segmented,
   SwitchRow,
   Tile,
-  useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
-import { dealBreakerLabel } from "~/modules/yovlo/lib/deal-breakers";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
   useLikeState,
@@ -29,16 +27,18 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { likesToday } from "~/modules/yovlo/lib/likes";
 import {
-  LIKES_PER_DAY,
+  isAllOff,
+  LIKES_ASK_OVER,
+  MAX_LIKES_PER_DAY,
   modeOf,
   sendsReplies,
   storage,
+  withDrafts,
   withReplies,
 } from "~/modules/yovlo/lib/storage";
 import { trackModeChange } from "~/modules/yovlo/lib/telemetry";
 
 import type { ReactNode } from "react";
-import type { LikesPerDay } from "~/modules/yovlo/lib/storage";
 
 /** The one place that says what YOVLO does by itself. */
 export const Autopilot = () => {
@@ -56,10 +56,11 @@ export const Autopilot = () => {
         </Card>
       )}
       <Card className="flex flex-col gap-4">
+        <WriteDrafts />
         {automation ? (
           <>
-            <LikePeople />
             <SendReplies />
+            <LikePeople />
           </>
         ) : null}
         <div className="flex min-h-11 items-center gap-3">
@@ -75,32 +76,68 @@ export const Autopilot = () => {
         </div>
       </Card>
       {automation ? (
-        <>
-          <DealBreakers />
-          <p className="text-muted-foreground px-1 text-xs">
-            {t("autopilot.note")}
-          </p>
-        </>
+        <p className="text-muted-foreground px-1 text-xs">
+          {t("autopilot.note")}
+        </p>
       ) : null}
     </div>
+  );
+};
+
+/** Drafts wait for the user's Send; this one needs no yes. */
+const WriteDrafts = () => {
+  const { t } = useT();
+  const settings = useSettings();
+  const { actions } = settings;
+  const { canSendAlone } = useAiNeed();
+  return (
+    <SwitchRow
+      id="write-drafts"
+      icon={<Icons.Pencil />}
+      label={t("autopilot.drafts")}
+      desc={t(
+        !canSendAlone
+          ? "autopilot.needsAi"
+          : sendsReplies(settings)
+            ? "autopilot.draftsDescAuto"
+            : "autopilot.draftsDesc",
+      )}
+      checked={!isAllOff(actions)}
+      onCheckedChange={(on) => {
+        const next = withDrafts(actions, on);
+        trackModeChange(modeOf(actions), modeOf(next));
+        void storage.setSettings({ actions: next });
+      }}
+    />
   );
 };
 
 /** Automatic likes: off until the user says yes here. */
 const LikePeople = () => {
   const { t } = useT();
-  const { actions, likesPerDay } = useSettings();
+  const { actions, likesPerDay, manyLikes } = useSettings();
   const state = useLikeState();
   const isTinderClosed = useTinderOpen() === false;
   const isOn = actions.like === "auto";
   const status = isTinderClosed ? "waiting" : state.status;
 
+  /** The number that waits for a yes. */
+  const [asked, setAsked] = useState<number | null>(null);
+
   // More than today's count: go on, without waiting for the next look.
-  const pick = async (next: LikesPerDay) => {
-    await storage.setSettings({ likesPerDay: next });
+  const save = async (next: number, isYes = false) => {
+    await storage.setSettings({
+      likesPerDay: next,
+      ...(isYes && { manyLikes: true }),
+    });
     if (state.status === "done" && likesToday(state).likes < next)
       await storage.setLikeState({ status: "waiting" });
   };
+  // While likes are off, turning them on asks, with the number in it.
+  const pick = (next: number) =>
+    isOn && next > LIKES_ASK_OVER && next > likesPerDay && !manyLikes
+      ? setAsked(next)
+      : void save(next);
 
   return (
     <div className="flex flex-col gap-3">
@@ -128,6 +165,7 @@ const LikePeople = () => {
           await storage.setSettings({
             actions: { ...actions, like: "auto" },
             riskAccepted: true,
+            ...(likesPerDay > LIKES_ASK_OVER && { manyLikes: true }),
           });
         }}
         onTurnOff={() => {
@@ -136,23 +174,93 @@ const LikePeople = () => {
         }}
       />
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
+        <label
+          htmlFor="likes-per-day"
           className="text-muted-foreground flex-1 ps-12 text-xs"
         >
           {t("like.perDay")}
-        </span>
-        <Segmented
-          label={t("like.perDay")}
-          className="w-40"
-          value={String(likesPerDay)}
-          options={LIKES_PER_DAY.map((n) => [String(n), n])}
-          onChange={(v) => {
-            const next = LIKES_PER_DAY.find((n) => String(n) === v);
-            if (next) void pick(next);
-          }}
-        />
+        </label>
+        <LikesNumber value={likesPerDay} onPick={pick} />
       </div>
+      <RiskSheet
+        isOpen={asked !== null}
+        ask={t("like.moreAsk", { max: LIKES_ASK_OVER })}
+        warn={t("like.moreWarn")}
+        yes={t("like.moreYes", { max: asked ?? likesPerDay })}
+        onYes={() => void (asked && save(asked, true))}
+        onClose={() => setAsked(null)}
+      />
+    </div>
+  );
+};
+
+const STEP = 5;
+/** What was typed, in Latin or Arabic digits; null when it is no number. */
+const toNumber = (text: string) => {
+  const latin = text.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  const n = Number.parseInt(latin.replace(/\D/g, ""), 10);
+  return n ? Math.min(n, MAX_LIKES_PER_DAY) : null;
+};
+
+/** Any number: type it, or go by fives. */
+const LikesNumber = ({
+  value,
+  onPick,
+}: {
+  value: number;
+  onPick: (next: number) => void;
+}) => {
+  const { t } = useT();
+  /** What is being typed; null shows what is saved. */
+  const [text, setText] = useState<string | null>(null);
+  const done = () => {
+    const next = text === null ? null : toNumber(text);
+    setText(null);
+    if (next && next !== value) onPick(next);
+  };
+  return (
+    <div className="flex items-center gap-1">
+      <Button
+        variant="outline"
+        size="icon"
+        className="size-11 rounded-full"
+        aria-label={t("like.fewer")}
+        disabled={value <= 1}
+        onClick={() =>
+          onPick(Math.max(1, (Math.ceil(value / STEP) - 1) * STEP))
+        }
+      >
+        <Icons.Minus />
+      </Button>
+      <Input
+        id="likes-per-day"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={4}
+        className="w-16 text-center font-semibold tabular-nums"
+        value={text ?? String(value)}
+        onChange={(e) => setText(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={done}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") setText(null);
+        }}
+      />
+      <Button
+        variant="outline"
+        size="icon"
+        className="size-11 rounded-full"
+        aria-label={t("like.more")}
+        disabled={value >= MAX_LIKES_PER_DAY}
+        onClick={() =>
+          onPick(
+            Math.min(MAX_LIKES_PER_DAY, (Math.floor(value / STEP) + 1) * STEP),
+          )
+        }
+      >
+        <Icons.Plus />
+      </Button>
     </div>
   );
 };
@@ -218,14 +326,7 @@ const AutoSwitch = ({
   onTurnOff: () => void;
 }) => {
   const { t } = useT();
-  const { riskAccepted } = useSettings();
   const [isAsking, setIsAsking] = useState(false);
-  const [hasTicked, setHasTicked] = useState(false);
-  const tick = useId();
-  const close = () => {
-    setIsAsking(false);
-    setHasTicked(false);
-  };
 
   return (
     <>
@@ -238,89 +339,90 @@ const AutoSwitch = ({
         disabled={disabled}
         onCheckedChange={(on) => (on ? setIsAsking(true) : onTurnOff())}
       />
-      <Sheet
-        open={isAsking}
-        onOpenChange={(open) => (open ? undefined : close())}
-      >
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          className="text-foreground max-h-[90dvh] gap-4 overflow-y-auto rounded-t-3xl p-5"
-        >
-          <SheetTitle className="text-xl font-bold">{ask}</SheetTitle>
-          <SheetDescription>{warn}</SheetDescription>
-          <div className="flex gap-3 text-sm">
-            <Icons.TriangleAlert
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <span className="flex flex-col gap-0.5">
-              <span className="font-semibold">{t("autopilot.risk")}</span>
-              <span className="text-muted-foreground">
-                {t("autopilot.riskDesc")}
-              </span>
-            </span>
-          </div>
-          {riskAccepted ? null : (
-            <label
-              htmlFor={tick}
-              className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium"
-            >
-              <Checkbox
-                id={tick}
-                checked={hasTicked}
-                onCheckedChange={setHasTicked}
-              />
-              {t("mode.riskAck")}
-            </label>
-          )}
-          <div className="flex flex-col gap-1">
-            <Button
-              className="h-12 rounded-full"
-              disabled={!riskAccepted && !hasTicked}
-              onClick={() => {
-                close();
-                void onTurnOn();
-              }}
-            >
-              {t("mode.autoOn")}
-            </Button>
-            <Button variant="ghost" className="h-11" onClick={close}>
-              {t("mode.notNow")}
-            </Button>
-          </div>
-        </SheetContent>
-      </Sheet>
+      <RiskSheet
+        isOpen={isAsking}
+        ask={ask}
+        warn={warn}
+        yes={t("mode.autoOn")}
+        onYes={() => void onTurnOn()}
+        onClose={() => setIsAsking(false)}
+      />
     </>
   );
 };
 
-/** Who is never liked; the list itself has its own page. */
-const DealBreakers = () => {
+/** The risk said out loud, and one button that says yes to it. */
+const RiskSheet = ({
+  isOpen,
+  ask,
+  warn,
+  yes,
+  onYes,
+  onClose,
+}: {
+  isOpen: boolean;
+  ask: string;
+  warn: string;
+  yes: string;
+  onYes: () => void;
+  onClose: () => void;
+}) => {
   const { t } = useT();
-  const nav = useNav();
-  const { boundaries } = useSettings();
+  const { riskAccepted } = useSettings();
+  const [hasTicked, setHasTicked] = useState(false);
+  const tick = useId();
+  const close = () => {
+    onClose();
+    setHasTicked(false);
+  };
+
   return (
-    <button
-      type="button"
-      onClick={() => nav.open({ screen: "settings", page: "dealBreakers" })}
-      className="bg-card shadow-soft hover:bg-muted flex min-h-16 w-full items-center gap-3 rounded-3xl px-4 py-2 text-start transition-colors"
-    >
-      <Tile>
-        <Icons.Ban />
-      </Tile>
-      <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-        <span className="text-sm font-medium">{t("prefs.boundaries")}</span>
-        <span className="text-muted-foreground max-w-full truncate text-xs">
-          {boundaries.length
-            ? boundaries.map((b) => dealBreakerLabel(b, t)).join(", ")
-            : t("settings.data.none")}
-        </span>
-      </span>
-      <Icons.ChevronRight
-        aria-hidden
-        className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
-      />
-    </button>
+    <Sheet open={isOpen} onOpenChange={(open) => (open ? undefined : close())}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        className="text-foreground max-h-[90dvh] gap-4 overflow-y-auto rounded-t-3xl p-5"
+      >
+        <SheetTitle className="text-xl font-bold">{ask}</SheetTitle>
+        <SheetDescription>{warn}</SheetDescription>
+        <div className="flex gap-3 text-sm">
+          <Icons.TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold">{t("autopilot.risk")}</span>
+            <span className="text-muted-foreground">
+              {t("autopilot.riskDesc")}
+            </span>
+          </span>
+        </div>
+        {riskAccepted ? null : (
+          <label
+            htmlFor={tick}
+            className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium"
+          >
+            <Checkbox
+              id={tick}
+              checked={hasTicked}
+              onCheckedChange={setHasTicked}
+            />
+            {t("mode.riskAck")}
+          </label>
+        )}
+        <div className="flex flex-col gap-1">
+          <Button
+            className="h-12 rounded-full"
+            disabled={!riskAccepted && !hasTicked}
+            onClick={() => {
+              close();
+              onYes();
+            }}
+          >
+            {yes}
+          </Button>
+          <Button variant="ghost" className="h-11" onClick={close}>
+            {t("mode.notNow")}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 };

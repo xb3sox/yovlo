@@ -42,8 +42,10 @@
 /* 14 px corners and a full tap height, unless the field has its own shape. */
 [data-slot="input"].rounded-md,
 [data-slot="textarea"].rounded-md {
-  min-height: 2.75rem;
   border-radius: 0.875rem;
+}
+[data-slot="input"].rounded-md {
+  min-height: 2.75rem;
 }
 
 /* Menus open outside the panel's own element. */

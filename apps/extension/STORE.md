@@ -95,7 +95,7 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 > 5. Autopilot (off by default; needs a second tap and a risk tick): on the first screen tap **Autopilot off** at the bottom → **Send replies**. Before each message it sends, the panel shows "Sending to <name> in 10s" with **Cancel, keep draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all messages. A date invite always waits for the user to press Send, and YOVLO sends at most one message per chat every 10 minutes.
 >    From the EU, EEA or UK, or when the country is unknown, the Autopilot page has no switches and says why: steps 5 and 6 do not apply there.
 >
-> 6. Like people (off by default; needs a second tap and a risk tick): the switch on the Autopilot page. On Tinder's main page it likes at most 25 people a day, one a minute, and skips the user's deal-breakers. **Pause** or the switch stops it. Not shown in the EU, EEA or UK, or when the country is unknown.
+> 6. Like people (off by default; needs a second tap and a risk tick): the switch on the Autopilot page. On Tinder's main page it likes as many people a day as the user sets (25 to start; more asks for another yes), one a minute at most, and skips the user's deal-breakers. **Pause** or the switch stops it. Not shown in the EU, EEA or UK, or when the country is unknown.
 > 7. Settings → Privacy and data → **Delete all data** clears everything on the device.
 >
 > No remote code. Optional hosts are asked only when the user adds an AI provider. Not affiliated with Tinder or Match Group.
@@ -122,7 +122,7 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 - Chats: who needs a reply, who went quiet, and what to do next
 - Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
-- You press send. Autopilot (YOVLO sends safe replies for you) is off until you turn it on, and Pause stops it at any time. Like people (up to 25 likes a day) is a separate switch, also off. Neither is available in the EU, EEA and UK. Tinder may limit or ban accounts that use automation.
+- You press send. Autopilot (YOVLO sends safe replies for you) is off until you turn it on, and Pause stops it at any time. Like people (you set how many a day) is a separate switch, also off. Neither is available in the EU, EEA and UK. Tinder may limit or ban accounts that use automation.
 - Two ways to get drafts: the AI built into your browser, or YOVLO Cloud, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. Or bring your own: Ollama, LM Studio or an API key. An online AI gets names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style, only to write the draft.
 
 Private by design: your chats are stored in your browser, and the AI you choose gets only what a draft needs. No account needed. Nothing sold, nothing used for ads.

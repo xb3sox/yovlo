@@ -120,10 +120,18 @@ const expectHealthy = async (page: Page, errors: string[], screen: string) => {
   expect(errors).toEqual([]);
 };
 
-const SETTINGS_PAGES = ["account", "drafts", "ai", "data", "help"] as const;
-
-/** Behind "Your drafts". */
-const DRAFT_PAGES = ["goal", "style", "dealBreakers", "ask"] as const;
+const SETTINGS_PAGES = [
+  "account",
+  "goal",
+  "dealBreakers",
+  "profile",
+  "autopilot",
+  "style",
+  "ask",
+  "ai",
+  "data",
+  "help",
+] as const;
 
 for (const [locale, l] of Object.entries(LOCALES))
   for (const mode of ["light", "dark"] as const)
@@ -241,13 +249,6 @@ for (const [locale, l] of Object.entries(LOCALES))
         await expectHealthy(page, errors, `settings/${name}`);
         await back.click();
       }
-      await page.locator('[data-page="drafts"]').click();
-      for (const name of DRAFT_PAGES) {
-        await page.locator(`[data-page="${name}"]`).click();
-        await expectHealthy(page, errors, `settings/${name}`);
-        await back.click();
-      }
-      await back.click();
       await page.locator('[data-page="ai"]').click();
       await page.locator('[data-page="ownAi"]').click();
       await expectHealthy(page, errors, "settings/ownAi");

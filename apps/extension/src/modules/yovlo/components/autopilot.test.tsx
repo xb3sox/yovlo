@@ -120,6 +120,8 @@ const click = async (el?: HTMLElement | null) => {
 const saved = async () => (await storage.getSavedSettings()).actions.like;
 const ON: Actions = { ...MODES.copilot, like: "auto" };
 
+const perDay = async () => (await storage.getSettings()).likesPerDay;
+
 describe("the Autopilot page", () => {
   beforeEach(() => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -185,20 +187,76 @@ describe("the Autopilot page", () => {
     expect(host.textContent).toContain("0 of 25 likes today");
   });
 
-  it("the user picks how many likes a day, and a higher pick goes on", async () => {
+  const number = () => host.querySelector<HTMLInputElement>("#likes-per-day")!;
+  const type = async (text: string) => {
+    await act(async () => {
+      number().focus();
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set?.call(number(), text);
+      number().dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => number().blur());
+    await wait(500);
+  };
+  const step = (name: string) =>
+    host.querySelector<HTMLElement>(`[aria-label="${name}"]`);
+
+  it("the user sets how many likes a day, and a higher number goes on", async () => {
     const today = { day: dayOf(NOW), likes: 10, skips: 0 };
     await show(ON, { state: { ...today, status: "done" } });
-    const pick = (n: number) =>
-      [...host.querySelectorAll<HTMLElement>('[role="radio"]')].find(
-        (el) => el.textContent === String(n),
-      );
-    expect(pick(25)?.getAttribute("aria-checked")).toBe("true");
-    await click(pick(10));
+    expect(number().value).toBe("25");
+    await type("10");
     expect(host.textContent).toContain("10 of 10 likes today · Done for today");
-    await click(pick(15));
-    expect((await storage.getSettings()).likesPerDay).toBe(15);
-    expect(dock()).toContain("10 of 15 likes today");
+    await type("13");
+    expect(await perDay()).toBe(13);
+    expect(dock()).toContain("10 of 13 likes today");
     expect(host.textContent).not.toContain(en.like.done);
+    await click(step(en.like.more));
+    expect(await perDay()).toBe(15);
+    await click(step(en.like.fewer));
+    expect(await perDay()).toBe(10);
+  });
+
+  it.each([
+    ["١٨", 18],
+    ["", 25],
+    ["0", 25],
+    ["abc", 25],
+  ])("typed %j reads as %i", async (text, n) => {
+    await show(ON);
+    await type(text);
+    expect(await perDay()).toBe(n);
+    expect(number().value).toBe(String(n));
+  });
+
+  it("more than 25 asks once, and Not now keeps the number", async () => {
+    await show(ON);
+    await storage.setSettings({ riskAccepted: true });
+    await wait(500);
+    await type("60");
+    expect(sheet()?.textContent).toContain(en.like.moreWarn);
+    expect(await perDay()).toBe(25);
+    await click(button(en.mode.notNow));
+    expect(await perDay()).toBe(25);
+    expect(number().value).toBe("25");
+    await type("60");
+    await click(button("Like up to 60"));
+    expect(await perDay()).toBe(60);
+    await type("80");
+    expect(await perDay()).toBe(80);
+  });
+
+  it("set high while off, turning on asks with that number", async () => {
+    await show(MODES.copilot);
+    await type("60");
+    expect(await perDay()).toBe(60);
+    await click(toggle());
+    expect(sheet()?.textContent).toContain("Up to 60 likes a day");
+    await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
+    await click(button(en.mode.autoOn));
+    expect(await storage.getSettings()).toMatchObject({ manyLikes: true });
   });
 
   it("sends replies only after its own yes, and likes stay off", async () => {
@@ -271,7 +329,10 @@ describe("the Autopilot page", () => {
 
   it("is not there where automatic actions are not offered", async () => {
     await show({ ...MODES.autopilot, like: "auto" }, { allowed: false });
-    expect(host.querySelector('[role="switch"]')).toBeNull();
+    // Only drafts, which wait for the user's own Send.
+    const switches = [...host.querySelectorAll('[role="switch"]')];
+    expect(switches).toEqual([switchOf("write-drafts")]);
+    expect(host.querySelector("#likes-per-day")).toBeNull();
     expect(host.textContent).toContain(en.autopilot.regionTitle);
     expect(dock()).toContain(en.autopilot.off);
   });
