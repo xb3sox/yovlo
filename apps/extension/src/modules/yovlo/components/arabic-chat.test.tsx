@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import { AiNeedContext } from "../lib/ai-need";
+import { AiNeedContext, useAiNeed, withArabic } from "../lib/ai-need";
 import { AiNotice, ChatAi, DraftProblem } from "./panel/ai-notice";
 
 import type { AiNeedState } from "../lib/ai-need";
@@ -37,15 +37,12 @@ const ready: AiNeedState = {
   writesOnOpen: true,
   plusOnSale: false,
 };
-const ai: AiNeedState = {
+const ai = withArabic(ready, {
   ...ready,
-  arabic: {
-    ...ready,
-    need: "connect",
-    writesOnOpen: false,
-    skipsBrowser: true,
-  },
-};
+  need: "connect",
+  writesOnOpen: false,
+  skipsBrowser: true,
+});
 const chat = (content: string): Conversation => ({
   matchId: "m1",
   name: "Sam",
@@ -87,6 +84,14 @@ it("an Arabic chat says why, once, and leads to another AI", async () => {
 
 it("an English chat beside it is ready", async () => {
   expect(await show(chat("how are you?"), <AiNotice isAnswer />)).toBe("");
+});
+
+const Next = ({ c }: { c: Conversation }) => String(useAiNeed(c).writesOnOpen);
+
+it("the next chat goes by its own language, not this one's", async () => {
+  const [arabic, english] = [chat("شلونك اليوم؟"), chat("how are you?")];
+  expect(await show(arabic, <Next c={english} />)).toBe("true");
+  expect(await show(english, <Next c={arabic} />)).toBe("false");
 });
 
 it("notes in Arabic on an English chat lead to the settings", async () => {

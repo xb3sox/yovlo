@@ -39,7 +39,7 @@ interface Answer {
 }
 const used = { calls: 0, failed: 0, input: 0, output: 0 };
 
-const ask = async ({ system, prompt, temperature }: Llm.ChatOptions) => {
+const request = async ({ system, prompt, temperature }: Llm.ChatOptions) => {
   const response = await fetch(`${EVAL_URL}/responses`, {
     method: "POST",
     headers: {
@@ -57,13 +57,7 @@ const ask = async ({ system, prompt, temperature }: Llm.ChatOptions) => {
     }),
     signal: AbortSignal.timeout(30_000),
   });
-  used.calls += 1;
-  if (!response.ok) {
-    // One bad answer doesn't waste the ones already paid for.
-    used.failed += 1;
-    console.warn(`The AI answered ${response.status}`);
-    return { text: "" };
-  }
+  if (!response.ok) throw new Error(`The AI answered ${response.status}`);
   const { output = [], usage } = (await response.json()) as Answer;
   used.input += usage?.input_tokens ?? 0;
   used.output += usage?.output_tokens ?? 0;
@@ -71,6 +65,18 @@ const ask = async ({ system, prompt, temperature }: Llm.ChatOptions) => {
     .flatMap(({ content = [] }) => content.map((part) => part.text ?? ""))
     .join("");
   return { text: text.trim() };
+};
+
+/** One bad answer doesn't waste the ones already paid for. */
+const ask = async (options: Llm.ChatOptions) => {
+  used.calls += 1;
+  try {
+    return await request(options);
+  } catch (error) {
+    used.failed += 1;
+    console.warn(error);
+    return { text: "" };
+  }
 };
 
 beforeEach(() => fakeBrowser.reset());

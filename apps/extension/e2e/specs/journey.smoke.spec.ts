@@ -56,6 +56,23 @@ const browserAi = (context: BrowserContext, reply: string, invite: string) =>
     [reply, invite],
   );
 
+/** The user's own Ollama: the browser's AI never writes Arabic. */
+const ownAi = (context: BrowserContext, reply: string, invite: string) =>
+  context.route("http://localhost:11434/**", (route) => {
+    const request = route.request();
+    return route.fulfill({
+      json: request.url().endsWith("/api/tags")
+        ? { models: [{ name: "llama3.2:latest" }] }
+        : {
+            message: {
+              content: request.postData()?.includes("suggests meeting")
+                ? invite
+                : reply,
+            },
+          },
+    });
+  });
+
 /** A made-up page with Tinder's chat markup, at Tinder's address: no live call. */
 const tinderPage = (
   hers: string,
@@ -101,7 +118,8 @@ for (const [locale, story] of Object.entries(STORIES))
     }) => {
       test.slow(); // the whole way, on a page that is read every few seconds
       const { copy, hers, reply, invite, yes } = story;
-      await browserAi(context, reply, invite);
+      const isOwnAi = locale === "ar";
+      await (isOwnAi ? ownAi : browserAi)(context, reply, invite);
       await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
         route.fulfill({ contentType: "text/html", body: tinderPage(hers) }),
       );
@@ -113,18 +131,23 @@ for (const [locale, story] of Object.entries(STORIES))
       await page.setViewportSize({ width: 380, height: 760 });
       await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
       await page.evaluate((data) => chrome.storage.local.set(data), {
-        settings: { locale },
+        settings: { locale, ...(isOwnAi && { ollamaModel: "llama3.2" }) },
         uiLocale: locale,
         theme: brandTheme(mode),
       });
       await page.reload();
       await expectTheme(page, mode);
 
-      // First run: four taps with the browser's own AI, then on to Tinder.
+      // First run: four taps with the browser's own AI (or, in Arabic, the
+      // user's own, already set up), then on to Tinder.
       await page.getByRole("checkbox", { name: copy.onb.adult }).click();
       await button(page, copy.onb.start).click();
       await button(page, copy.disclosure.accept).click();
-      await page.getByRole("button", { name: copy.onb.ai.computer }).click();
+      await page
+        .getByRole("button", {
+          name: isOwnAi ? copy.onb.ai.skip : copy.onb.ai.computer,
+        })
+        .click();
 
       // Who needs me: Lea wrote last. Her chat opens on a real draft.
       await page.locator(`[data-match="${LEA}"]`).click({ timeout: 20_000 });

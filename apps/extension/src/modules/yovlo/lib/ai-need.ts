@@ -156,11 +156,27 @@ export interface AiNeedState {
   /** Opening a chat may start its draft (`canWriteOnOpen`). */
   writesOnOpen: boolean;
   plusOnSale: boolean;
-  /** In an Arabic chat (`useAiNeed(c)`). */
-  arabic?: AiNeedState;
+  /** The same, by the chat's language (`useAiNeed(c)`). */
+  byChat?: {
+    locale: Settings["locale"];
+    arabic: AiNeedState;
+    others: AiNeedState;
+  };
   /** The browser's AI is there, but not for this chat: it is in Arabic. */
   skipsBrowser?: boolean;
 }
+
+/** Each side knows the other: one chat's screen leads on to the next. */
+export const withArabic = (
+  others: AiNeedState,
+  arabic: AiNeedState,
+  locale: Settings["locale"] = "en",
+): AiNeedState => {
+  const byChat = { locale, arabic: { ...arabic }, others: { ...others } };
+  byChat.arabic.byChat = byChat;
+  byChat.others.byChat = byChat;
+  return byChat.others;
+};
 
 const stateOf = (input: AiNeedInput, plusOnSale: boolean): AiNeedState => ({
   need: aiNeed(input),
@@ -223,15 +239,16 @@ export const useAiNeedState = (
       consent,
       freeConsent,
     };
-    return {
-      ...stateOf(input, plusOnSale),
-      arabic: {
+    return withArabic(
+      stateOf(input, plusOnSale),
+      {
         ...stateOf(forArabic(input), plusOnSale),
         skipsBrowser:
           (builtin === "available" || builtin === "downloading") &&
           chainOf(settings, false).includes("builtin"),
       },
-    };
+      settings.locale,
+    );
   }, [
     settings,
     builtin,
@@ -260,6 +277,7 @@ export const AiNeedContext = createContext<AiNeedState>({
 /** `c`: for this chat, whose language decides who can write it. */
 export const useAiNeed = (c?: Conversation): AiNeedState => {
   const state = useContext(AiNeedContext);
-  const { locale } = useSettings();
-  return (c && isArabicChat(c, locale) && state.arabic) || state;
+  const { byChat } = state;
+  if (!c || !byChat) return state;
+  return isArabicChat(c, byChat.locale) ? byChat.arabic : byChat.others;
 };
