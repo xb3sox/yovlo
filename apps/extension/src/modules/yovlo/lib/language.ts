@@ -32,7 +32,8 @@ export const arabicShare = (text: string) => {
   return ar + la ? ar / (ar + la) : 0;
 };
 
-/** Words only one dialect (mostly) uses. Spelling variants included. */
+/** Words only one dialect (mostly) uses. Spelling variants included. Shared
+ * ones ("شي", "ليش") stay out: everyday Arabic beats the wrong dialect. */
 const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
   gulf: [
     "شلونك",
@@ -104,14 +105,11 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "هيك",
     "بدي",
     "بدك",
-    "ليش",
-    "شي",
     "عنجد",
     "مبارح",
     "هون",
     "هنيك",
     "كمان",
-    "يعطيك",
     "تقبرني",
   ],
   iraqi: [
@@ -158,7 +156,8 @@ const ARABIZI =
 
 const tokens = (text: string) =>
   text
-    .replace(/[^؀-ۿ\s]/g, " ")
+    // The Arabic comma, semicolon and question mark stick to words otherwise.
+    .replace(/[^؀-ۿ\s]|[،؛؟]/g, " ")
     .split(/\s+/)
     .filter(Boolean);
 
