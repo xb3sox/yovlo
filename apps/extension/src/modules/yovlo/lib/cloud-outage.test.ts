@@ -153,4 +153,24 @@ describe("YOVLO Cloud answers", () => {
     );
     expect((await draft()).error).toBe(error);
   });
+
+  it.each([
+    ["was never set up", "", "setup"],
+    ["was picked before", "m", "permission"],
+  ])(
+    "an Ollama YOVLO may not reach, that %s",
+    async (_, ollamaModel, error) => {
+      mocks.settings = {
+        aiProvider: "auto",
+        aiOrder: ["ollama"],
+        ollamaModel,
+        ollamaUrl: "http://localhost:11434",
+      };
+      vi.stubGlobal("chrome", {
+        ...globalThis.chrome,
+        permissions: { contains: () => Promise.resolve(false) },
+      });
+      expect((await draft()).error).toBe(error);
+    },
+  );
 });

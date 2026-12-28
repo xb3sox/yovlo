@@ -167,9 +167,10 @@ const rank = (code: AiErrorCode) =>
 /** Ollama is named: under a draft, "it isn't running" doesn't say what. */
 const ollamaCode = (cause: AiErrorCode, settings: Settings): AiErrorCode => {
   if (cause === "unknown") return "ollama";
-  if (cause !== "offline") return cause;
-  // Never set up: "is it running?" is not the question.
-  return isOllamaSetUp(settings) ? "ollama" : "setup";
+  if (cause !== "offline" && cause !== "permission") return cause;
+  // Never set up: neither "is it running?" nor "it needs your OK" helps.
+  if (!isOllamaSetUp(settings)) return "setup";
+  return cause === "offline" ? "ollama" : cause;
 };
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
