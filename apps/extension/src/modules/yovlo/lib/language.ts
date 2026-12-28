@@ -4,6 +4,8 @@
  * free, instant, offline, and good enough to steer the model.
  */
 
+import type { Conversation } from "./storage";
+
 export type Dialect =
   | "gulf"
   | "egyptian"
@@ -277,6 +279,28 @@ export const detectLanguage = (
   // No evidence either way: the user's own language decides.
   return found ?? { lang: fallback === "ar" ? "en" : fallback };
 };
+
+/** A chat's language: the match's words decide; an opener follows the user's own. */
+export const chatLanguage = (
+  { messages }: Pick<Conversation, "messages">,
+  locale: ChatLanguage["lang"],
+): ChatLanguage =>
+  detectLanguage(
+    messages.filter((m) => m.role === "them").map((m) => m.content),
+    messages.filter((m) => m.role === "me").map((m) => m.content),
+    locale,
+  );
+
+export const isArabicChat = (
+  c: Pick<Conversation, "messages">,
+  locale: ChatLanguage["lang"],
+): boolean => chatLanguage(c, locale).lang === "ar";
+
+/** Notes are written in the panel's language, from the chat's. */
+export const hasArabicNotes = (
+  c: Pick<Conversation, "messages">,
+  locale: ChatLanguage["lang"],
+): boolean => locale === "ar" || isArabicChat(c, locale);
 
 /** One text's language, or undefined when it gives no evidence. */
 const classify = (text: string): ChatLanguage | undefined => {

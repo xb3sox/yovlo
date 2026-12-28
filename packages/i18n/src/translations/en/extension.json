@@ -46,7 +46,7 @@
     "cloudDesc": "Runs on our servers. It gets names, chats, profiles (yours too), notes, plans, and your goal, deal-breakers, handles and style. We never store them. 20 free drafts per account.",
     "ollamaHint": "Free and private on this computer. If it's blocked, start Ollama with OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
-      "available": "Ready. Runs privately in this browser.",
+      "available": "Ready. Runs privately in this browser. Not for Arabic.",
       "downloadable": "Needs a one-time download.",
       "downloading": "Downloading the model…",
       "unavailable": "Not available in this browser."
@@ -66,6 +66,7 @@
       "cloud": "YOVLO Cloud has a problem on our side. Try again in a moment, or pick another AI.",
       "credit": "The key's account has no credit left. Add credit, or pick another AI.",
       "empty": "The AI sent back an empty answer. Try again, or pick another AI.",
+      "arabic": "This browser's AI writes poor Arabic. Use YOVLO Cloud or your own AI.",
       "unusable": "The AI answered, but not with a usable reply. Try again, or pick a stronger AI in Settings.",
       "setup": "Not set up yet.",
       "unknown": "The AI had a problem. Try again, or pick another AI.",

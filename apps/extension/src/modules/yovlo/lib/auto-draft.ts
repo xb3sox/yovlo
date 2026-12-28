@@ -1,6 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
+import { hasArabicNotes, isArabicChat } from "./language";
 import { dateReady } from "./learn";
 import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
@@ -98,10 +99,25 @@ export const autoDraftTick = async () => {
   const start = await settingsToRun();
   if (!start) return;
   const conversations = await storage.getConversations();
+  // The browser's AI skips Arabic: when no other AI answers, those chats wait
+  // for the next tick, and the others go on.
+  let isArabicStuck = false;
 
-  for (const c of conversations.filter(needsInsight).slice(0, 2)) {
+  let notes = 0;
+  for (const c of conversations.filter(needsInsight)) {
+    if (isArabicStuck && hasArabicNotes(c, start.locale)) continue;
+    if (notes === 2) break;
     if (!(await settingsToRun())) return;
     const result = await generateInsight(c, true);
+    if (
+      "error" in result &&
+      result.error === "noAi" &&
+      hasArabicNotes(c, start.locale)
+    ) {
+      isArabicStuck = true;
+      continue;
+    }
+    notes += 1;
     if ("error" in result) {
       if (result.error === "noAi") return; // try again next tick
       continue;
@@ -117,6 +133,7 @@ export const autoDraftTick = async () => {
     const settings = await settingsToRun();
     if (!settings) return;
     if (!needsDraft(c, settings.actions)) continue; // turned off meanwhile
+    if (isArabicStuck && isArabicChat(c, start.locale)) continue;
     // Asking out: the way that suits this match (their hints, what worked).
     const action = actionFor(c);
     const { actions } = settings;
@@ -134,7 +151,11 @@ export const autoDraftTick = async () => {
     );
     if (!text) {
       // No AI, no key or out of quota: no other chat would get one either.
-      if (error !== "unusable" || !answered) return;
+      if (error !== "unusable" || !answered) {
+        if (!isArabicChat(c, start.locale)) return;
+        isArabicStuck = true;
+        continue;
+      }
       // Only this answer was no use: leave the chat a while, do the others.
       const noDraft = { chat: clearedKey(c, ""), at: Date.now() };
       await storage.updateConversation(c.matchId, (x) => ({ ...x, noDraft }));

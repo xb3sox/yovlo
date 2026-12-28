@@ -21,6 +21,7 @@ import {
 
 import {
   AiNotice,
+  ChatAi,
   DraftProblem,
   FreeDraftsLeft,
   useNeedsAi,
@@ -168,7 +169,9 @@ export const ChatScreen = ({
           title={`${t("chat.memory")}: ${c.name}`}
           onBack={() => setShowsNotes(false)}
         />
-        <Memory c={c} />
+        <ChatAi c={c}>
+          <Memory c={c} />
+        </ChatAi>
       </>
     );
 
@@ -206,7 +209,9 @@ export const ChatScreen = ({
           />
         }
       />
-      <Thread c={c} takeWanted={takeWanted} />
+      <ChatAi c={c}>
+        <Thread c={c} takeWanted={takeWanted} />
+      </ChatAi>
     </div>
   );
 };
@@ -1017,7 +1022,7 @@ const SentTo = ({
   const { t } = useT();
   const nav = useNav();
   const { next } = useInbox();
-  const { writesOnOpen } = useAiNeed();
+  const { writesOnOpen } = useAiNeed(next?.conversation);
   const { paused } = useAutomation();
   const hasProfile = useProfile() !== null;
   const { log } = useSendStates();

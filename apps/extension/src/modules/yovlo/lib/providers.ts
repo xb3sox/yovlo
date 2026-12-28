@@ -232,6 +232,7 @@ export type AiErrorCode =
   | "credit"
   | "empty"
   | "unusable"
+  | "arabic"
   | "setup"
   | "unknown";
 

@@ -330,7 +330,7 @@ const WhoWrites = ({
       onClick={user ? onCloud : () => setIsSigningIn(true)}
     />
   );
-  // Small models write Arabic poorly, and a download is a wait.
+  // The browser's AI doesn't write Arabic, and a download is a wait.
   const isCloudFirst = locale === "ar" || browser !== "available";
 
   return (

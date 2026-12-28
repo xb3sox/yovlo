@@ -4,8 +4,9 @@ import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import {
   DIALECT_EXAMPLES,
   DIALECT_NAME,
-  detectLanguage,
+  chatLanguage,
   wrongLanguage,
+  hasArabicNotes,
 } from "./language";
 import { dateReady, memoryPrompt } from "./learn";
 import {
@@ -565,12 +566,7 @@ export const draftFor = async (
   const labeled = label && !contact && !proposeDate;
   const { locale, handles } = await storage.getSettings();
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
-  // The match's words decide the language; an opener follows the user's own.
-  const language = detectLanguage(
-    c.messages.filter((m) => m.role === "them").map((m) => m.content),
-    c.messages.filter((m) => m.role === "me").map((m) => m.content),
-    locale,
-  );
+  const language = chatLanguage(c, locale);
   const lastTheirs =
     c.messages.findLast((m) => m.role === "them")?.content ?? "";
   const task =
@@ -641,7 +637,6 @@ export const draftFor = async (
                 : "Keep the chat on Tinder: no phone numbers or other apps."
             }`,
       temperature: language.lang === "ar" ? 0.35 : 0.8,
-      // Small on-device models write poor Arabic: try stronger ones first.
       arabic: language.lang === "ar",
       json: count === 3 || labeled,
       auto,
@@ -835,6 +830,7 @@ export const generateInsight = async (
         strict ? '\n\nAnswer with the JSON object only, starting with "{".' : ""
       }`,
       temperature: strict ? 0.1 : 0.3,
+      arabic: hasArabicNotes(c, locale),
       json: true,
       auto,
     });

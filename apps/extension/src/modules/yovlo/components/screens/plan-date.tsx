@@ -8,6 +8,7 @@ import { Input } from "@workspace/ui-web/input";
 
 import {
   AiNotice,
+  ChatAi,
   DraftProblem,
   FreeDraftsLeft,
   useNeedsAi,
@@ -86,7 +87,14 @@ export const PlanDate = ({
   const conversations = useConversations();
   const c = conversations.find((x) => x.matchId === matchId);
   return c ? (
-    <PlanForm key={matchId} c={c} conversations={conversations} retry={retry} />
+    <ChatAi c={c}>
+      <PlanForm
+        key={matchId}
+        c={c}
+        conversations={conversations}
+        retry={retry}
+      />
+    </ChatAi>
   ) : (
     <ScreenHeader title="" />
   );
