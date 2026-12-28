@@ -60,14 +60,30 @@ const isMediaOnly = (article: Element) => {
 };
 
 /**
+ * A new match's screen (recon 2026-12): "You matched with Sam", when, and a
+ * photo, with no list at all. One message, however it is marked up, brings a
+ * time of its own, so anything more than that screen is not empty.
+ */
+const isEmptyChat = (doc: Document) => {
+  const history = doc.querySelector(
+    'section[aria-labelledby^="chat-conversation-history"]',
+  );
+  return (
+    Boolean(history?.querySelector("h3")) &&
+    history?.querySelectorAll("time").length === 1 &&
+    !history.querySelector('ol, ul, [role="article"], .msg')
+  );
+};
+
+/**
  * Can `extractThread` read this chat? Its list (`ol[aria-label]`), and when
  * messages show, at least one `div[role="article"]` with `div.msg span.text`.
- * A new match's list holds no messages yet and passes. Only photos, GIFs or
- * voice notes on show: there is no text to judge by, so it says nothing.
+ * A new match's list holds no messages yet and passes. No list on a new match,
+ * or only photos, GIFs or voice notes: no text to judge by, so it says nothing.
  */
 const threadReadable = (doc: Document) => {
   const list = doc.querySelector("ol[aria-label]");
-  if (!list) return false;
+  if (!list) return isEmptyChat(doc) ? undefined : false;
   const articles = list.querySelectorAll('div[role="article"]');
   if (articles.length) {
     if ([...articles].some((a) => a.querySelector("div.msg span.text")))
