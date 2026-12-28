@@ -183,7 +183,7 @@ export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
   try {
     await likeCard(doc, isUserBusy, { card, startedAt, set, outOfLikes });
   } finally {
-    await storage.setLikeState({ turnUntil: 0 });
+    await outboxOp({ kind: "likeTurnEnd", at: startedAt });
   }
 };
 
@@ -236,10 +236,11 @@ const likeCard = async (
     stuckOn = card;
     return set({ status: "stuck" });
   }
+  // Read first: nothing may wait between the last check and the press.
+  const { boundaries, intent } = await storage.getSettings();
   if (!(await mayGoOn()) || cardText(doc) !== card)
     return set({ status: "waiting" });
 
-  const { boundaries, intent } = await storage.getSettings();
   const choice = decideCard(profile, { boundaries, intent });
   pressCard(doc, choice);
   // Counted once the card is gone; the upsell or a dead key moves nothing.

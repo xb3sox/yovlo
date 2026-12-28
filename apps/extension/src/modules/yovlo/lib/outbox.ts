@@ -100,7 +100,9 @@ export type OutboxOp =
    */
   | { kind: "surveyClose"; at: number }
   /** Tinder tab: work on one card. Refused while another tab does. */
-  | { kind: "likeTurn"; now: number };
+  | { kind: "likeTurn"; now: number }
+  /** The turn taken at `at` is over. Another tab's turn is left alone. */
+  | { kind: "likeTurnEnd"; at: number };
 
 /** Longer than one card takes; a tab that closed halfway blocks no longer. */
 export const LIKE_TURN_MS = 30_000;
@@ -182,7 +184,8 @@ export const applyOutbox = (
     op.kind === "checked" ||
     op.kind === "seen" ||
     op.kind === "surveyClose" ||
-    op.kind === "likeTurn"
+    op.kind === "likeTurn" ||
+    op.kind === "likeTurnEnd"
   )
     return { next: current, ok: false };
   if (op.kind === "enqueue") {
@@ -280,6 +283,12 @@ export const runOutboxOp = (op: OutboxOp): Promise<boolean> => {
       const { turnUntil = 0 } = await storage.getLikeState();
       if (turnUntil > op.now) return false;
       await storage.setLikeState({ turnUntil: op.now + LIKE_TURN_MS });
+      return true;
+    }
+    if (op.kind === "likeTurnEnd") {
+      const { turnUntil } = await storage.getLikeState();
+      if (turnUntil !== op.at + LIKE_TURN_MS) return false;
+      await storage.setLikeState({ turnUntil: 0 });
       return true;
     }
     if (op.kind === "surveyClose") {

@@ -124,12 +124,19 @@ export const App = () => {
   // another chat: a plan, a setting or a search is never taken away.
   const canFollow = !detail || detail.screen === "chat";
   const shown = detail?.screen === "chat" ? detail.matchId : null;
+  /** Where the panel is now: a slow look must not undo a tap made since. */
+  const place = useRef({ canFollow, shown });
+  useLayoutEffect(() => {
+    place.current = { canFollow, shown };
+  }, [canFollow, shown]);
   const follow = useCallback(
     async (matchId: string) => {
       if (!canFollow || !matchId) return;
       const isKnown =
         matchId === shown ||
         (await storage.getConversations()).some((c) => c.matchId === matchId);
+      const now = place.current;
+      if (!now.canFollow || now.shown !== shown) return;
       setAwaited(isKnown ? null : matchId);
       if (!isKnown || matchId === shown) return;
       if (!shown) scrolls.current.push(window.scrollY);
@@ -158,7 +165,7 @@ export const App = () => {
       if (!list?.some((c) => c.matchId === awaited)) return;
       // Still the chat on show in Tinder, or they have moved on.
       if ((await chatInView()) === awaited) await follow(awaited);
-      else setAwaited(null);
+      else setAwaited((now) => (now === awaited ? null : now));
     };
     const stop = browserStorage.watch<Conversation[]>(
       `local:${KEYS.conversations}`,

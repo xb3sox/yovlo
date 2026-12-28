@@ -270,6 +270,29 @@ describe("Like for me on Tinder's stack", () => {
     expect((await state()).likes).toBe(1);
   });
 
+  it("switched off just before the press, likes nobody", async () => {
+    let isClosing = false;
+    onKey = (key) => {
+      isClosing ||= key === "ArrowDown";
+    };
+    const getSettings = storage.getSettings;
+    const spy = vi
+      .spyOn(storage, "getSettings")
+      .mockImplementation(async () => {
+        const settings = await getSettings();
+        // Off right after each read: only the last one may allow the press.
+        if (isClosing) {
+          isClosing = false;
+          await storage.setSettings({ actions: MODES.copilot });
+        }
+        return settings;
+      });
+    await tick();
+    spy.mockRestore();
+    expect(keys).toEqual(["ArrowUp", "ArrowDown"]);
+    expect((await state()).likes).toBe(0);
+  });
+
   it("leaves the profile it opened alone once the user has touched it", async () => {
     onKey = (key) => {
       if (key === "ArrowUp") void storage.setAutomation({ paused: true });

@@ -23,6 +23,7 @@ const sam: Conversation = {
 };
 
 const turn = (now: number) => runOutboxOp({ kind: "likeTurn", now });
+const end = (at: number) => runOutboxOp({ kind: "likeTurnEnd", at });
 
 describe("applyOutbox", () => {
   it("queues into an empty slot, or over the same chat's Send", () => {
@@ -298,6 +299,15 @@ describe("survey close", () => {
     expect(results).toEqual([true, false, false]);
     // A tab that closed halfway does not hold it for good.
     expect(await turn(1000 + LIKE_TURN_MS)).toBe(true);
+  });
+
+  it("ends only the turn it was given, never another tab's", async () => {
+    await turn(1000);
+    expect(await end(1000)).toBe(true);
+    // Free again. A late end of the first turn leaves the second alone.
+    expect(await turn(2000)).toBe(true);
+    expect(await end(1000)).toBe(false);
+    expect(await turn(2001)).toBe(false);
   });
 
   it("lets one panel close the survey when several race (answer vs dismiss)", async () => {

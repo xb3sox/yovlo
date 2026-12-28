@@ -195,6 +195,28 @@ test("a new chat clicked in Tinder shows as soon as YOVLO has read it", async ({
   await expect(heading).toHaveAccessibleName("Noa");
   await save({ conversations: [chat(PEOPLE[1]), chat(PEOPLE[2])] });
   await expect(heading).toHaveAccessibleName("Mia");
+
+  // Read again, but the user opens Settings while the panel still looks.
+  await tinder.getByRole("link", { name: "Noa" }).click();
+  await expect(heading).toHaveAccessibleName("Noa");
+  await save({ conversations: [chat(PEOPLE[1])] });
+  await tinder.getByRole("link", { name: "Mia" }).click();
+  await expect(tinder).toHaveURL(at(MIA));
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => {
+    const query = chrome.tabs.query.bind(chrome.tabs);
+    const slowly = async (info: chrome.tabs.QueryInfo) => {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      return query(info);
+    };
+    Object.assign(chrome.tabs, { query: slowly });
+  });
+  await save({ conversations: [chat(PEOPLE[1]), chat(PEOPLE[2])] });
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(heading).toHaveAccessibleName("Settings");
+  await page.waitForTimeout(3500);
+  await expect(heading).toHaveAccessibleName("Settings");
 });
 
 test("Tinder stays on its chat while replies are automatic", async ({
