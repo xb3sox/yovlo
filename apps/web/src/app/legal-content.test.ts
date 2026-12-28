@@ -100,3 +100,31 @@ describe("the 20 free Cloud drafts", () => {
     },
   );
 });
+
+describe("the approved legal pages", () => {
+  const pages = ["terms-and-conditions", "refund-policy", "cookie-policy"];
+  const locales = ["en", "es", "ar"];
+
+  it.each(pages.flatMap((page) => locales.map((locale) => [page, locale])))(
+    "%s (%s) does not call itself a draft",
+    (page, locale) => {
+      expect(read(page, locale)).not.toMatch(
+        /draft for the owner|legal advice|borrador (?:pendiente|que el)|asesoramiento legal|مسودة (?:بانتظار|يعتمدها)|استشارة قانونية/,
+      );
+    },
+  );
+
+  it.each(locales)("names the cookie for the last sign-in way (%s)", (locale) =>
+    expect(read("cookie-policy", locale)).toContain(
+      "`better-auth.last_used_login_method`",
+    ),
+  );
+
+  it.each([
+    ["en", "one free trial"],
+    ["es", "una sola prueba gratis"],
+    ["ar", "تجربة مجانية واحدة"],
+  ])("says there is one free trial (%s)", (locale, fact) =>
+    expect(read("refund-policy", locale)).toContain(fact),
+  );
+});
