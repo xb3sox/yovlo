@@ -158,7 +158,12 @@ const LikePeople = () => {
         }
         isOn={isOn}
         ask={t("like.ask")}
-        warn={t("like.warn", { max: likesPerDay })}
+        warn={[
+          t("like.warn", { max: likesPerDay }),
+          ...(likesPerDay > LIKES_ASK_OVER && !manyLikes
+            ? [t("like.moreWarn")]
+            : []),
+        ].join(" ")}
         onTurnOn={async () => {
           // A fresh yes looks again, also after Tinder ran out of likes.
           await storage.setLikeState({ status: "waiting", likesOutUntil: 0 });
@@ -198,7 +203,8 @@ const STEP = 5;
 /** What was typed, in Latin or Arabic digits; null when it is no number. */
 const toNumber = (text: string) => {
   const latin = text.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-  const n = Number.parseInt(latin.replace(/\D/g, ""), 10);
+  // "2.5" or "-10" is no number of likes: never guessed into another one.
+  const n = /^\s*\d+\s*$/.test(latin) ? Number(latin) : 0;
   return n ? Math.min(n, MAX_LIKES_PER_DAY) : null;
 };
 

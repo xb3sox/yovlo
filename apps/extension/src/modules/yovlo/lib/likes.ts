@@ -1,6 +1,6 @@
 import { detectFlags } from "./analyze";
 import { LIKE_TURN_MS, outboxOp } from "./outbox";
-import { storage } from "./storage";
+import { LIKES_ASK_OVER, storage } from "./storage";
 import {
   LIKES_BACK_AFTER,
   cardText,
@@ -25,6 +25,14 @@ import type { LikeState, Settings } from "./storage";
 const DAILY_SKIPS = 75;
 /** More likes need more people to look at. */
 const skipsFor = (likes: number) => Math.max(DAILY_SKIPS, likes * 3);
+/** Whatever is stored: over `LIKES_ASK_OVER` only with the user's yes to it. */
+const isDone = (
+  today: { likes: number; skips: number },
+  { likesPerDay, manyLikes }: Settings,
+) => {
+  const most = manyLikes ? likesPerDay : Math.min(likesPerDay, LIKES_ASK_OVER);
+  return today.likes >= most || today.skips >= skipsFor(most);
+};
 /** At most one like in this time, so they never go out in one burst. */
 export const LIKE_GAP_MS = 60_000;
 /** Hands off while the user is on the page themselves. */
@@ -162,11 +170,7 @@ export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
   if ((state.likesOutUntil ?? 0) > Date.now())
     return set({ status: "outOfLikes" });
   const today = likesToday(state);
-  if (
-    today.likes >= settings.likesPerDay ||
-    today.skips >= skipsFor(settings.likesPerDay)
-  )
-    return set({ status: "done" });
+  if (isDone(today, settings)) return set({ status: "done" });
   if (!(await mayAct(doc, isUserBusy))) return set({ status: "waiting" });
   if (likesGone(doc)) return outOfLikes();
   if (Date.now() - (state.likedAt ?? 0) < LIKE_GAP_MS)
@@ -206,14 +210,13 @@ const likeCard = async (
   },
 ) => {
   // Counted again: another tab may have liked someone just before our turn.
-  const [state, { likesPerDay }] = await Promise.all([
+  const [state, settings] = await Promise.all([
     storage.getLikeState(),
     storage.getSettings(),
   ]);
   const today = likesToday(state);
   if (
-    today.likes >= likesPerDay ||
-    today.skips >= skipsFor(likesPerDay) ||
+    isDone(today, settings) ||
     Date.now() - (state.likedAt ?? 0) < LIKE_GAP_MS
   )
     return;
@@ -243,9 +246,10 @@ const likeCard = async (
     return set({ status: "stuck" });
   }
   // Read first: nothing may wait between the last check and the press.
-  const { boundaries, intent, ...latest } = await storage.getSettings();
+  const latest = await storage.getSettings();
+  const { boundaries, intent } = latest;
   // The user may have picked a lower number in the meantime.
-  if (today.likes >= latest.likesPerDay) return set({ status: "done" });
+  if (isDone(today, latest)) return set({ status: "done" });
   if (!(await mayGoOn()) || cardText(doc) !== card)
     return set({ status: "waiting" });
 

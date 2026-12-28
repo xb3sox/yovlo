@@ -224,6 +224,10 @@ describe("the Autopilot page", () => {
     ["", 25],
     ["0", 25],
     ["abc", 25],
+    ["2.5", 25],
+    ["-10", 25],
+    ["1e3", 25],
+    [" 12 ", 12],
   ])("typed %j reads as %i", async (text, n) => {
     await show(ON);
     await type(text);
@@ -254,6 +258,7 @@ describe("the Autopilot page", () => {
     expect(await perDay()).toBe(60);
     await click(toggle());
     expect(sheet()?.textContent).toContain("Up to 60 likes a day");
+    expect(sheet()?.textContent).toContain(en.like.moreWarn);
     await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
     await click(button(en.mode.autoOn));
     expect(await storage.getSettings()).toMatchObject({ manyLikes: true });

@@ -391,9 +391,31 @@ describe("Like for me on Tinder's stack", () => {
     await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 75 }));
     await tick();
     expect((await state()).status).toBe("done");
-    await run(storage.setSettings({ likesPerDay: 60 }));
+    await run(storage.setSettings({ likesPerDay: 60, manyLikes: true }));
     await tick();
     expect((await state()).likes).toBe(1);
+  });
+
+  it("stops at 25 whatever is stored, until the user said yes to more", async () => {
+    await run(storage.setSettings({ likesPerDay: 60 }));
+    await run(storage.setLikeState({ day: dayOf(), likes: 25 }));
+    await tick();
+    expect(keys).toEqual([]);
+    expect((await state()).status).toBe("done");
+    await run(storage.setSettings({ manyLikes: true }));
+    await tick();
+    expect((await state()).likes).toBe(26);
+  });
+
+  it("a lower number also lowers how many people it looks at, at once", async () => {
+    await run(storage.setSettings({ likesPerDay: 60, manyLikes: true }));
+    await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 80 }));
+    onKey = (key) => {
+      if (key === "ArrowUp") void storage.setSettings({ likesPerDay: 20 });
+    };
+    await tick();
+    expect(keys).not.toContain("ArrowRight");
+    expect((await state()).status).toBe("done");
   });
 
   it("waits when Tinder runs out of likes, and counts no like for it", async () => {
