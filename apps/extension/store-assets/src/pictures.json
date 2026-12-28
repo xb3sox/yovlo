@@ -140,7 +140,7 @@
       },
       "stored": {
         "title": "Your chats are stored in your browser.",
-        "line": "No account needed. To write a draft, the AI you choose gets what it needs: names, profiles, chats, notes, style and date plans. Match photos only if you turn them on."
+        "line": "No account needed. To write a draft, the AI you choose gets what it needs: names, profiles, chats, notes, date plans, your goal, deal-breakers and style. Match photos only if you turn them on."
       },
       "modes": {
         "title": "You choose how much it does.",
@@ -166,7 +166,7 @@
       },
       "stored": {
         "title": "محادثاتك محفوظة في متصفحك.",
-        "line": "بلا حساب. لكتابة مسودة، يستلم الذكاء الاصطناعي الذي تختاره ما يلزم: الأسماء والملفات والمحادثات والملاحظات والأسلوب وخطط المواعيد. وصور مطابقاتك فقط إذا فعّلتها."
+        "line": "بلا حساب. لكتابة مسودة، يستلم الذكاء الاصطناعي الذي تختاره ما يلزم: الأسماء والملفات والمحادثات والملاحظات وخطط المواعيد وهدفك وخطوطك الحمراء وأسلوبك. وصور مطابقاتك فقط إذا فعّلتها."
       },
       "modes": {
         "title": "أنت تختار كم يفعل.",
