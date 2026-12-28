@@ -44,7 +44,6 @@ export const GoalPicker = () => {
               on={intent === v}
               icon={<Icon className="size-4" />}
               title={t(`intent.${v}`)}
-              desc={t(`intent.${v}Desc`)}
               onPick={() => patch({ intent: v })}
             />
           );
@@ -95,18 +94,11 @@ export const FlavorChips = ({
 
 /** Drafts always sound like the user; a flavor adds a mood on top. */
 export const StylePicker = () => {
-  const { t } = useT();
   const { tone } = useSettings();
-  return (
-    <div className="flex flex-col gap-2.5">
-      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-        <Icons.Check className="text-success size-3.5 shrink-0" />
-        {t("style.base")}
-      </span>
-      <FlavorChips value={tone} onChange={(tone) => patch({ tone })} />
-    </div>
-  );
+  return <FlavorChips value={tone} onChange={(tone) => patch({ tone })} />;
 };
+
+const APPS = ["snapchat", "instagram"] as const;
 
 /**
  * How the user likes to take a chat further (date, number, Snapchat,
@@ -138,7 +130,8 @@ export const AskPicker = () => {
           />
         ))}
       </RadioGroup>
-      {(["snapchat", "instagram"] as const).map((app) => (
+      {/* Only the one they ask for, or one they already saved. */}
+      {APPS.filter((app) => askWay === app || handles[app]).map((app) => (
         <label key={app} className="flex flex-col gap-1.5">
           <span className="text-muted-foreground text-xs">
             {t(`ask.handle.${app}`)}
@@ -286,9 +279,6 @@ export const StyleNotes = () => {
       ) : null}
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{t("style.notes")}</span>
-        <span className="text-muted-foreground text-xs">
-          {t("style.notesDesc")}
-        </span>
         {/* Keyed by the saved value: a change elsewhere resets the field. */}
         <Textarea
           key={styleNotes}

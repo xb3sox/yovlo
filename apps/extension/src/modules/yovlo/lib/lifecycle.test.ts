@@ -8,7 +8,7 @@ import {
 } from "./lifecycle";
 
 const BASE = "https://yovlo.test";
-const LOCALES = { all: ["en", "ar", "es"], fallback: "en" };
+const LOCALES = { all: ["en", "ar"], fallback: "en" };
 
 type Listener = (details: { reason: string }) => void;
 
@@ -61,7 +61,7 @@ describe("install and uninstall pages", () => {
   });
 
   it("falls back to the default locale", () => {
-    expect(lifecyclePath("/welcome", "es-MX", LOCALES)).toBe("/es/welcome");
+    expect(lifecyclePath("/welcome", "es-MX", LOCALES)).toBe("/welcome");
     expect(lifecyclePath("/welcome", "en-GB", LOCALES)).toBe("/welcome");
     expect(lifecyclePath("/goodbye", "fr", LOCALES)).toBe("/goodbye");
   });

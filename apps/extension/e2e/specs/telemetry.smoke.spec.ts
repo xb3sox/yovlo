@@ -63,7 +63,7 @@ test.describe("usage stats off (no opt-in yet)", () => {
     await page.reload();
     await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
     await page.getByRole("button", { name: "Get started" }).click();
-    await page.getByRole("button", { name: "I understand, accept" }).click();
+    await page.getByRole("button", { name: "Accept" }).click();
     // The usage switch above was left alone, and no AI is picked: both stay
     // off unless turned on later in Settings.
     await page.getByRole("button", { name: "Skip, I'll write myself" }).click();

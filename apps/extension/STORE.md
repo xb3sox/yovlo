@@ -9,23 +9,23 @@ Copy these into the store dashboards. Keep them in step with `wxt.config.ts`,
 `SITE` below is the production site: the `URL` (`VITE_SITE_URL`) the store
 build is made with. Everything else is copy-paste.
 
-| Field                  | Chrome Web Store (Developer Dashboard)                                                                   | Edge Add-ons (Partner Center)                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Name, summary          | From the package (`_locales`, see [Listing text](#listing-text))                                         | From the package (`_locales`)                                                                     |
-| Homepage URL           | Store listing → Homepage URL: `SITE`                                                                     | Properties → Website URL: `SITE`                                                                  |
-| Support URL            | Store listing → Support URL: `SITE/contact`                                                              | Properties → Support contact details: `SITE/contact`                                              |
-| Privacy policy URL     | Privacy → Privacy policy: `SITE/legal/privacy-policy`                                                    | Properties → Privacy policy: Yes, `SITE/legal/privacy-policy`                                     |
-| Category               | Social & Communication                                                                                   | Social                                                                                            |
-| Mature content         | n/a (dating content; adults only, 18+ confirmed at first run)                                            | Properties → Mature content: Yes (18+)                                                            |
-| Single purpose         | Privacy → Single purpose: paste [Single purpose](#single-purpose)                                        | Put it at the top of the Description                                                              |
-| Permission reasons     | Privacy → one box per permission: paste its row from the table below                                     | Submission → Notes for certification: paste the table                                             |
-| Remote code            | Privacy → "No, I am not using remote code"                                                               | n/a                                                                                               |
-| Data use               | Privacy → tick the boxes in [Data use declarations](#data-use-declarations) and the three certifications | Covered by the privacy policy URL                                                                 |
-| Limited Use            | Covered by the three certifications and the privacy policy's Limited Use line                            | n/a                                                                                               |
-| Test instructions      | Test instructions → [Reviewer notes](#reviewer-notes)                                                    | Submission → Notes for certification: [Reviewer notes](#reviewer-notes)                           |
-| Screenshots (1280×800) | `store-assets/<en, es or ar>/screenshot-1..4-1280x800.png`, one set per listing language                 | Same files, per listing language                                                                  |
-| Promo tiles            | One set for all languages: `store-assets/en/promo-small-440x280.png`, `promo-marquee-1400x560.png`       | Per language: `store-assets/<en, es or ar>/promo-small-440x280.png`, `promo-marquee-1400x560.png` |
-| Icon                   | `store-assets/icon-1024.png` (the package carries 128px)                                                 | `store-assets/icon-1024.png` (300×300 minimum)                                                    |
+| Field                  | Chrome Web Store (Developer Dashboard)                                                                   | Edge Add-ons (Partner Center)                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Name, summary          | From the package (`_locales`, see [Listing text](#listing-text))                                         | From the package (`_locales`)                                                                 |
+| Homepage URL           | Store listing → Homepage URL: `SITE`                                                                     | Properties → Website URL: `SITE`                                                              |
+| Support URL            | Store listing → Support URL: `SITE/contact`                                                              | Properties → Support contact details: `SITE/contact`                                          |
+| Privacy policy URL     | Privacy → Privacy policy: `SITE/legal/privacy-policy`                                                    | Properties → Privacy policy: Yes, `SITE/legal/privacy-policy`                                 |
+| Category               | Social & Communication                                                                                   | Social                                                                                        |
+| Mature content         | n/a (dating content; adults only, 18+ confirmed at first run)                                            | Properties → Mature content: Yes (18+)                                                        |
+| Single purpose         | Privacy → Single purpose: paste [Single purpose](#single-purpose)                                        | Put it at the top of the Description                                                          |
+| Permission reasons     | Privacy → one box per permission: paste its row from the table below                                     | Submission → Notes for certification: paste the table                                         |
+| Remote code            | Privacy → "No, I am not using remote code"                                                               | n/a                                                                                           |
+| Data use               | Privacy → tick the boxes in [Data use declarations](#data-use-declarations) and the three certifications | Covered by the privacy policy URL                                                             |
+| Limited Use            | Covered by the three certifications and the privacy policy's Limited Use line                            | n/a                                                                                           |
+| Test instructions      | Test instructions → [Reviewer notes](#reviewer-notes)                                                    | Submission → Notes for certification: [Reviewer notes](#reviewer-notes)                       |
+| Screenshots (1280×800) | `store-assets/<en or ar>/screenshot-1..4-1280x800.png`, one set per listing language                     | Same files, per listing language                                                              |
+| Promo tiles            | One set for all languages: `store-assets/en/promo-small-440x280.png`, `promo-marquee-1400x560.png`       | Per language: `store-assets/<en or ar>/promo-small-440x280.png`, `promo-marquee-1400x560.png` |
+| Icon                   | `store-assets/icon-1024.png` (the package carries 128px)                                                 | `store-assets/icon-1024.png` (300×300 minimum)                                                |
 
 The panel links the same pages: Help opens `SITE/contact?source=extension`
 (build and language only), the data disclosure links the privacy policy.
@@ -89,7 +89,7 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 > Demo video (full flow, if the account cannot sign in from your region): `<owner enters the unlisted video link>`
 >
 > 1. Install, open tinder.com and sign in, then click the YOVLO toolbar icon. The side panel opens.
-> 2. Confirm 18+, read "What YOVLO reads, and who gets it", tap "I understand, accept". Nothing is read before this.
+> 2. Confirm 18+, read "What YOVLO reads", tap "Accept". Nothing is read before this.
 > 3. Pick who writes your drafts: **YOVLO Cloud**.
 > 4. Chats → open a chat → review the suggested reply → **Send**. YOVLO opens that chat in Tinder and types and sends only this message.
 > 5. Autopilot (off by default; needs a second tap and a risk tick): on the first screen tap **Autopilot off** at the bottom → **Send replies**. Before each message it sends, the panel shows "Sending to <name> in 10s" with **Cancel, keep draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all messages. A date invite always waits for the user to press Send, and YOVLO sends at most one message per chat every 10 minutes.
@@ -103,9 +103,9 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 ## Listing text
 
 Name and short description come from the package: `src/config/listing.ts`
-writes `_locales/{en,es,ar}/messages.json` (name = product name + the tagline
-below; `listing.test.ts` holds the 75 and 132 character limits). Add Spanish and
-Arabic as listing languages in each dashboard and paste their description.
+writes `_locales/{en,ar}/messages.json` (name = product name + the tagline
+below; `listing.test.ts` holds the 75 and 132 character limits). Add Arabic
+as a listing language in each dashboard and paste its description.
 
 ### English (default)
 
@@ -128,28 +128,6 @@ YOVLO sits in a side panel next to Tinder on the web and helps you turn matches 
 Private by design: your chats are stored in your browser, and the AI you choose gets only what a draft needs. No account needed. Nothing sold, nothing used for ads.
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation: what YOVLO does, what it never does and how to lower the risk are on the Safety page of the YOVLO website.
-
-### Español (es)
-
-**Name:** YOVLO: asistente de citas con IA
-
-**Short description (≤132 chars):** Ordena tus chats de Tinder, recibe respuestas con tu estilo y planea citas reales. Local y privado por diseño.
-
-**Screenshots:** `store-assets/es/screenshot-1..4-1280x800.png`
-
-**Description:**
-
-YOVLO vive en un panel lateral junto a Tinder en la web y te ayuda a convertir matches en citas.
-
-- Chats: a quién le toca respuesta, quién se quedó en silencio y qué hacer después
-- Borradores con tu estilo, en inglés, árabe o español, listos para editar o enviar
-- Planificación de citas cuando el chat está listo
-- Tú pulsas Enviar. El piloto automático (YOVLO envía respuestas seguras por ti) está apagado hasta que lo actives, y Pausa lo detiene en cualquier momento. Dar likes (hasta 25 al día) es otro interruptor, también apagado. Ninguno está disponible en la UE, el EEE ni el Reino Unido. Tinder puede limitar o bloquear cuentas que usan automatización.
-- Dos formas de recibir borradores: la IA integrada en tu navegador o YOVLO Cloud, si inicias sesión y lo activas: 20 borradores gratis por cuenta, sin tarjeta, y más con un plan de pago. O usa la tuya: Ollama, LM Studio o una clave de API. Una IA en línea recibe nombres, texto de perfiles, el texto reciente del chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir, solo para escribir el borrador.
-
-Privado por diseño: tus chats se guardan en tu navegador, y la IA que elijas recibe solo lo que un borrador necesita. No necesitas cuenta. No vendemos nada ni usamos nada para anuncios.
-
-YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede restringir la automatización: qué hace YOVLO, qué no hace nunca y cómo reducir el riesgo están en la página de Seguridad del sitio de YOVLO.
 
 ### العربية (ar)
 

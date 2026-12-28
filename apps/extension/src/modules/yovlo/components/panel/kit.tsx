@@ -40,11 +40,13 @@ export type Detail =
 export type SettingsPage =
   | "account"
   | "drafts"
+  | "goal"
+  | "style"
+  | "dealBreakers"
+  | "ask"
   | "ai"
   | "data"
-  | "look"
   | "help"
-  | "advanced"
   | "ownAi";
 
 export interface Nav {

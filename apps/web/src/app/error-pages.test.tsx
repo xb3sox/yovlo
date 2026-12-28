@@ -22,7 +22,6 @@ const retry = () => undefined;
 
 const PAGES = [
   ["en", "/dashboard", "Something went wrong", "Try again"],
-  ["es", "/es/dashboard", "Algo salió mal", "Intentar de nuevo"],
   ["ar", "/ar/dashboard", "حدث خطأ ما", "حاول مجددًا"],
 ] as const;
 

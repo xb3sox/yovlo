@@ -558,15 +558,7 @@ const matrix = async () => {
               await p.locator("header button").last().click();
             },
           ],
-          ...[
-            "account",
-            "drafts",
-            "ai",
-            "data",
-            "look",
-            "help",
-            "advanced",
-          ].map((page) => [
+          ...["account", "drafts", "ai", "data", "help"].map((page) => [
             `settings-${page}-${tag}`,
             async (p) => {
               await p.reload();
@@ -801,7 +793,10 @@ const main = async () => {
           `stored-${locale}`,
           async (p) => {
             await settings(p, "data");
-            await scrollTo(text(p, t.settings.data.title), 40);
+            // White, as the box it is enlarged in.
+            await text(p, t.settings.privacyDesc).evaluate((line) => {
+              line.style.background = "var(--card)";
+            });
             // The cards after this one start under the bottom bar, whole.
             await text(p, t.settings.data.title)
               .locator(
@@ -811,9 +806,7 @@ const main = async () => {
                 card.style.marginBottom = "240px";
               });
           },
-          enlarge((p) => [
-            text(p, t.settings.data.chats).locator("xpath=../.."),
-          ]),
+          enlarge((p) => [text(p, t.settings.privacyDesc)]),
         ],
       ],
       pictureState(locale),

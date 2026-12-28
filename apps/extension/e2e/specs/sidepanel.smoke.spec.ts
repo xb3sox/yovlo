@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -18,13 +17,14 @@ const LOCALES = {
   en: {
     title: "YOVLO writes. You press send.",
     start: "Get started",
-    accept: "I understand, accept",
+    accept: en.disclosure.accept,
+    exact: true,
     adult: "I am 18 or older",
   },
   ar: {
     title: null,
     start: "ابدأ",
-    accept: "فهمت، أوافق",
+    accept: ar.disclosure.accept,
     adult: "عمري 18 سنة أو أكثر",
   },
 } as const;
@@ -54,10 +54,10 @@ test("first run needs 18+ before it starts, and remembers it", async ({
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   const start = page.getByRole("button", { name: "Get started" });
   await expect(start).toBeDisabled({ timeout: 15_000 });
-  // The reason sits next to the greyed-out button, and leaves once met.
-  const reason = page.getByText("Tick 18 or older to start.");
+  // A screen reader hears why the button is greyed out, until it is met.
+  const reason = page.getByText(en.onb.adultNeeded);
   await expect(reason).toBeVisible();
-  await expect(start).toHaveAccessibleDescription("Tick 18 or older to start.");
+  await expect(start).toHaveAccessibleDescription(en.onb.adultNeeded);
 
   await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
   await expect(reason).toHaveCount(0);
@@ -115,7 +115,7 @@ test("an action on Auto asks once for the Tinder risk checkbox", async ({
 });
 
 // Real strings, so the panel and the test can't drift apart.
-const COPY = { en, es, ar };
+const COPY = { en, ar };
 
 /** What the browser says about its own AI, before the panel asks. */
 const browserAi = (context: BrowserContext, status: string) =>
@@ -407,10 +407,13 @@ test("a data-practice change asks an onboarded user to accept again", async ({
     settings: { onboarded: true, disclosureAccepted: 0, locale: "en" },
   });
   await page.reload();
-  const accept = page.getByRole("button", { name: "I understand, accept" });
+  const accept = page.getByRole("button", {
+    name: en.disclosure.accept,
+    exact: true,
+  });
   await expect(accept).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Read the privacy policy" }),
+    page.getByRole("link", { name: en.disclosure.policy }),
   ).toBeVisible();
   await expectNoA11yViolations(page, "data disclosure");
   await accept.click();
@@ -436,4 +439,39 @@ test("finishing the first run takes Tinder off the profile page", async ({
     timeout: 15_000, // waits for a profile import first
   });
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+});
+
+test("one tap switches the language, at the start and in Settings", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  // Spanish was a panel language once: whoever picked it reads English now.
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    settings: { locale: "es" },
+    uiLocale: "es",
+  });
+  await page.reload();
+  const root = page.locator("html");
+  const pick = (name: string) => page.getByRole("radio", { name, exact: true });
+  await expect(root).toHaveAttribute("lang", "en");
+  await expect(pick("English")).toBeChecked();
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await pick("العربية").click();
+  await expect(root).toHaveAttribute("lang", "ar");
+  await expect(root).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("button", { name: ar.onb.start })).toBeVisible();
+
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    settings: { onboarded: true, disclosureAccepted: 1, adult: true },
+  });
+  await page.reload();
+  await page.getByRole("button", { name: ar.settings.title }).click();
+  await pick("English").click();
+  await expect(
+    page.getByRole("heading", { name: en.settings.title, exact: true }),
+  ).toBeVisible();
+  await expect(root).toHaveAttribute("dir", "ltr");
+  await page.close();
 });

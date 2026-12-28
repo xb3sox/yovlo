@@ -28,7 +28,6 @@ describe("without Intl.PluralRules", () => {
 describe("field messages", () => {
   it.each([
     ["en", "Use at least 8 characters."],
-    ["es", "Usa al menos 8 caracteres."],
     ["ar", "استخدم 8 أحرف على الأقل."],
   ] as const)("explains a short password in %s", (locale, text) => {
     expect(message(locale, z.string().min(8), "short")).toBe(text);
@@ -36,7 +35,6 @@ describe("field messages", () => {
 
   it.each([
     ["en", "Enter a valid email address."],
-    ["es", "Escribe un correo electrónico válido."],
     ["ar", "أدخل بريدًا إلكترونيًا صحيحًا."],
   ] as const)("explains a wrong email in %s", (locale, text) => {
     expect(message(locale, z.email(), "nope@")).toBe(text);

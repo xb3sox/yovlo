@@ -360,9 +360,9 @@ describe("Spanish evidence", () => {
 });
 
 describe("app locale", () => {
-  it("maps i18n languages to the three panel languages", () => {
-    expect(toLocale("es")).toBe("es");
-    expect(toLocale("es-MX")).toBe("es");
+  it("maps i18n languages to the two panel languages", () => {
+    expect(toLocale("es")).toBe("en");
+    expect(toLocale("ar-SA")).toBe("ar");
     expect(toLocale("ar")).toBe("ar");
     expect(toLocale("fr")).toBe("en");
   });

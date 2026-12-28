@@ -40,7 +40,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - Dates leads with the next confirmed date as one pale green ticket, then "Did you meet?" once per date, then what waits,
   "This week", and past dates on tap.
 - Moods are words, never emoji.
-- English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
+- English and Arabic in light and dark modes. Use logical spacing for RTL.
 
 ## Colors, type, shapes and components
 
@@ -53,7 +53,7 @@ faces, shapes, icons and one rule per component. Voice too. Do not copy values h
 - **Panel controls:** small buttons are 32 px tall with a 44 px tap area, icons 16 px. Buttons in a row
   share the width equally.
 - **Switch between two or three:** grey pill track; the selected side is a raised pill ("Ask", "Off").
-- **Settings:** one list in two groups. A row is an icon tile, a name, what is set now, and a chevron; it opens a page of its own.
+- **Settings:** one list in two groups. A row is an icon tile, a name, what is set now, and a chevron; it opens a page of its own. Language and Appearance switch right in the list.
 - **Row or card of a person:** avatar (44 px circle), then title and meta lines, then a state label at
   the trailing edge. A button row sits under it.
 - **Empty state** (`EmptyState` in the panel kit): a card, 36 px vertical / 20 px side padding,
@@ -121,7 +121,7 @@ with one exception for wide pages: the type scale below replaces the panel sizes
 - Section rhythm: 96 px between sections on desktop, 64 px on mobile (home: 144, 104 and
   88 px). One idea per section.
 - Body text 16 to 18 px, 65 characters per line at most. Headings use `text-balance`.
-- Light and dark, English, Spanish and Arabic. Arabic mirrors the layout: logical classes
+- Light and dark, English and Arabic. Arabic mirrors the layout: logical classes
   only (`ms-`, `ps-`, `start-`, `text-start`), directional icons flip.
 
 ### Type

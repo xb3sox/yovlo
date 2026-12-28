@@ -30,7 +30,6 @@ const translate = (locale: string) => {
 describe("a deal-breaker in the user's language", () => {
   it.each([
     ["en", "smoker", "smoker"],
-    ["es", "smoker", "fuma"],
     ["ar", "smoker", "مدخّن/ة"],
     ["ar", "long distance", "علاقة عن بُعد"],
   ])("names a suggested one in %s: %s", (locale, value, text) => {

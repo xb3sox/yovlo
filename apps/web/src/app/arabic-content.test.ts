@@ -77,7 +77,6 @@ describe("Arabic content", () => {
 describe("date plan", () => {
   it.each([
     ["en", "seven days"],
-    ["es", "siete días"],
     ["ar", "الأيام السبعة"],
   ])("offers the next seven days in %s", (locale, days) => {
     const body = new Map(namespace(locale, "marketing.json")).get(

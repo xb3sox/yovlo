@@ -28,14 +28,14 @@ Your goal, deal-breakers and chat style are in Settings. **My style** learns fro
 
 ## 3. Walk the journey
 
-| Screen          | What to try                                                                                                                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Chats**       | Opens first: how many people wait, then the next step. Open a chat, review the reply, **Send** (opens the chat in Tinder and sends). New matches say **Say hi**. The round button searches by name. |
-| **Chat**        | Edit the reply, get another, or "Not like me" (YOVLO learns). **…** has Notes and asking for a number, Snapchat or Instagram. **Ask … out**, then **Confirm date** when they say yes.               |
-| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                               |
-| **Dates**       | The next one up close. After a date: **Did you meet?** Your answer stays on this computer.                                                                                                          |
-| **This week**   | Under Dates. Last 7 days: messages sent, first messages answered, dates confirmed. Tap it for the rest.                                                                                             |
-| **Settings**    | Seven short pages: Account, Your drafts, AI, Privacy and data (export, **Delete all data**), Language and look, Help, Advanced (automatic drafts, **Use my own AI**).                               |
+| Screen          | What to try                                                                                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Chats**       | Opens first: how many people wait, then the next step. Open a chat, review the reply, **Send** (opens the chat in Tinder and sends). New matches say **Say hi**. The round button searches by name.         |
+| **Chat**        | Edit the reply, get another, or "Not like me" (YOVLO learns). **…** has Notes and asking for a number, Snapchat or Instagram. **Ask … out**, then **Confirm date** when they say yes.                       |
+| **Plan a date** | Coffee, dinner or activity, place, time → **Write invitation** → **Send invitation**.                                                                                                                       |
+| **Dates**       | The next one up close. After a date: **Did you meet?** Your answer stays on this computer.                                                                                                                  |
+| **This week**   | Under Dates. Last 7 days: messages sent, first messages answered, dates confirmed. Tap it for the rest.                                                                                                     |
+| **Settings**    | Language and Appearance switch right in the list. Pages: Account, Your drafts (goal, style, deal-breakers, automatic drafts), AI (**Use my own AI**), Privacy and data (export, **Delete all data**), Help. |
 
 The toolbar badge counts chats waiting on you.
 

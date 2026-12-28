@@ -6,7 +6,7 @@ Everything here is rendered from code, so it stays consistent and can be redone 
 | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | `mark.svg` (48px and up)             | `icon-1024.png`, `../public/icons/48.png`, `128.png`, web `apple-icon.png`                          |
 | `mark-small.svg` (compact sizes)     | `../public/icons/16.png`, `32.png`                                                                  |
-| `pictures.json` + `art.html` + `ui/` | `en/`, `es/`, `ar/`: small tile 440x280, marquee 1400x560, four screenshots 1280x800                |
+| `pictures.json` + `art.html` + `ui/` | `en/`, `ar/`: small tile 440x280, marquee 1400x560, four screenshots 1280x800                       |
 | Same                                 | Web `public/images/share/` (1200x630) and `public/images/panel/` (blog, 1200x800), one per language |
 
 `pictures.json` lists every picture: size, place, words and alt text in each language. The panel's own words come from `packages/i18n`.

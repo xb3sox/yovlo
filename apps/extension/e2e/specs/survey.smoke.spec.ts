@@ -8,7 +8,6 @@ const DAY = 86_400_000;
 /** Labels per panel language. */
 const LOCALES = {
   en: { title: "Two quick questions", send: "Send", skip: "No thanks" },
-  es: { title: "Dos preguntas rápidas", send: "Enviar", skip: "No, gracias" },
   ar: { title: "سؤالان سريعان", send: "إرسال", skip: "لا، شكرًا" },
 } as const;
 

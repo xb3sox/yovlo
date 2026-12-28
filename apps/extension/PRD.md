@@ -1,6 +1,6 @@
 # YOVLO: PRD
 
-One AI dating assistant in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English, Arabic and Spanish (drafts follow each chat's language).
+One AI dating assistant in your browser, starting with Tinder. Chrome/Edge side panel. Local-first, in English and Arabic (drafts follow each chat's language, Spanish too).
 
 **For:** Tinder users on desktop Chrome/Edge who want dates without hours of chatting.
 
@@ -15,9 +15,9 @@ One AI dating assistant in your browser, starting with Tinder. Chrome/Edge side 
 
 ## Product
 
-Panel: home (who needs an answer, and the Autopilot dock), with search, Dates and Settings in its header, "This week" opened from Dates; Settings (Account, Your drafts, AI, Privacy and data, Language and look, Help, Advanced), a 3-step first run (risk and 18+, what YOVLO reads, who writes the drafts), chat detail and plan date.
+Panel: home (who needs an answer, and the Autopilot dock), with search, Dates and Settings in its header, "This week" opened from Dates; Settings (Account, Your drafts, AI, Language and Appearance switched right in the list, Privacy and data, Help), a 3-step first run (risk and 18+, what YOVLO reads, who writes the drafts), chat detail and plan date.
 
-1. **Onboarding**: welcome (language, 18+, the risk that Tinder limits or bans the account), data disclosure, who writes the drafts (this computer or YOVLO Cloud). The goal, deal-breakers and chat style live in Settings → Your drafts, your own AI and Auto in Advanced; the goal is one tap plus optional words, no counts or deadlines.
+1. **Onboarding**: welcome (language, 18+, the risk that Tinder limits or bans the account), data disclosure, who writes the drafts (this computer or YOVLO Cloud). The goal, deal-breakers and chat style each have a page behind Settings → Your drafts, next to automatic drafts; your own AI is behind AI; the goal is one tap plus optional words, no counts or deadlines.
 2. **Autopilot**: one page with two switches, both off by default: **Like people** and **Send replies** (first messages, replies and follow-ups). Turning one on asks for a risk tick once. Dates are always sent by you. In the EU, EEA and UK, and when the country is unknown, neither switch is offered for now (see **Region**). One **Pause**: always in the dock on home, elsewhere only while something runs by itself or is paused. Autopilot messages new matches, ongoing chats or both. Automatic drafting and chat rounds start only in a visible Tinder tab; auto-sends check again right before acting, so none lands in a background tab (your own Send taps still go).
 3. **Drafts in your voice**: openers, replies and one follow-up for quiet chats, with up to three versions (**Try another**) and a tone. Edit, undo, or mark "Not like me"; the last 5 rejections and the last 5 edits steer later drafts.
 4. **Photos for openers** (opt-in, off by default): a match's main photo is noted once (places, activities, pets only; notes about the person are dropped). An opener waits at most 8 seconds for a note.

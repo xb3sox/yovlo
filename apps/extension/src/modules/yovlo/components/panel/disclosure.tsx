@@ -1,9 +1,8 @@
-import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { appConfig } from "~/config/app";
-import { Card, HIT } from "~/modules/yovlo/components/panel/kit";
+import { Card } from "~/modules/yovlo/components/panel/kit";
 import { acceptDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useT } from "~/modules/yovlo/lib/hooks";
 
@@ -73,19 +72,18 @@ export const Disclosure = ({
             </li>
           ))}
         </ul>
-        <p className="text-muted-foreground text-xs">{t("disclosure.local")}</p>
+        <p className="text-muted-foreground text-xs">
+          {t("disclosure.local")}{" "}
+          <a
+            href={PRIVACY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="text-primary underline underline-offset-4"
+          >
+            {t("disclosure.policy")}
+          </a>
+        </p>
       </Card>
-      <a
-        href={PRIVACY_URL}
-        target="_blank"
-        rel="noreferrer"
-        className={cn(
-          HIT,
-          "text-primary inline-flex min-h-8 items-center text-sm underline underline-offset-4",
-        )}
-      >
-        {t("disclosure.policy")}
-      </a>
       {children}
       <div className="bg-background sticky bottom-0 mt-auto -mb-1 flex flex-col gap-2 py-3">
         <Button
@@ -95,9 +93,6 @@ export const Disclosure = ({
         >
           {t("disclosure.accept")}
         </Button>
-        <p className="text-muted-foreground text-center text-xs">
-          {t("disclosure.later")}
-        </p>
       </div>
     </section>
   );

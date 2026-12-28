@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "../../..");
 const translations = join(root, "packages/i18n/src/translations");
 const blog = join(root, "packages/cms/src/collections/blog/content");
-const locales = ["en", "es", "ar"] as const;
+const locales = ["en", "ar"] as const;
 
 type Locale = (typeof locales)[number];
 
@@ -33,7 +33,6 @@ const text = (locale: Locale, namespace: string, key: string): string =>
 
 const claims = [
   /\b(chats?|names?|matches|data)\b[^.:]*\bstays?\b[^.:]*\b(on (this|your|the) device|in (this|your) browser|here)\b/i,
-  /(chats|nombres|datos)[^.:]*(se quedan|permanecen)[^.:]*((este|tu|el) (dispositivo|navegador)|aquí)/i,
   /(محادثات|الأسماء|بياناتك)[^.:]*(تبقى|يبقى)|(تبقى|يبقى)[^.:]*(محادثات|الأسماء|بياناتك)[^.:]*(جهاز|متصفح)/,
 ];
 
@@ -50,7 +49,7 @@ describe("what stays on the device", () => {
         readFileSync(join(blog, post, `${locale}.mdx`), "utf8")
           .split("\n")
           // The two local AIs: there the chat never leaves the computer.
-          .filter((line) => !/on your computer|tu ordenador|حاسوبك/.test(line))
+          .filter((line) => !/on your computer|حاسوبك/.test(line))
           .map((line) => [post, line]),
       ),
       ...readFileSync(join(root, "apps/extension/STORE.md"), "utf8")
@@ -67,7 +66,6 @@ describe("what stays on the device", () => {
 
   const kinds: Record<Locale, RegExp[]> = {
     en: [/names/i, /chat/, /profile/, /notes/, /plans/, /style/],
-    es: [/nombres/i, /chat/, /perfil/, /notas/, /planes/, /estilo/],
     ar: [/الأسماء/, /المحادث/, /ملف|الملفات/, /ملاحظات/, /خطط/, /أسلوب/],
   };
 
@@ -106,7 +104,6 @@ describe("directions that match the product", () => {
 
   it.each([
     ["en", /authenticator app/, /email|phone/],
-    ["es", /app autenticadora/, /correo|teléfono/],
     ["ar", /تطبيق المصادقة/, /بريد|هاتف/],
   ] as const)("%s two-factor names the app", (locale, app, sent) => {
     const value = text(locale, "auth", "account.twoFactor.description");

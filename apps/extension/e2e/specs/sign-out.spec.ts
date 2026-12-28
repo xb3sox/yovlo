@@ -2,7 +2,6 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { BETA_EXTENSION_ID } from "../../src/config/beta";
 import { e2eUser, webBaseUrl } from "../constants";
 import { test } from "../fixtures/extension";
@@ -10,7 +9,7 @@ import { expectNoA11yViolations } from "../helpers/a11y";
 import { AccountPage } from "../pages/account.page";
 import { LoginPage } from "../pages/login.page";
 
-const LOCALES = { en, es, ar } as const;
+const LOCALES = { en, ar } as const;
 
 /** Its own session: signing out must not end the one other specs share. */
 test.beforeEach(async ({ context, extensionId }) => {
@@ -95,7 +94,7 @@ test("a failed sign-out says so in every language", async ({
   await context.route("**/api/auth/sign-out", (route) =>
     route.fulfill({ status: 403, json: { message: "Invalid origin" } }),
   );
-  for (const locale of ["en", "es", "ar"] as const) {
+  for (const locale of ["en", "ar"] as const) {
     const l = LOCALES[locale];
     const page = await context.newPage();
     await openSettings(page, extensionId, locale);

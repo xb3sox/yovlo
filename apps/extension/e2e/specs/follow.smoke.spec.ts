@@ -162,8 +162,11 @@ test("a new chat clicked in Tinder shows as soon as YOVLO has read it", async ({
   context,
   extensionId,
 }) => {
+  // Mia's link has no label, so the real list check, every two seconds, cannot
+  // read her before the test saves her.
+  const unread = TINDER.replace(' aria-label="Mia"', "");
   await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
-    route.fulfill({ contentType: "text/html", body: TINDER }),
+    route.fulfill({ contentType: "text/html", body: unread }),
   );
   const page = await context.newPage();
   await browserAi(page);

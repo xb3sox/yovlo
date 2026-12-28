@@ -24,7 +24,7 @@ describe("robots.txt", () => {
     const disallow = Array.isArray(rules) ? [] : rules.disallow;
     for (const path of ["/waitlist", "/ar/waitlist"])
       expect(disallow).toContain(path);
-    for (const path of ["/pricing", "/blog", "/es/blog"])
+    for (const path of ["/pricing", "/blog", "/ar/blog"])
       expect(disallow).not.toContain(path);
   });
 });

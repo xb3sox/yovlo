@@ -4,7 +4,7 @@ import { LISTING, localeMessages } from "./listing";
 
 describe("store listing locales", () => {
   it("covers the panel's languages", () => {
-    expect(Object.keys(LISTING).sort()).toEqual(["ar", "en", "es"]);
+    expect(Object.keys(LISTING).sort()).toEqual(["ar", "en"]);
   });
 
   it.each(Object.entries(LISTING))(
@@ -22,7 +22,6 @@ describe("store listing locales", () => {
     expect(files.map((f) => f.relativeDest).sort()).toEqual([
       "_locales/ar/messages.json",
       "_locales/en/messages.json",
-      "_locales/es/messages.json",
     ]);
     const en = JSON.parse(
       files.find((f) => f.relativeDest.includes("/en/"))?.contents ?? "{}",

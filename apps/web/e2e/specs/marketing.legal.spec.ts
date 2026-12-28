@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 const PATHS = [
   "/legal/privacy-policy",
-  "/es/legal/privacy-policy",
   "/ar/legal/privacy-policy",
   "/legal/cookie-policy",
 ];
@@ -13,7 +12,7 @@ for (const path of PATHS)
     page,
     baseURL,
   }) => {
-    const value = /^\/(es|ar)\//.exec(path)?.[1] ?? "en";
+    const value = /^\/(ar)\//.exec(path)?.[1] ?? "en";
     await page
       .context()
       .addCookies([

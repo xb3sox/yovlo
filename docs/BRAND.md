@@ -9,7 +9,7 @@ The one guide for how YOVLO looks and sounds. Layout and motion live in [`DESIGN
 - **Short line (under 12 words):** Sort your chats, reply in your voice, plan real dates.
 - **Name:** always "YOVLO", in every language. On the store: "YOVLO: AI dating assistant".
 - **Audience:** adults (18+) who use Tinder on a computer, chat in English, Spanish or Arabic, and want fewer stalled chats and more real dates.
-- **True today:** chats are stored in the browser and a draft sends the chosen AI only what it needs, no account needed, bring your own AI (built into the browser, on your computer, or your own key), three languages, you press send or turn on Autopilot, one Pause for everything.
+- **True today:** chats are stored in the browser and a draft sends the chosen AI only what it needs, no account needed, bring your own AI (built into the browser, on your computer, or your own key), the panel in English and Arabic, you press send or turn on Autopilot, one Pause for everything.
 - **Always say:** YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation.
 - **Proof points:** real numbers only. None are recorded yet, so we show none.
 
@@ -21,8 +21,6 @@ Plain, warm, honest. Short everyday words, sentence case, one idea per line. Say
 | -------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
 | English  | "Nothing is sent until you resume."                                      | "Automation has been suspended."                  |
 | English  | "Not sent. Open the chat in Tinder and try again."                       | "Oops! Something went wrong 😅"                   |
-| Spanish  | "No se envía nada hasta que reanudes."                                   | "La automatización ha sido suspendida."           |
-| Spanish  | "No enviado. Abre el chat en Tinder e inténtalo de nuevo."               | "¡Ups! Ha ocurrido un error inesperado."          |
 | Arabic   | <span dir="rtl">«لا يُرسل شيء حتى تستأنف.»</span>                          | <span dir="rtl">«تم تعليق عمليات الأتمتة.»</span>  |
 | Arabic   | <span dir="rtl">«لم يُرسل. افتح المحادثة في تيندر وحاول مرة أخرى.»</span> | <span dir="rtl">«عذرًا! حدث خطأ غير متوقع.»</span> |
 
@@ -45,7 +43,7 @@ People read a few words while they chat. Every text earns its place.
 - Say it once on a screen. If a text can go and nobody would ask, it goes.
 - **Never shortened away:** what leaves the computer, the Tinder risk, 18+, prices and what a delete removes. Shorter words are fine, missing facts are not.
 
-- Spanish uses "tú". Arabic is written fresh for the reader, right to left, not translated word by word.
+- Arabic is written fresh for the reader, right to left, not translated word by word.
 - Arabic has one word for each of these, everywhere (`arabic-content.test.ts` in the website, `arabic.test.ts` in the extension):
 
 | English   | Arabic                                | Why                                                                                                                                 |

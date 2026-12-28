@@ -9,11 +9,11 @@ exports[`waitlist launch email (ar) > is translated, with its own reason and an 
 
 يساعدك YOVLO على الرد بأسلوبك وتحويل المحادثات الجيدة إلى مواعيد حقيقية.
 
-احصل على YOVLO https://yovlo.test/es
+احصل على YOVLO https://yovlo.test/ar
 
 ----------------------------------------
 
-تصلك هذه الرسالة لأنك انضممت إلى قائمة انتظار YOVLO. إلغاء الاشتراك https://yovlo.test/es/waitlist/unsubscribe?token=3f1c2b8e
+تصلك هذه الرسالة لأنك انضممت إلى قائمة انتظار YOVLO. إلغاء الاشتراك https://yovlo.test/ar/waitlist/unsubscribe?token=3f1c2b8e
 
 YOVLO غير تابع لتيندر أو Match Group ولا يحظى بتأييدهما.
 
@@ -30,34 +30,13 @@ You joined the waitlist, and now you can install YOVLO.
 
 YOVLO helps you reply in your own voice and turn good chats into real dates.
 
-Get YOVLO https://yovlo.test/es
+Get YOVLO https://yovlo.test/ar
 
 ----------------------------------------
 
-You get this email because you joined the YOVLO waitlist. Unsubscribe https://yovlo.test/es/waitlist/unsubscribe?token=3f1c2b8e
+You get this email because you joined the YOVLO waitlist. Unsubscribe https://yovlo.test/ar/waitlist/unsubscribe?token=3f1c2b8e
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group.
-
-YOVLO https://yovlo.test",
-}
-`;
-
-exports[`waitlist launch email (es) > is translated, with its own reason and an unsubscribe link 1`] = `
-{
-  "subject": "YOVLO ya se puede instalar",
-  "text": "YOVLO YA ESTÁ AQUÍ
-
-Te apuntaste a la lista de espera y ya puedes instalar YOVLO.
-
-YOVLO te ayuda a responder con tu propia voz y a convertir buenas charlas en citas reales.
-
-Conseguir YOVLO https://yovlo.test/es
-
-----------------------------------------
-
-Recibes este correo porque te apuntaste a la lista de espera de YOVLO. Darse de baja https://yovlo.test/es/waitlist/unsubscribe?token=3f1c2b8e
-
-YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
 
 YOVLO https://yovlo.test",
 }

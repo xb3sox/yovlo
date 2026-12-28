@@ -28,11 +28,6 @@ const LOCALES = {
     closed: "تيندر مغلق",
     openTinder: "افتح تيندر",
   },
-  es: {
-    title: "Inicia sesión en Tinder",
-    closed: "Tinder está cerrado",
-    openTinder: "Abrir Tinder",
-  },
 } as const;
 
 for (const [locale, l] of Object.entries(LOCALES))

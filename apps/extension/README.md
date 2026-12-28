@@ -1,6 +1,6 @@
 # YOVLO
 
-AI dating assistant for Tinder, as a Chrome/Edge side panel, in English, Arabic and Spanish. Product: [PRD.md](./PRD.md). Tester guide: [TESTERS.md](./TESTERS.md).
+AI dating assistant for Tinder, as a Chrome/Edge side panel, in English and Arabic. Product: [PRD.md](./PRD.md). Tester guide: [TESTERS.md](./TESTERS.md).
 
 ## Run
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const source = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
 const root = resolve(import.meta.dirname, "../../../../../../..");
-const locales = ["en", "ar", "es"] as const;
+const locales = ["en", "ar"] as const;
 const templateWords = /momentum|john doe|get in touch with us today/i;
 
 describe("waitlist page", () => {
@@ -29,10 +29,7 @@ describe("waitlist page", () => {
     expect(marketing).not.toMatch(templateWords);
   });
 
-  it.each([
-    ["es", "Recopila emails antes del lanzamiento oficial", "Juan Pérez"],
-    ["ar", "اجمع عناوين البريد قبل الإطلاق الرسمي", "محمد أحمد"],
-  ])(
+  it.each([["ar", "اجمع عناوين البريد قبل الإطلاق الرسمي", "محمد أحمد"]])(
     "%s waitlist description and contact name are not template values",
     (locale, description, name) => {
       const marketing = JSON.parse(

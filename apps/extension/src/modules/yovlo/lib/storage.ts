@@ -224,7 +224,7 @@ export interface Settings {
   providers: Partial<Record<PresetId, ProviderConfig>>;
   ollamaUrl: string;
   ollamaModel: string;
-  locale: "en" | "ar" | "es";
+  locale: "en" | "ar";
   /** Drafts always sound like the user; a flavor adds a mood on top ("mine" = none). */
   tone: Flavor;
   /** The goal: what the user is looking for. */
@@ -1428,6 +1428,8 @@ export const normalizeSettings = (settings: Settings): Settings => {
     // Whatever is stored: nothing swipes.
     actions: swipeOff(ai.actions),
     tone: flavorOf(ai.tone),
+    // Spanish was a panel language until 2026-12: it reads English now.
+    locale: ai.locale === "ar" ? "ar" : "en",
   };
 };
 

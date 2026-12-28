@@ -5,7 +5,11 @@ import { config } from "@workspace/i18n";
 const extensionContext = z.object({
   source: z.literal("extension"),
   version: z.string().regex(/^\d{1,4}(\.\d{1,4}){1,3}$/),
-  locale: z.string().refine((l) => config.locales.includes(l)),
+  /** Older builds of the extension still send "es": its words were dropped. */
+  locale: z.preprocess(
+    (l) => (l === "es" ? config.defaultLocale : l),
+    z.enum(config.locales),
+  ),
 });
 
 /**

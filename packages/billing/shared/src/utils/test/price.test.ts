@@ -12,7 +12,6 @@ const dollars = (amount: number, lang?: string) =>
 describe("formatPrice", () => {
   it.each([
     ["en", "$9.99"],
-    ["es", "9,99 US$"],
     ["ar", "9.99 US$"],
   ])("writes 9.99 dollars in %s", (lang, text) => {
     expect(visible(dollars(999, lang))).toBe(text);

@@ -38,7 +38,7 @@ export const HomeTitle = ({
   />
 );
 
-/** The title of a `rail`: long Spanish and Arabic words must fit the column. */
+/** The title of a `rail`: long Arabic words must fit the column. */
 export const RailTitle = ({
   className,
   ...props

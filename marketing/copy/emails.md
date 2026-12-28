@@ -2,7 +2,7 @@
 
 Five emails that nudge activation and paid conversion after sign-up. Voice: plain, warm, honest (`docs/BRAND.md`). No promises of matches or dates.
 
-- **Source of truth:** `packages/i18n/src/translations/{en,es,ar}/email.json` (`lifecycle.*`). This file mirrors it; change both together.
+- **Source of truth:** `packages/i18n/src/translations/{en,ar}/email.json` (`lifecycle.*`). This file mirrors it; change both together.
 - **Templates:** `packages/email/src/templates/lifecycle/`, built on the YOVLO layout by `_components/lifecycle-email.tsx`. Snapshot tests: `lifecycle.test.ts`.
 - **Variables:** `url` (the CTA) and `unsubscribeUrl` (required by the type, rendered in every email).
 - **Sending:** not wired yet. The provider choice is #167; the scheduler that fires the triggers below comes after it.
@@ -37,15 +37,6 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Detail:** Your chats are stored in your browser. The AI you choose gets only what a draft needs, and you decide what gets sent.
 - **Button:** Open your dashboard
 
-### Español
-
-- **Subject:** Te damos la bienvenida a YOVLO
-- **Preview:** Ordena tus chats, responde con tu voz y planea citas reales.
-- **Heading:** Te damos la bienvenida a YOVLO
-- **Body:** YOVLO te ayuda a ordenar tus chats, responder con tu propia voz y llevar las buenas conversaciones hacia una cita real.
-- **Detail:** Tus chats se guardan en tu navegador. La IA que elijas recibe solo lo que un borrador necesita, y tú decides qué se envía.
-- **Button:** Abrir tu panel
-
 ### العربية
 
 <div dir="rtl">
@@ -71,15 +62,6 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Body:** Add the YOVLO extension to your browser, open Tinder on the web, then open the YOVLO side panel.
 - **Detail:** YOVLO suggests a reply and you choose whether to send it.
 - **Button:** Finish setup
-
-### Español
-
-- **Subject:** Configura YOVLO en dos minutos
-- **Preview:** Añade la extensión, abre Tinder en la web y abre el panel lateral.
-- **Heading:** Dos minutos para tu primera sugerencia
-- **Body:** Añade la extensión de YOVLO a tu navegador, abre Tinder en la web y luego abre el panel lateral de YOVLO.
-- **Detail:** YOVLO sugiere una respuesta y tú eliges si la envías.
-- **Button:** Terminar la configuración
 
 ### العربية
 
@@ -107,15 +89,6 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Detail:** You can cancel any time from your billing settings.
 - **Button:** Choose a plan
 
-### Español
-
-- **Subject:** Tu prueba de YOVLO termina en 3 días
-- **Preview:** Elige un plan para conservar las funciones premium.
-- **Heading:** Tu prueba termina en 3 días
-- **Body:** Elige un plan antes de que termine tu prueba para conservar las funciones premium sin interrupciones.
-- **Detail:** Puedes cancelar cuando quieras desde la configuración de facturación.
-- **Button:** Elegir un plan
-
 ### العربية
 
 <div dir="rtl">
@@ -141,15 +114,6 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Body:** The premium features are off for now. Your chats and notes are still in your browser.
 - **Detail:** Pick a plan whenever you are ready to turn them back on.
 - **Button:** Choose a plan
-
-### Español
-
-- **Subject:** Tu prueba de YOVLO ha terminado
-- **Preview:** Tus chats siguen en tu navegador.
-- **Heading:** Tu prueba ha terminado
-- **Body:** Las funciones premium están desactivadas por ahora. Tus chats y notas siguen en tu navegador.
-- **Detail:** Elige un plan cuando quieras volver a activarlas.
-- **Button:** Elegir un plan
 
 ### العربية
 
@@ -177,15 +141,6 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 - **Detail:** Open YOVLO to see which chats are waiting for a reply.
 - **Button:** Back to YOVLO
 
-### Español
-
-- **Subject:** ¿Sigues buscando cita?
-- **Preview:** YOVLO te espera cuando quieras.
-- **Heading:** ¿Sigues buscando cita?
-- **Body:** Ha pasado un tiempo. Tu configuración y tus notas están donde las dejaste.
-- **Detail:** Abre YOVLO para ver qué chats esperan una respuesta.
-- **Button:** Volver a YOVLO
-
 ### العربية
 
 <div dir="rtl">
@@ -202,5 +157,4 @@ Five emails that nudge activation and paid conversion after sign-up. Voice: plai
 ## Footer (every email)
 
 - **English:** You get this email because you have a YOVLO account. [Unsubscribe]. YOVLO is not affiliated with or endorsed by Tinder or Match Group.
-- **Español:** Recibes este correo porque tienes una cuenta de YOVLO. [Darse de baja]. YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
 - **العربية:** تصلك هذه الرسالة لأن لديك حسابًا في YOVLO. [إلغاء الاشتراك]. YOVLO غير تابع لـ Tinder أو Match Group ولا يحظى بتأييدهما.

@@ -16,11 +16,6 @@ export const LISTING = {
     short:
       "Sort your Tinder chats, get replies in your voice, and plan real dates. Local-first and private by design.",
   },
-  es: {
-    name: "asistente de citas con IA",
-    short:
-      "Ordena tus chats de Tinder, recibe respuestas con tu estilo y planea citas reales. Local y privado por diseño.",
-  },
   ar: {
     name: "مساعد مواعدة بالذكاء الاصطناعي",
     short:

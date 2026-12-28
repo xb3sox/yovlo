@@ -12,7 +12,7 @@ Closes #
 
 - [ ] `pnpm format && pnpm lint && pnpm typecheck && pnpm test && pnpm audit:deps`
 - [ ] `node tooling/scripts/src/secrets.mjs --all`
-- [ ] UI: screenshots (en/es/ar where copy changed), console clean, axe clean
+- [ ] UI: screenshots (en/ar where copy changed), console clean, axe clean
 - [ ] Limits in `CONSTRAINTS.md` still met
 - [ ] Review by the other vendor; confirmed findings fixed
 

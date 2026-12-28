@@ -47,12 +47,6 @@ const messages: Record<Locale, FieldMessages> = {
     min: (count) => `Use at least ${count} characters.`,
     max: (count) => `Use ${count} characters or fewer.`,
   },
-  es: {
-    required: "Rellena este campo.",
-    email: "Escribe un correo electrónico válido.",
-    min: (count) => `Usa al menos ${count} caracteres.`,
-    max: (count) => `Usa ${count} caracteres como máximo.`,
-  },
   ar: {
     required: "املأ هذا الحقل.",
     email: "أدخل بريدًا إلكترونيًا صحيحًا.",

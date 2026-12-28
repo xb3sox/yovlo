@@ -37,7 +37,6 @@ import type { FallbackNs, UseTranslationOptions } from "react-i18next";
 const validationLocales = {
   ar: () => import("zod/v4/locales/ar.js"),
   en: () => import("zod/v4/locales/en.js"),
-  es: () => import("zod/v4/locales/es.js"),
 } satisfies Record<(typeof config.locales)[number], () => Promise<unknown>>;
 
 declare global {

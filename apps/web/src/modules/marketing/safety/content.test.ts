@@ -7,7 +7,7 @@ import { pathsConfig } from "~/config/paths";
 import { bannedWords, safetySections } from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../..");
-const locales = ["en", "ar", "es"] as const;
+const locales = ["en", "ar"] as const;
 
 const safety = (locale: string): Record<string, unknown> =>
   (

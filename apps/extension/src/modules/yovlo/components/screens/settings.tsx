@@ -32,6 +32,7 @@ import {
   Tile,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
+import { LanguageToggle } from "~/modules/yovlo/components/panel/language";
 import {
   AskPicker,
   Boundaries,
@@ -42,15 +43,11 @@ import {
 import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
 import { YourData } from "~/modules/yovlo/components/panel/your-data";
 import { useAccount } from "~/modules/yovlo/lib/account";
+import { dealBreakerLabel } from "~/modules/yovlo/lib/deal-breakers";
 import { downloadExport } from "~/modules/yovlo/lib/export";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import { helpUrl } from "~/modules/yovlo/lib/help";
-import {
-  useProfile,
-  useSetLocale,
-  useSettings,
-  useT,
-} from "~/modules/yovlo/lib/hooks";
+import { useProfile, useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import {
   isAllOff,
   modeOf,
@@ -87,23 +84,19 @@ export const SettingsScreen = ({ page }: { page?: SettingsPage }) => {
 const TITLES = {
   account: "account.title",
   drafts: "settings.drafts",
+  goal: "goal.title",
+  style: "style.title",
+  dealBreakers: "prefs.boundaries",
+  ask: "ask.title",
   ai: "settings.ai.title",
   data: "settings.privacy",
-  look: "settings.look",
   help: "settings.helpTitle",
-  advanced: "settings.advanced",
   ownAi: "settings.ownAi",
 } as const satisfies Record<SettingsPage, string>;
 
-const LANGUAGES = [
-  ["en", "English"],
-  ["ar", "العربية"],
-  ["es", "Español"],
-] as const;
-
 const Hub = () => {
-  const { t, locale } = useT();
-  const { tone } = useSettings();
+  const { t } = useT();
+  const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
   const { user, cloudAi, freeDrafts, isPending } = useAccount();
   const aiName = useAiName();
   return (
@@ -127,37 +120,59 @@ const Hub = () => {
                   )
             }
           />
-          <PageRow
-            page="drafts"
-            icon={<Icons.Pencil />}
-            value={t(`style.${tone}`)}
-          />
+          <PageRow page="drafts" icon={<Icons.Pencil />} />
           <PageRow page="ai" icon={<Icons.Sparkles />} value={aiName} />
         </ul>
       </Section>
       <Section title={t("settings.app")}>
         <ul className={ROWS}>
-          <PageRow
-            page="data"
-            icon={<Icons.ShieldCheck />}
-            value={t("settings.privacyHint")}
-          />
-          <PageRow
-            page="look"
-            icon={<Icons.Globe2 />}
-            value={LANGUAGES.find(([l]) => l === locale)?.[1]}
-          />
+          <ControlRow icon={<Icons.Globe2 />} label={t("settings.language")}>
+            <LanguageToggle />
+          </ControlRow>
+          <ControlRow icon={<Icons.SunMoon />} label={t("theme.title")}>
+            <Segmented
+              label={t("theme.title")}
+              value={theme.mode}
+              onChange={(mode) => setTheme({ ...theme, mode })}
+              options={THEMES.map(([mode, Icon, name]) => [
+                mode,
+                <>
+                  <Icon aria-hidden />
+                  <span className="sr-only">{t(name)}</span>
+                </>,
+              ])}
+            />
+          </ControlRow>
+          <PageRow page="data" icon={<Icons.ShieldCheck />} />
           <PageRow page="help" icon={<Icons.LifeBuoy />} />
-          <PageRow
-            page="advanced"
-            icon={<Icons.Settings />}
-            value={t("settings.advancedHint")}
-          />
         </ul>
       </Section>
     </div>
   );
 };
+
+const THEMES = [
+  [ThemeMode.SYSTEM, Icons.Laptop, "theme.system"],
+  [ThemeMode.LIGHT, Icons.Sun, "theme.light"],
+  [ThemeMode.DARK, Icons.Moon, "theme.dark"],
+] as const;
+
+/** A setting changed right in the list. */
+const ControlRow = ({
+  icon,
+  label,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  children: ReactNode;
+}) => (
+  <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+    <Tile>{icon}</Tile>
+    <span className="flex-1 text-sm font-semibold">{label}</span>
+    {children}
+  </li>
+);
 
 /** A row that opens a page, with what is set now at its end. */
 const PageRow = ({
@@ -215,58 +230,106 @@ const DraftsLeft = ({ left }: { left: number }) => {
 
 const AccountPage = () => <AccountCard />;
 
-/** Everything that shapes a draft. */
+/** Everything that shapes a draft: what is set now, one tap from changing it. */
 const DraftsPage = () => {
   const { t } = useT();
-  const { usePhotos } = useSettings();
+  const settings = useSettings();
+  const { actions, askWay, boundaries, intent, tone } = settings;
   const profile = useProfile();
+  return (
+    <>
+      <ul className={ROWS}>
+        <PageRow
+          page="goal"
+          icon={<Icons.Heart />}
+          value={t(`intent.${intent}`)}
+        />
+        <PageRow
+          page="style"
+          icon={<Icons.MessageCircle />}
+          value={t(`style.${tone}`)}
+        />
+        <PageRow
+          page="dealBreakers"
+          icon={<Icons.Ban />}
+          value={
+            boundaries.length
+              ? boundaries.map((b) => dealBreakerLabel(b, t)).join(", ")
+              : t("settings.data.none")
+          }
+        />
+        <PageRow
+          page="ask"
+          icon={<Icons.CalendarHeart />}
+          value={t(`ask.${askWay}`)}
+        />
+      </ul>
+      <Card className="flex flex-col gap-4">
+        <SettingRow
+          label={t("settings.profile")}
+          desc={profile?.name ?? t("settings.noProfile")}
+        >
+          <Button
+            size="sm"
+            variant="outline"
+            className={HIT}
+            onClick={openTinderProfile}
+          >
+            {t(profile ? "settings.reimport" : "settings.import")}
+          </Button>
+        </SettingRow>
+        <SwitchRow
+          id="write-drafts"
+          label={t("autopilot.drafts")}
+          desc={t(
+            sendsReplies(settings)
+              ? "autopilot.draftsDescAuto"
+              : "autopilot.draftsDesc",
+          )}
+          checked={!isAllOff(actions)}
+          onCheckedChange={(on) => {
+            const next = withDrafts(actions, on);
+            trackModeChange(modeOf(actions), modeOf(next));
+            void storage.setSettings({ actions: next });
+          }}
+        />
+      </Card>
+    </>
+  );
+};
+
+const StylePage = () => {
+  const { t } = useT();
+  const { usePhotos } = useSettings();
   const { photos } = useYovloFlags();
   return (
     <div className="flex flex-col gap-6">
-      <Section title={t("goal.title")}>
-        <GoalPicker />
-      </Section>
-      <Section title={t("style.title")}>
-        <StylePicker />
-        <StyleNotes />
-        {photos ? (
-          <Card>
-            <SwitchRow
-              id="use-photos"
-              label={t("style.photos")}
-              desc={t("style.photosDesc")}
-              checked={usePhotos}
-              onCheckedChange={(on) =>
-                void storage.setSettings({ usePhotos: on })
-              }
-            />
-          </Card>
-        ) : null}
-      </Section>
-      <Section title={t("prefs.boundaries")}>
-        <Boundaries />
-      </Section>
-      <Section title={t("ask.title")} description={t("ask.sub")}>
-        <AskPicker />
-      </Section>
-      <Section title={t("settings.profile")}>
+      <StylePicker />
+      <StyleNotes />
+      {photos ? (
         <Card>
-          <SettingRow
-            label={profile?.name ?? t("settings.noProfile")}
-            desc={profile?.lookingFor}
-          >
-            <Button
-              size="sm"
-              variant="outline"
-              className={HIT}
-              onClick={openTinderProfile}
-            >
-              {t(profile ? "settings.reimport" : "settings.import")}
-            </Button>
-          </SettingRow>
+          <SwitchRow
+            id="use-photos"
+            label={t("style.photos")}
+            desc={t("style.photosDesc")}
+            checked={usePhotos}
+            onCheckedChange={(on) =>
+              void storage.setSettings({ usePhotos: on })
+            }
+          />
         </Card>
-      </Section>
+      ) : null}
     </div>
+  );
+};
+
+const AskPage = () => {
+  const { t } = useT();
+  return (
+    <>
+      <p className="text-muted-foreground px-1 text-sm">{t("ask.sub")}</p>
+      <AskPicker />
+    </>
   );
 };
 
@@ -383,36 +446,6 @@ const DataPage = () => {
   );
 };
 
-const LookPage = () => {
-  const { t, locale } = useT();
-  const setLocale = useSetLocale();
-  const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
-  return (
-    <div className="flex flex-col gap-6">
-      <Section title={t("settings.language")}>
-        <Segmented
-          label={t("settings.language")}
-          value={locale}
-          onChange={(l) => void setLocale(l)}
-          options={LANGUAGES.map(([l, name]) => [l, name])}
-        />
-      </Section>
-      <Section title={t("theme.title")}>
-        <Segmented
-          label={t("theme.title")}
-          value={theme.mode}
-          onChange={(mode) => setTheme({ ...theme, mode })}
-          options={[
-            [ThemeMode.SYSTEM, t("theme.system")],
-            [ThemeMode.LIGHT, t("theme.light")],
-            [ThemeMode.DARK, t("theme.dark")],
-          ]}
-        />
-      </Section>
-    </div>
-  );
-};
-
 const HelpPage = () => {
   const { t, locale } = useT();
   return (
@@ -476,37 +509,6 @@ const ReportRestriction = () => {
   );
 };
 
-/** Who asks for a draft, and which AI writes it. */
-const AdvancedPage = () => {
-  const { t } = useT();
-  const settings = useSettings();
-  const { actions } = settings;
-  return (
-    <>
-      <Card>
-        <SwitchRow
-          id="write-drafts"
-          label={t("autopilot.drafts")}
-          desc={t(
-            sendsReplies(settings)
-              ? "autopilot.draftsDescAuto"
-              : "autopilot.draftsDesc",
-          )}
-          checked={!isAllOff(actions)}
-          onCheckedChange={(on) => {
-            const next = withDrafts(actions, on);
-            trackModeChange(modeOf(actions), modeOf(next));
-            void storage.setSettings({ actions: next });
-          }}
-        />
-      </Card>
-      <ul className={ROWS}>
-        <PageRow page="ownAi" icon={<Icons.Key />} />
-      </ul>
-    </>
-  );
-};
-
 const OwnAiPage = () => (
   <Card>
     <AiSetup />
@@ -516,10 +518,12 @@ const OwnAiPage = () => (
 const PAGES = {
   account: AccountPage,
   drafts: DraftsPage,
+  goal: GoalPicker,
+  style: StylePage,
+  dealBreakers: Boundaries,
+  ask: AskPage,
   ai: AiPage,
   data: DataPage,
-  look: LookPage,
   help: HelpPage,
-  advanced: AdvancedPage,
   ownAi: OwnAiPage,
 } satisfies Record<SettingsPage, () => ReactNode>;

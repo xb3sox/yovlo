@@ -262,7 +262,7 @@ const AutoSwitch = ({
   );
 };
 
-/** Who is never liked; the list itself is in Your drafts. */
+/** Who is never liked; the list itself has its own page. */
 const DealBreakers = () => {
   const { t } = useT();
   const nav = useNav();
@@ -270,7 +270,7 @@ const DealBreakers = () => {
   return (
     <button
       type="button"
-      onClick={() => nav.open({ screen: "settings", page: "drafts" })}
+      onClick={() => nav.open({ screen: "settings", page: "dealBreakers" })}
       className="bg-card shadow-soft hover:bg-muted flex min-h-16 w-full items-center gap-3 rounded-3xl px-4 py-2 text-start transition-colors"
     >
       <Tile>

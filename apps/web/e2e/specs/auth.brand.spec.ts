@@ -18,7 +18,6 @@ const peachText = (page: Page) =>
 
 const SAMPLE = {
   en: { path: "", label: "Sample", state: "Draft, not sent" },
-  es: { path: "/es", label: "Ejemplo", state: "Borrador, sin enviar" },
   ar: { path: "/ar", label: "مثال", state: "مسودة، لم تُرسل" },
 } as const;
 
@@ -38,7 +37,6 @@ for (const [locale, { path, label, state }] of Object.entries(SAMPLE)) {
 
 const TOO_SHORT = {
   en: { path: "", message: "Use at least 8 characters." },
-  es: { path: "/es", message: "Usa al menos 8 caracteres." },
   ar: { path: "/ar", message: "استخدم 8 أحرف على الأقل." },
 } as const;
 

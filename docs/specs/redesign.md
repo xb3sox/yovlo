@@ -110,7 +110,7 @@ A new install has read no chats yet, so add one tap ("Open in Tinder") to every 
 
 ## Build steps
 
-Every step: tests for new logic, en/es/ar, light and dark, 320 px, keyboard, 0 axe problems, before and after pictures (`capture.cjs`), docs updated, one local commit. **Ask first:** auth, billing, database, permissions, dependencies, legal texts.
+Every step: tests for new logic, en/ar, light and dark, 320 px, keyboard, 0 axe problems, before and after pictures (`capture.cjs`), docs updated, one local commit. **Ask first:** auth, billing, database, permissions, dependencies, legal texts.
 
 | #    | Step                      | Done when                                                                                                                                                                                                                                                      |
 | ---- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

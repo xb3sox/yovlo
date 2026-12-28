@@ -9,6 +9,12 @@ describe("contactPrefill", () => {
     );
   });
 
+  it("reads the retired Spanish as English", () => {
+    expect(contactPrefill("?source=extension&version=1.4.0&locale=es")).toBe(
+      "YOVLO extension 1.4.0 · en\n\n",
+    );
+  });
+
   it("ignores other sources and anything that is not a version or locale", () => {
     expect(contactPrefill("")).toBe("");
     expect(contactPrefill("?source=web&version=1.4.0&locale=ar")).toBe("");

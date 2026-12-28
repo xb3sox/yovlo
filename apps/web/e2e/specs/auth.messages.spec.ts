@@ -29,26 +29,6 @@ const COPY = {
     alreadyAdded: "This passkey is already in your account.",
     passkeyLogin: "Login with passkey",
   },
-  es: {
-    path: "/es",
-    wrong:
-      "Correo o contraseña incorrectos. Revísalos e inténtalo otra vez. Si acabas de registrarte, confirma primero tu dirección con el enlace que te enviamos por correo.",
-    tooMany: "Demasiados intentos. Espera un minuto e inténtalo otra vez.",
-    offline:
-      "No podemos conectar con YOVLO. Revisa tu conexión a internet e inténtalo otra vez.",
-    server:
-      "Algo ha fallado por nuestra parte. Inténtalo otra vez en un minuto.",
-    adultsOnly:
-      "Debes tener 18 años o más para usar YOVLO. Lee nuestros términos y la política de privacidad.",
-    inbox: "Revisa tu correo",
-    confirm: "Confirma tu dirección de correo electrónico",
-    locked:
-      "Tu cuenta está bloqueada temporalmente por demasiados intentos fallidos de verificación. Inténtalo más tarde.",
-    signInAgain: "Inicia sesión otra vez para continuar.",
-    addPasskey: "Añadir llave de acceso",
-    alreadyAdded: "Esta llave de acceso ya está en tu cuenta.",
-    passkeyLogin: "Iniciar sesión con llave de acceso",
-  },
   ar: {
     path: "/ar",
     wrong:

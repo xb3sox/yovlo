@@ -41,17 +41,6 @@ describe("days remaining", () => {
       ],
     ],
     [
-      "es",
-      [
-        "Queda menos de un día",
-        "1 día restante",
-        "2 días restantes",
-        "3 días restantes",
-        "11 días restantes",
-        "100 días restantes",
-      ],
-    ],
-    [
       "ar",
       [
         "بقي أقل من يوم",
@@ -78,17 +67,6 @@ describe("trial button", () => {
         "Try free for 3 days",
         "Try free for 11 days",
         "Try free for 100 days",
-      ],
-    ],
-    [
-      "es",
-      [
-        "Prueba gratis",
-        "Prueba gratis durante 1 día",
-        "Prueba gratis durante 2 días",
-        "Prueba gratis durante 3 días",
-        "Prueba gratis durante 11 días",
-        "Prueba gratis durante 100 días",
       ],
     ],
   ])("reads right in %s", async (locale, texts) => {
@@ -157,15 +135,5 @@ describe("Arabic plurals", () => {
     ],
   ])("%s has all six forms", async (key, texts) => {
     expect(await atEachCount("ar", key)).toEqual(texts);
-  });
-});
-
-describe("Spanish periods", () => {
-  it.each<[PluralKey, string, string]>([
-    ["common:lastDays", "Último día", "Últimos 3 días"],
-    ["common:lastMonths", "Último mes", "Últimos 3 meses"],
-  ])("%s", async (key, one, three) => {
-    const texts = await atEachCount("es", key);
-    expect([texts[1], texts[3]]).toEqual([one, three]);
   });
 });

@@ -20,17 +20,6 @@ const COPY = {
     topic: "Choose a topic",
     name: "Use at least 2 characters.",
   },
-  es: {
-    path: "/es",
-    sent: "¡Mensaje enviado!",
-    thanks: "Gracias, leemos cada respuesta.",
-    failed: "No pudimos enviarlo. Inténtalo otra vez o escríbenos a",
-    tooMany: "Demasiados mensajes. Espera 10 minutos o escríbenos a",
-    offline:
-      "No tienes conexión. Deja esta página abierta y lo enviaremos cuando la recuperes, o escríbenos más tarde a",
-    topic: "Elige un tema",
-    name: "Usa al menos 2 caracteres.",
-  },
   ar: {
     path: "/ar",
     sent: "تم إرسال الرسالة!",

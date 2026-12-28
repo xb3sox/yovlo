@@ -79,7 +79,7 @@ describe("Arabic panel and store texts", () => {
   });
 
   it("has a text in every language for each suggested deal-breaker", () => {
-    for (const locale of ["en", "es", "ar"]) {
+    for (const locale of ["en", "ar"]) {
       const texts = new Map(flatten(strings(locale)));
       for (const key of ["smoker", "married", "longDistance", "noKids"])
         expect(texts.get(`prefs.dealBreaker.${key}`)).toBeTruthy();

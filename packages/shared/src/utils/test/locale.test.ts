@@ -18,7 +18,7 @@ describe("intlLocale", () => {
     ).toBe("26 يوليو");
   });
 
-  it.each(["en", "es"])("leaves %s alone", (locale) =>
+  it.each(["en", "fr"])("leaves %s alone", (locale) =>
     expect(intlLocale(locale)).toBe(locale),
   );
 });
@@ -29,7 +29,6 @@ describe("relativeTime", () => {
 
   it.each([
     ["en", 72, "in 3 days"],
-    ["es", 72, "dentro de 3 días"],
     ["ar", 72, "خلال 3 أيام"],
     ["ar", 11 * 24, "خلال 11 يومًا"],
     ["ar", 5, "خلال 5 ساعات"],

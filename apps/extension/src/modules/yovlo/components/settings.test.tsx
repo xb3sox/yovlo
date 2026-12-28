@@ -140,7 +140,7 @@ describe("Delete all data", () => {
 });
 
 describe("the Settings list", () => {
-  it("has seven rows, each opening its page", async () => {
+  it("has five rows, each opening its page", async () => {
     await show();
     const pages = [...host.querySelectorAll<HTMLElement>("[data-page]")];
     expect(pages.map((el) => el.dataset.page)).toEqual([
@@ -148,9 +148,7 @@ describe("the Settings list", () => {
       "drafts",
       "ai",
       "data",
-      "look",
       "help",
-      "advanced",
     ]);
     row("data")?.click();
     expect(open).toHaveBeenCalledWith({ screen: "settings", page: "data" });
@@ -211,7 +209,7 @@ describe("settings saved by 0.4.0", () => {
   beforeEach(upgrade);
 
   it("ask first where only some messages went out, Off stays off", async () => {
-    await show("advanced");
+    await show("drafts");
     const drafts = host.querySelector('[role="switch"]');
     expect(drafts?.getAttribute("aria-checked")).toBe("true");
     expect((await storage.getSavedSettings()).actions).toEqual({
@@ -223,7 +221,7 @@ describe("settings saved by 0.4.0", () => {
   });
 
   it("stop writing by themselves with one switch, and start again", async () => {
-    await show("advanced");
+    await show("drafts");
     const drafts = () => host.querySelector<HTMLElement>('[role="switch"]');
     await act(async () => drafts()?.click());
     await act(() => vi.advanceTimersByTimeAsync(500));
@@ -234,17 +232,26 @@ describe("settings saved by 0.4.0", () => {
   });
 
   it("keep what shapes a draft", async () => {
+    const values = () =>
+      [
+        ...host.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          "input, textarea",
+        ),
+      ].map((el) => el.value);
+    // The list says what is set; each row opens where it changes.
     await show("drafts");
+    expect(row("goal")?.textContent).toContain(en.intent.casual);
+    expect(row("ask")?.textContent).toContain(en.ask.instagram);
+    expect(row("dealBreakers")?.textContent).toContain("smoker");
+    await show("goal");
     expect(picked(en.goal.title)).toContain(en.intent.casual);
+    expect(values()).toContain("someone kind");
+    await show("style");
+    expect(values()).toContain("no emoji");
+    await show("ask");
     expect(picked(en.ask.title)).toContain(en.ask.instagram);
-    const values = [
-      ...host.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        "input, textarea",
-      ),
-    ].map((el) => el.value);
-    expect(values).toEqual(
-      expect.arrayContaining(["someone kind", "no emoji", "@sam"]),
-    );
+    expect(values()).toEqual(["@sam"]);
+    await show("dealBreakers");
     expect(host.textContent).toContain("smoker");
   });
 

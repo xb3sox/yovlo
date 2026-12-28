@@ -114,13 +114,6 @@ describe("the billing page with a plan", () => {
 
   it.each([
     ["en", "19 days remaining", "Current billing cycle", "Nov 24", "Dec 24"],
-    [
-      "es",
-      "19 días restantes",
-      "Ciclo de facturación actual",
-      "24 nov",
-      "24 dic",
-    ],
     ["ar", "بقي 19 يومًا", "دورة الفوترة الحالية", "24 نوفمبر", "24 ديسمبر"],
   ])("reads fully in %s", async (locale, days, name, start, end) => {
     const text = await render(locale);
@@ -138,7 +131,6 @@ describe("the billing page with a plan", () => {
 
   it.each([
     ["en", "Free trial", "Less than a day remaining"],
-    ["es", "Prueba gratis", "Queda menos de un día"],
     ["ar", "تجربة مجانية", "بقي أقل من يوم"],
   ])("reads a trial ending today in %s", async (locale, name, days) => {
     const text = await render(locale, {

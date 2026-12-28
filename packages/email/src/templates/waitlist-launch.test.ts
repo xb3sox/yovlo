@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { getTemplate } from ".";
 import { EmailTemplate } from "../types";
 
-const URL = "https://yovlo.test/es";
+const URL = "https://yovlo.test/ar";
 const UNSUBSCRIBE_URL =
-  "https://yovlo.test/es/waitlist/unsubscribe?token=3f1c2b8e";
+  "https://yovlo.test/ar/waitlist/unsubscribe?token=3f1c2b8e";
 
-describe.each(["en", "es", "ar"])("waitlist launch email (%s)", (locale) => {
+describe.each(["en", "ar"])("waitlist launch email (%s)", (locale) => {
   const render = () =>
     getTemplate({
       id: EmailTemplate.WAITLIST_LAUNCH,

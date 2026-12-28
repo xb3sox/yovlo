@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -22,13 +21,6 @@ const STORIES = {
     reply: "Coffee sounds great, any favorite spot?",
     invite: "Want to get that coffee together?",
     yes: "Yes, that works!",
-  },
-  es: {
-    copy: es,
-    hers: "Finde tranquilo, mucho café :)",
-    reply: "Qué bien suena ese café, ¿tienes un sitio favorito?",
-    invite: "¿Nos tomamos ese café juntos?",
-    yes: "¡Sí, me va bien!",
   },
   ar: {
     copy: ar,

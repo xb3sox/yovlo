@@ -35,16 +35,6 @@ const FACTS = {
     terms: "20 drafts",
     free: "20 free",
   },
-  es: {
-    waitlist: "**Lista de espera.**",
-    sessions: "**Sesiones.**",
-    limits: "una forma codificada de tu dirección IP",
-    contact: "**Formulario de contacto.**",
-    uninstall: "**Formulario de desinstalación.**",
-    switches: "**Interruptores de seguridad.**",
-    terms: "20 borradores",
-    free: "20 (?:borradores )?gratis",
-  },
   ar: {
     waitlist: "**قائمة الانتظار.**",
     sessions: "**جلسات تسجيل الدخول.**",
@@ -58,7 +48,7 @@ const FACTS = {
 } as const;
 
 describe("privacy policy", () => {
-  it.each(["es", "ar"])("has the same parts in %s as in English", (locale) => {
+  it.each(["ar"])("has the same parts in %s as in English", (locale) => {
     expect(shape(read("privacy-policy", locale))).toEqual(
       shape(read("privacy-policy", "en")),
     );
@@ -85,7 +75,7 @@ describe("privacy policy", () => {
       const text = read("privacy-policy", locale);
       for (const fact of Object.values(facts)) expect(text).toContain(fact);
       // The waitlist and the contact form: WAITLIST_RETENTION_MONTHS.
-      expect(count(text, /(?<!\d)12 (?:months|meses|شهرًا)/g)).toBe(2);
+      expect(count(text, /(?<!\d)12 (?:months|شهرًا)/g)).toBe(2);
     },
   );
 });
@@ -103,13 +93,13 @@ describe("the 20 free Cloud drafts", () => {
 
 describe("the approved legal pages", () => {
   const pages = ["terms-and-conditions", "refund-policy", "cookie-policy"];
-  const locales = ["en", "es", "ar"];
+  const locales = ["en", "ar"];
 
   it.each(pages.flatMap((page) => locales.map((locale) => [page, locale])))(
     "%s (%s) does not call itself a draft",
     (page, locale) => {
       expect(read(page, locale)).not.toMatch(
-        /draft for the owner|legal advice|borrador (?:pendiente|que el)|asesoramiento legal|مسودة (?:بانتظار|يعتمدها)|استشارة قانونية/,
+        /draft for the owner|legal advice|مسودة (?:بانتظار|يعتمدها)|استشارة قانونية/,
       );
     },
   );
@@ -122,7 +112,6 @@ describe("the approved legal pages", () => {
 
   it.each([
     ["en", "one free trial"],
-    ["es", "una sola prueba gratis"],
     ["ar", "تجربة مجانية واحدة"],
   ])("says there is one free trial (%s)", (locale, fact) =>
     expect(read("refund-policy", locale)).toContain(fact),

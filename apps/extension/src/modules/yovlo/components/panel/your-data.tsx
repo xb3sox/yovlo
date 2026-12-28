@@ -42,7 +42,10 @@ export const YourData = ({ cloud }: { cloud: DataPlace }) => {
         <SettingRow
           key={row.kind}
           label={t(`settings.data.${row.kind}`)}
-          desc={t(`settings.data.${row.place}`)}
+          // The line above the list says what is only in this browser.
+          desc={
+            row.place === "device" ? undefined : t(`settings.data.${row.place}`)
+          }
         >
           <Pill tone={row.count > 0 ? "primary" : "muted"}>
             {row.count > 0

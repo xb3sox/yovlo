@@ -43,7 +43,7 @@ for (const [locale, strings] of [
     );
     await page.reload();
     await page.getByRole("button", { name: strings.settings.title }).click();
-    await page.locator('[data-page="advanced"]').click();
+    await page.locator('[data-page="ai"]').click();
     await page.locator('[data-page="ownAi"]').click();
     await expect(
       page.getByText(strings.ai.browserReady, { exact: true }),
@@ -100,7 +100,7 @@ for (const [locale, strings] of [
       exact: true,
     });
     while (!(await title.isVisible())) await back.click();
-    await page.locator('[data-page="advanced"]').click();
+    await page.locator('[data-page="ai"]').click();
     await page.locator('[data-page="ownAi"]').click();
     await expect(
       page.getByText(strings.ai.browserReady, { exact: true }),

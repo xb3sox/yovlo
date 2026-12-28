@@ -37,6 +37,12 @@ const config: NextConfig = {
     },
   },
 
+  /** Spanish pages are gone: old links land on the English ones. */
+  redirects: () =>
+    Promise.resolve([
+      { source: "/es/:path*", destination: "/:path*", permanent: true },
+    ]),
+
   headers: () =>
     Promise.resolve([
       {

@@ -5,13 +5,6 @@ import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 import { Progress } from "@workspace/ui-web/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@workspace/ui-web/select";
 
 import { authClient } from "~/lib/auth";
 import {
@@ -24,10 +17,11 @@ import {
 } from "~/modules/yovlo/components/panel/consent";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { Avatar, Card } from "~/modules/yovlo/components/panel/kit";
+import { LanguageToggle } from "~/modules/yovlo/components/panel/language";
 import { openAfterFirstRun } from "~/modules/yovlo/components/panel/shared";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
-import { useSetLocale, useSettings, useT } from "~/modules/yovlo/lib/hooks";
+import { useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import { builtinStatus, downloadBuiltin } from "~/modules/yovlo/lib/llm";
 import { storage } from "~/modules/yovlo/lib/storage";
 import { YovloEvent, trackEvent } from "~/modules/yovlo/lib/telemetry";
@@ -40,12 +34,6 @@ import type { AI_PICKS, ONBOARDING_STEPS } from "~/modules/yovlo/lib/telemetry";
 
 type Step = (typeof ONBOARDING_STEPS)[number];
 type Pick = (typeof AI_PICKS)[number];
-
-const LANGUAGES = [
-  { value: "en", label: "English" },
-  { value: "es", label: "Español" },
-  { value: "ar", label: "العربية" },
-] as const;
 
 const WIDE = "h-auto min-h-13 w-full whitespace-normal";
 
@@ -187,8 +175,7 @@ const Glow = ({ className }: { className?: string }) => (
 );
 
 const Welcome = ({ onNext }: { onNext: () => void }) => {
-  const { t, locale } = useT();
-  const setLocale = useSetLocale();
+  const { t } = useT();
   const { adult: saved } = useSettings();
   const [ticked, setTicked] = useState(false);
   // 18+ only: nobody passes without saying so.
@@ -197,27 +184,8 @@ const Welcome = ({ onNext }: { onNext: () => void }) => {
   return (
     <>
       <Glow className="inset-x-2 top-20 h-72" />
-      <div className="relative flex justify-end">
-        <Select
-          value={locale}
-          items={[...LANGUAGES]}
-          onValueChange={(l) => l && void setLocale(l)}
-        >
-          <SelectTrigger
-            aria-label={t("settings.language")}
-            className="bg-card shadow-soft min-h-11 rounded-full border-transparent px-4 font-semibold"
-          >
-            <Icons.Globe2 aria-hidden className="size-4" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LANGUAGES.map(({ value, label }) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="relative flex justify-center">
+        <LanguageToggle />
       </div>
 
       <figure className="relative flex flex-col gap-3 py-2">
@@ -243,9 +211,6 @@ const Welcome = ({ onNext }: { onNext: () => void }) => {
           </span>
           <span className="flex min-w-0 flex-col text-sm">
             <span className="font-semibold">{t("onb.example.sent")}</span>
-            <span className="text-muted-foreground text-xs">
-              {t("onb.example.sentDesc")}
-            </span>
           </span>
         </Card>
         <figcaption className="text-muted-foreground text-center text-xs">
@@ -277,12 +242,9 @@ const Welcome = ({ onNext }: { onNext: () => void }) => {
         </label>
         {/* After Delete all data: a copy it couldn't delete yet. */}
         <CloudCopyNote />
-        {/* Why the button is greyed out, next to it (not only a tooltip). */}
+        {/* The unticked box above shows why; a screen reader hears it. */}
         {isAdult ? null : (
-          <p
-            id="onb-blocked"
-            className="text-muted-foreground -my-1 text-center text-xs"
-          >
+          <p id="onb-blocked" className="sr-only">
             {t("onb.adultNeeded")}
           </p>
         )}

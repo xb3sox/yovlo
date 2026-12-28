@@ -221,6 +221,12 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
     return p !== "ollama" || r.code !== "offline" || isOllamaSetUp(settings);
   });
   const hasFailure = !isFreeOn && candidates.some((p) => isFailure(results[p]));
+  // The line on top already says it: this computer is the only AI, and ready.
+  const isSaid =
+    isShort &&
+    browserReady &&
+    !hasFailure &&
+    shown.every((p) => p === "builtin");
 
   return (
     <div className="flex flex-col gap-3">
@@ -297,7 +303,7 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
         className="flex flex-col gap-2 empty:hidden"
         aria-label={t(isShort ? "settings.ai.title" : "ai.order")}
       >
-        {shown.map((p) => (
+        {(isSaid ? [] : shown).map((p) => (
           <ProviderRow
             key={p}
             provider={p}

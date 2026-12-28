@@ -131,7 +131,7 @@
       },
       "doesItWorkInArabic": {
         "question": "Does it work in Arabic?",
-        "answer": "Yes. The panel works in English, Arabic and Spanish, right to left included, and each draft follows the language of its chat."
+        "answer": "Yes. The panel works in English and Arabic, right to left included, and each draft follows the language of its chat."
       },
       "isItAllowedOnTinder": {
         "question": "Is YOVLO part of Tinder?",

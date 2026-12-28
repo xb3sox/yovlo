@@ -34,7 +34,7 @@ Use the mark as supplied; do not redraw it. Colours and type: [`docs/BRAND.md`](
 | What is stored in your browser              | [`screenshot-4-1280x800.png`](../apps/extension/store-assets/en/screenshot-4-1280x800.png)                                                                                           |
 | Promo tiles                                 | [`promo-marquee-1400x560.png`](../apps/extension/store-assets/en/promo-marquee-1400x560.png), [`promo-small-440x280.png`](../apps/extension/store-assets/en/promo-small-440x280.png) |
 
-Spanish and Arabic sets: the same file names in `apps/extension/store-assets/es/` and `ar/`.
+Arabic set: the same file names in `apps/extension/store-assets/ar/`.
 
 ## Launch film
 

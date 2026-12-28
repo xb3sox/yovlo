@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -108,20 +107,6 @@ const LOCALES = {
     openTinder: "افتح تيندر",
     help: "تواصل معنا",
   },
-  es: {
-    dates: es.tab.dates,
-    search: es.chats.search,
-    settings: "Ajustes",
-    askOut: es.chat.askOut,
-    when: "Cuándo",
-    sent: "Mensajes enviados",
-    dateWithMia: "Cita con Mia",
-    another: es.chat.redo,
-    undo: es.chat.undoChoice,
-    suggested: "Respuesta sugerida",
-    openTinder: "Abrir Tinder",
-    help: "Escríbenos",
-  },
 } as const;
 
 /**
@@ -129,23 +114,16 @@ const LOCALES = {
  * WCAG 2.2 AA violation axe can find (CONSTRAINTS.md: 0 axe violations).
  */
 const expectHealthy = async (page: Page, errors: string[], screen: string) => {
-  await expect(
-    page.getByText(/Something went wrong|حدث خطأ|Algo salió mal/),
-  ).toHaveCount(0);
+  await expect(page.getByText(/Something went wrong|حدث خطأ/)).toHaveCount(0);
   await expectNoA11yViolations(page, screen);
   // After the scan, so errors raised while it ran are caught too.
   expect(errors).toEqual([]);
 };
 
-const SETTINGS_PAGES = [
-  "account",
-  "drafts",
-  "ai",
-  "data",
-  "look",
-  "help",
-  "advanced",
-] as const;
+const SETTINGS_PAGES = ["account", "drafts", "ai", "data", "help"] as const;
+
+/** Behind "Your drafts". */
+const DRAFT_PAGES = ["goal", "style", "dealBreakers", "ask"] as const;
 
 for (const [locale, l] of Object.entries(LOCALES))
   for (const mode of ["light", "dark"] as const)
@@ -226,7 +204,7 @@ for (const [locale, l] of Object.entries(LOCALES))
       ).toBeVisible();
       await expectHealthy(page, errors, "plan");
 
-      const copy = { en, ar, es }[locale as "en" | "ar" | "es"];
+      const copy = { en, ar }[locale as "en" | "ar"];
       const back = page.getByRole("button", {
         name: copy.common.back,
         exact: true,
@@ -252,16 +230,25 @@ for (const [locale, l] of Object.entries(LOCALES))
       await back.click();
       await back.click();
       await page.getByRole("button", { name: l.settings }).click();
-      await expect(page.locator("[data-page]")).toHaveCount(7);
+      await expect(page.locator("[data-page]")).toHaveCount(
+        SETTINGS_PAGES.length,
+      );
       await expectHealthy(page, errors, "settings");
       for (const name of SETTINGS_PAGES) {
         await page.locator(`[data-page="${name}"]`).click();
         const title = page.getByRole("heading", { level: 1 });
         await expect(title).not.toHaveText(l.settings);
         await expectHealthy(page, errors, `settings/${name}`);
-        // Advanced stays open: your own AI is behind it.
-        if (name !== "advanced") await back.click();
+        await back.click();
       }
+      await page.locator('[data-page="drafts"]').click();
+      for (const name of DRAFT_PAGES) {
+        await page.locator(`[data-page="${name}"]`).click();
+        await expectHealthy(page, errors, `settings/${name}`);
+        await back.click();
+      }
+      await back.click();
+      await page.locator('[data-page="ai"]').click();
       await page.locator('[data-page="ownAi"]').click();
       await expectHealthy(page, errors, "settings/ownAi");
       await back.click();
@@ -479,7 +466,7 @@ const wholeControls = (page: Page) =>
   });
 
 // Peach is for what is yours and not final (docs/BRAND.md, "The peach rule").
-for (const [locale, l] of Object.entries({ en, ar, es }))
+for (const [locale, l] of Object.entries({ en, ar }))
   for (const mode of ["light", "dark"] as const)
     test(`peach marks only what is not final (${locale}, ${mode})`, async ({
       context,
@@ -592,7 +579,7 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       await page.close();
     });
 
-for (const [locale, l] of Object.entries({ en, ar, es }))
+for (const [locale, l] of Object.entries({ en, ar }))
   test(`marks survive a narrow panel and forced colors (${locale})`, async ({
     context,
     extensionId,
@@ -694,7 +681,7 @@ const NO_AI = {
   },
 } as const;
 
-for (const [locale, l] of Object.entries({ en, es, ar }))
+for (const [locale, l] of Object.entries({ en, ar }))
   for (const [state, { plan, consent }] of Object.entries(NO_AI))
     test(`without an AI the next step is right there (${state}, ${locale})`, async ({
       context,
@@ -908,7 +895,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         if (state === "freeOff") {
           // One tap, one draft; and the count follows, here and in Settings.
           expect(drafts).toHaveLength(1);
-          const forms = { en: "other", es: "other", ar: "many" } as const;
+          const forms = { en: "other", ar: "many" } as const;
           const form = forms[locale as keyof typeof forms];
           const left = l.ai[`freeLeft_${form}`].replace("{{count}}", "19");
           const show = async (name: string) => {

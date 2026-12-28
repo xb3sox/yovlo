@@ -14,7 +14,7 @@ import {
 } from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../..");
-const locales = ["en", "ar", "es"] as const;
+const locales = ["en", "ar"] as const;
 
 const marketing = (locale: string): Record<string, unknown> =>
   JSON.parse(
@@ -185,7 +185,6 @@ describe("home page content", () => {
 
   it.each([
     ["en", /Saturday/, /sample/i, /made up/],
-    ["es", /sábado/, /ejemplo/i, /inventados/],
     ["ar", /السبت/, /مثال/, /خيالية/],
   ] as const)(
     "says the chats are a sample, about one Saturday (%s)",
@@ -206,7 +205,7 @@ describe("home page content", () => {
   });
 
   it.each(locales)("says sync and stats are off by default (%s)", (locale) => {
-    const off = /off by default|desactivadas? por defecto|متوقفة افتراضيًا/;
+    const off = /off by default|متوقفة افتراضيًا/;
     for (const item of switchedOnItems)
       expect(
         lookup(marketing(locale), `dataFlow.leaves.items.${item}`),
@@ -230,7 +229,6 @@ describe("home page content", () => {
 
   it.each([
     ["en", "not available in the EU, EEA and UK"],
-    ["es", "no está disponible en la UE, el EEE ni el Reino Unido"],
     ["ar", "غير متاح في الاتحاد الأوروبي"],
   ] as const)("says where Autopilot is not offered (%s)", (locale, text) => {
     for (const key of ["limits.body", "safety.control.body"])
