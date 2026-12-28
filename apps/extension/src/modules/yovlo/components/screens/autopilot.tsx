@@ -135,7 +135,7 @@ const LikePeople = () => {
   };
   // While likes are off, turning them on asks, with the number in it.
   const pick = (next: number) =>
-    isOn && next > LIKES_ASK_OVER && next > likesPerDay && !manyLikes
+    isOn && next > LIKES_ASK_OVER && !manyLikes
       ? setAsked(next)
       : void save(next);
 

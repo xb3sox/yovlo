@@ -44,10 +44,10 @@ for (const [locale, strings] of [
     await page.reload();
     await page.getByRole("button", { name: strings.settings.title }).click();
     await page.locator('[data-page="ai"]').click();
-    await page.locator('[data-page="ownAi"]').click();
     await expect(
       page.getByText(strings.ai.browserReady, { exact: true }),
     ).toBeVisible();
+    await page.locator('[data-page="ownAi"]').click();
     await page.getByText(strings.ai.advanced, { exact: true }).click();
     const selector = page.getByRole("combobox", { name: strings.ai.use });
     await selector.click();
@@ -81,6 +81,15 @@ for (const [locale, strings] of [
     await page.keyboard.press("Escape");
     await expect(popup).toHaveCount(0);
     await expect(selector).toBeFocused();
+    // This computer is said, and tested, in one place: the page before.
+    await expect(
+      page.getByText(strings.ai.browserReady, { exact: true }),
+    ).toHaveCount(0);
+    const back = page.getByRole("button", {
+      name: strings.common.back,
+      exact: true,
+    });
+    await back.click();
     await page
       .getByRole("button", { name: strings.settings.test, exact: true })
       .first()
@@ -91,17 +100,12 @@ for (const [locale, strings] of [
         { exact: true },
       ),
     ).toBeVisible();
-    const back = page.getByRole("button", {
-      name: strings.common.back,
-      exact: true,
-    });
     const title = page.getByRole("heading", {
       name: strings.settings.title,
       exact: true,
     });
     while (!(await title.isVisible())) await back.click();
     await page.locator('[data-page="ai"]').click();
-    await page.locator('[data-page="ownAi"]').click();
     await expect(
       page.getByText(strings.ai.browserReady, { exact: true }),
     ).toBeVisible();

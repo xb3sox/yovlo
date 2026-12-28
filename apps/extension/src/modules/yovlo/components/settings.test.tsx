@@ -294,5 +294,22 @@ describe("settings saved by 0.4.0", () => {
       (el) => el.getAttribute("aria-controls"),
     );
     expect(names[0]).toBe("ai-groq");
+    expect(host.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it("this computer has one place: the AI page", async () => {
+    vi.stubGlobal("LanguageModel", {
+      availability: () => Promise.resolve("available"),
+    });
+    await storage.setSettings({
+      aiProvider: "auto",
+      providers: {},
+      aiOrder: ["builtin", "ollama", "cloud", "groq"],
+    });
+    await show("ai");
+    expect(host.querySelector('[role="status"]')).not.toBeNull();
+    await show("ownAi");
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(host.querySelector('[aria-controls="ai-builtin"]')).toBeNull();
   });
 });

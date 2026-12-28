@@ -76,7 +76,7 @@ AFTER SIGN-IN (Cloud only)    CHAT
 ```
 
 - **First run:** 1) language, 18+, Tinder risk; 2) what YOVLO reads, plus a separate usage switch, off; 3) who writes drafts. Nothing is pre-selected. It ends on Chats, where "Write a reply" is the main button. Free drafts are always asked for by a tap, as our privacy policy promises.
-- **Settings:** Account, AI, Your drafts, Privacy and data, Language and look, Help; then one "Advanced" link. **Chats:** Possible scam sits above "Needs you" and is never "Next".
+- **Settings:** three groups since 2026-12-28, see `apps/extension/PRD.md` ("Your drafts" is gone). **Chats:** Possible scam sits above "Needs you" and is never "Next".
 - **One notice at a time:** message about to go out (Cancel) → delivery not sure → paused by Tinder or by us → region → AI problem. The next shows when the first is solved.
 
 | State                                        | What people see                                                        |

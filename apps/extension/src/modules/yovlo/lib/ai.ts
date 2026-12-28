@@ -255,7 +255,7 @@ const OFF_APP_ASKS = {
   instagram:
     /(?<!\p{L})(instagram|insta|(your|my|tu|su|mi|on|por|en) ig)(?!\p{L})/iu,
   whatsapp: /(?<!\p{L})(whats ?app|wsp|wasap|guasap)(?!\p{L})/iu,
-  // No way in Take it further picks these: always off Tinder. "Signal" and
+  // No way in Next step picks these: always off Tinder. "Signal" and
   // "Line" are everyday words ("bad signal"), so only with a contact cue.
   other:
     /(?<!\p{L})(telegram|discord|kik|wechat|viber|(on|por|en|via|vía|add me on) (signal|line)|(signal|line) app)(?!\p{L})/iu,
@@ -276,7 +276,7 @@ const REFUSALS =
 
 /**
  * An ask to move off Tinder that the user didn't choose (they picked one way,
- * e.g. "number", in the chat's Take it further).
+ * e.g. "number", in the chat's Next step).
  */
 export const unaskedOffApp = (text: string, chosen?: string | null) => {
   const rest = text.replace(REFUSALS, " ");
