@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
-import { canStillCharge } from "@workspace/billing";
+import { canStillCharge, MobileStore } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Alert, AlertTitle, AlertDescription } from "@workspace/ui-web/alert";
 import { Button } from "@workspace/ui-web/button";
@@ -33,12 +33,14 @@ import { SettingsDetails } from "../rows";
 
 import type { User } from "@workspace/auth";
 
+const STORES = new Set<string>(Object.values(MobileStore));
+
 interface DeleteAccountProps {
   readonly user: User;
 }
 
 export const DeleteAccount = ({ user }: DeleteAccountProps) => {
-  const { t } = useTranslation("auth");
+  const { t } = useTranslation(["auth", "billing"]);
 
   const summary = useQuery(billing.queries.summary.get(user.id));
   const organizations = useQuery({
@@ -54,15 +56,20 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
     [summary.data],
   );
 
+  // Ours end with the account. One from an app store only ends there.
+  const storeSubscriptions = openSubscriptions?.filter(({ store }) =>
+    STORES.has(store),
+  );
+
   const canDelete = useMemo(
     () =>
       !summary.isLoading &&
-      !openSubscriptions?.length &&
+      !storeSubscriptions?.length &&
       !organizations.isLoading &&
       !organizations.data?.length,
     [
       summary.isLoading,
-      openSubscriptions,
+      storeSubscriptions?.length,
       organizations.isLoading,
       organizations.data?.length,
     ],
@@ -76,27 +83,19 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
     >
       {!canDelete && (
         <div className="flex flex-col gap-2">
-          {openSubscriptions && openSubscriptions.length > 0 && (
+          {storeSubscriptions && storeSubscriptions.length > 0 && (
             <>
-              <TurboLink
-                href={pathsConfig.dashboard.user.settings.billing}
-                className="group"
-              >
-                <Alert
-                  variant="destructive"
-                  className="group-hover:bg-destructive/10 transition-colors"
-                >
-                  <Icons.AlertTriangle />
-                  <AlertTitle>
-                    {t("account.delete.blocker.subscriptions.title", {
-                      count: openSubscriptions?.length ?? 0,
-                    })}
-                  </AlertTitle>
-                  <AlertDescription>
-                    {t("account.delete.blocker.subscriptions.description")}
-                  </AlertDescription>
-                </Alert>
-              </TurboLink>
+              <Alert variant="destructive">
+                <Icons.AlertTriangle />
+                <AlertTitle>
+                  {t("account.delete.blocker.subscriptions.title", {
+                    count: storeSubscriptions.length,
+                  })}
+                </AlertTitle>
+                <AlertDescription>
+                  {t("account.delete.blocker.subscriptions.description")}
+                </AlertDescription>
+              </Alert>
               <TurboLink
                 href={pathsConfig.marketing.contact}
                 className="text-muted-foreground hover:text-foreground w-fit text-sm underline"
@@ -133,6 +132,18 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
             </TurboLink>
           )}
         </div>
+      )}
+
+      {canDelete && !!openSubscriptions?.length && (
+        <p className="text-sm">
+          {t("account.delete.plan")}{" "}
+          <TurboLink
+            href={pathsConfig.marketing.legal("refund-policy")}
+            className="text-muted-foreground hover:text-foreground underline underline-offset-4"
+          >
+            {t("billing:pricing.refundLink")}
+          </TurboLink>
+        </p>
       )}
 
       <ConfirmModal

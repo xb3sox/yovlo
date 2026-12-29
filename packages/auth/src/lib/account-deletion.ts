@@ -1,7 +1,7 @@
 import { APIError } from "better-auth/api";
 
 import { ACCOUNT_DELETION_BLOCKED } from "./link";
-import { hasChargeableSubscription } from "./open-subscription";
+import { endSubscription, findSubscriptionsToEnd } from "./open-subscription";
 import { getOrganizationsBlockingAccountDeletion } from "./server";
 
 import type { DatabaseHooks } from "../hooks/types";
@@ -21,11 +21,16 @@ const assertNoOrganization = async (userId: string) => {
   }
 };
 
-/** The one answer to "may this account be deleted now?". Throws if not. */
+/**
+ * The one answer to "may this account be deleted now?". Throws if not. Ends no
+ * plan: whoever asks may still be stopped by something else.
+ */
 export const assertAccountCanBeDeleted = async (userId: string) => {
   await assertNoOrganization(userId);
-  subscriptionsAskedAt.delete(userId);
-  await assertNoSubscription(userId);
+  deletions.delete(userId);
+  const toEnd = await findSubscriptionsToEnd(userId);
+  if (!toEnd) throw openSubscription();
+  deletions.set(userId, { askedAt: Date.now(), toEnd });
 };
 
 /**
@@ -34,31 +39,43 @@ export const assertAccountCanBeDeleted = async (userId: string) => {
  * is paid in between ends after the deletion (`endLateSubscriptions`).
  */
 const DELETION_MS = 30_000;
-const subscriptionsAskedAt = new Map<string, number>();
+const deletions = new Map<string, { askedAt: number; toEnd: string[] }>();
 
-const assertNoSubscription = async (userId: string) => {
-  if (await hasChargeableSubscription(userId)) {
-    throw new APIError("BAD_REQUEST", {
-      code: ACCOUNT_DELETION_BLOCKED,
-      message:
-        "You cannot delete your account because you have a subscription that can still charge you.",
-    });
-  }
-  subscriptionsAskedAt.set(userId, Date.now());
-};
+const openSubscription = () =>
+  new APIError("BAD_REQUEST", {
+    code: ACCOUNT_DELETION_BLOCKED,
+    message:
+      "You cannot delete your account because you have a subscription that can still charge you.",
+  });
 
-/** For the guards on each row: the same answer, without asking twice. */
-export const assertDeletionMayGoOn = async (userId: string) => {
-  const askedAt = subscriptionsAskedAt.get(userId) ?? 0;
+/**
+ * For the guards on each row, once the deletion is certain: the same answer
+ * without asking twice. The first one ends the plan. If that fails, nothing
+ * is deleted. A guest who only signs in did not ask to lose a plan, so there
+ * it blocks.
+ */
+export const assertDeletionMayGoOn = async (
+  userId: string,
+  ctx: GenericEndpointContext | null = null,
+) => {
+  const askedAt = deletions.get(userId)?.askedAt ?? 0;
   if (Date.now() - askedAt < DELETION_MS) {
     await assertNoOrganization(userId);
-    return;
+  } else {
+    await assertAccountCanBeDeleted(userId);
   }
-  await assertAccountCanBeDeleted(userId);
+
+  const toEnd = deletions.get(userId)?.toEnd ?? [];
+  if (toEnd.length === 0) return;
+  if (isGuestRemoval(userId, ctx)) throw openSubscription();
+  // Asked anew after a failure: Stripe may have ended some of them.
+  deletions.delete(userId);
+  for (const id of toEnd) await endSubscription(id);
+  deletions.set(userId, { askedAt: Date.now(), toEnd: [] });
 };
 
 export const endDeletion = (userId: string) => {
-  subscriptionsAskedAt.delete(userId);
+  deletions.delete(userId);
 };
 
 /** Routes that remove an account without `user.deleteUser.beforeDelete`. */
@@ -88,7 +105,7 @@ export const accountRemovalHooks = {
         // On sign-in, an ended session is only being cleared away.
         const isEnded = expiresAt <= new Date();
         if (isRemovalRoute(ctx) || (!isEnded && isGuestRemoval(userId, ctx))) {
-          await assertDeletionMayGoOn(userId);
+          await assertDeletionMayGoOn(userId, ctx);
         }
       },
     },

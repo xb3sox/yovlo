@@ -1,6 +1,7 @@
 import { getSessionFromCtx, isAPIError } from "better-auth/api";
 import { deleteSessionCookie, parseCookies } from "better-auth/cookies";
 
+import { assertAccountCanBeDeleted } from "./account-deletion";
 import { getLinkProblemPath, LinkKind, LinkReason } from "./link";
 import { isPageVisit } from "./link-answer";
 
@@ -48,10 +49,7 @@ export const holdDeleteLink = async (ctx: HookContext) => {
   const session =
     ownerId && (await getSessionFromCtx(ctx, { disableCookieCache: true }));
   if (session && session.user.id === ownerId) {
-    await ctx.context.options.user?.deleteUser?.beforeDelete?.(
-      session.user,
-      ctx.request,
-    );
+    await assertAccountCanBeDeleted(ownerId);
     return;
   }
 
