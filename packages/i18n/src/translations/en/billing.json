@@ -88,7 +88,7 @@
     "ownAi": "AI drafts with a local model or your own key",
     "onDevice": "Names, chats and places are stored on your device and never synced",
     "sync": "Opt-in sync of goals, dates and activity counts",
-    "yovloCloudAi": "AI drafts with no setup after the 20 free ones (YOVLO Cloud)",
+    "yovloCloudAi": "{{drafts}} AI drafts a month with no setup (YOVLO Cloud)",
     "weeklyDates": "Your confirmed dates, week by week"
   },
   "error": {

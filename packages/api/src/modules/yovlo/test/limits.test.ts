@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { CLOUD_DRAFTS_A_MONTH } from "@workspace/billing";
+
 vi.mock("@workspace/db/server", () => ({ db: {} }));
 
-const { fitsFreeDrafts, fitsLimits } = await import("../queries");
+const { fitsFreeDrafts, limitEnds } = await import("../queries");
 const { DRAFT_TIMEOUT_MS, FREE_DRAFTS, LIMITS } = await import("../limits");
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 const at = (ms: number) => new Date(ms);
+
+const fitsLimits = (...input: Parameters<typeof limitEnds>) =>
+  limitEnds(...input) === null;
 
 describe("fitsLimits (rolling windows)", () => {
   it("allows up to the burst cap in 10 minutes, then refuses", () => {
@@ -37,7 +42,8 @@ describe("fitsLimits (rolling windows)", () => {
 
   it("enforces a monthly cap below 30 days of the daily cap", () => {
     const monthly = LIMITS.find((limit) => limit.window === 30 * DAY);
-    expect(monthly).toBeDefined();
+    // Shown on the pricing page and in the panel.
+    expect(monthly?.max).toBe(CLOUD_DRAFTS_A_MONTH);
     const max = monthly?.max ?? 0;
     expect(max).toBeLessThan(30 * 600);
     const now = 100_000 * MIN;
@@ -48,6 +54,20 @@ describe("fitsLimits (rolling windows)", () => {
     expect(fitsLimits(spread, LIMITS, at(now))).toBe(false);
     // Once the oldest leave the 30-day window, room again.
     expect(fitsLimits(spread, LIMITS, at(now + 2 * DAY))).toBe(true);
+  });
+
+  it("says the moment there is room again, not before", () => {
+    const now = 100 * DAY;
+    // Four counted against three: two have to leave, the second at 12 min.
+    const past = [9, 1, 8, 3].map((ago) => at(now - ago * MIN));
+    const limits = [
+      { window: 20 * MIN, max: 3 },
+      { window: 10 * MIN, max: 4 },
+    ];
+    const ends = limitEnds(past, limits, at(now));
+    expect(ends).toEqual(at(now + 12 * MIN));
+    expect(fitsLimits(past, limits, at(now + 12 * MIN - 1))).toBe(false);
+    expect(fitsLimits(past, limits, at(now + 12 * MIN))).toBe(true);
   });
 });
 

@@ -1,4 +1,4 @@
-import { PREMIUM_TRIAL_DAYS } from "@workspace/billing";
+import { CLOUD_DRAFTS_A_MONTH, PREMIUM_TRIAL_DAYS } from "@workspace/billing";
 import { cn } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
@@ -209,6 +209,7 @@ const UpgradeBody = ({ onUpgrade }: { onUpgrade: () => void }) => {
     <>
       <span className="text-muted-foreground text-xs">
         {t("account.plusPerks", {
+          drafts: CLOUD_DRAFTS_A_MONTH,
           monthDays: PREMIUM_TRIAL_DAYS.month,
           yearDays: PREMIUM_TRIAL_DAYS.year,
         })}

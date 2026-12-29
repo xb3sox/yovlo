@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
     >(),
   save: vi.fn<(userId: string, data: unknown) => Promise<void>>(),
   remove: vi.fn<(userId: string) => Promise<void>>(),
-  admit: vi.fn<() => Promise<boolean>>(),
+  admit: vi.fn<() => Promise<number | Date>>(),
   release: vi.fn<() => Promise<void>>(),
   failure: vi.fn<() => Promise<void>>(),
   hold: vi.fn<() => Promise<number | "used" | "busy" | "paused">>(),
@@ -150,7 +150,7 @@ describe("yovlo router", () => {
     mocks.user = { id: "u1" };
     mocks.plan = "free";
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
-    mocks.admit.mockReset().mockResolvedValue(true);
+    mocks.admit.mockReset().mockResolvedValue(1);
     mocks.release.mockReset().mockResolvedValue();
     mocks.failure.mockReset().mockResolvedValue();
     mocks.hold.mockReset().mockResolvedValue(7);
@@ -297,8 +297,14 @@ describe("yovlo router", () => {
 
   it("refuses a draft over the cap", async () => {
     mocks.plan = "premium";
-    mocks.admit.mockResolvedValue(false);
-    expect((await draft()).status).toBe(429);
+    const until = new Date("2026-12-31T10:00:00Z");
+    mocks.admit.mockResolvedValue(until);
+    const response = await draft();
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({
+      code: "extension:ai.err.limit",
+      until: until.toISOString(),
+    });
     expect(mocks.generateText).not.toHaveBeenCalled();
   });
 
@@ -366,7 +372,7 @@ describe("free drafts", () => {
     mocks.user = { id: "u1" };
     mocks.plan = "free";
     mocks.generateText.mockReset().mockResolvedValue({ text: "hey" });
-    mocks.admit.mockReset().mockResolvedValue(true);
+    mocks.admit.mockReset().mockResolvedValue(1);
     mocks.release.mockReset().mockResolvedValue();
     mocks.failure.mockReset().mockResolvedValue();
     mocks.hold.mockReset().mockResolvedValue(7);
@@ -413,7 +419,7 @@ describe("free drafts", () => {
   );
 
   it("keeps the daily and monthly limits, and holds nothing over them", async () => {
-    mocks.admit.mockResolvedValue(false);
+    mocks.admit.mockResolvedValue(new Date());
     expect((await freeDraft()).status).toBe(429);
     expect(mocks.hold).not.toHaveBeenCalled();
   });

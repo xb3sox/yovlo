@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   captureException:
     vi.fn<(error: unknown, extra?: Record<string, unknown>) => void>(),
   generateText: vi.fn<() => Promise<{ text: string }>>(),
-  admit: vi.fn<() => Promise<number | false>>(),
+  admit: vi.fn<() => Promise<number | Date>>(),
   release: vi.fn<(id: number) => Promise<void>>(),
   count: vi.fn<(userId: string) => Promise<void>>(),
   tooMany: vi.fn<() => Promise<boolean>>(),
@@ -160,7 +160,7 @@ describe("our AI provider fails", () => {
   });
 
   it("keeps the user's own daily limit a 429, with no alert", async () => {
-    mocks.admit.mockResolvedValue(false);
+    mocks.admit.mockResolvedValue(new Date());
 
     expect((await draft()).status).toBe(429);
     expect(mocks.generateText).not.toHaveBeenCalled();

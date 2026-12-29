@@ -44,7 +44,7 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
     const results = await Promise.all(
       Array.from({ length: 20 }, () => admitDraft(userId, limits, now)),
     );
-    expect(results.filter(Boolean)).toHaveLength(5);
+    expect(results.filter((id) => typeof id === "number")).toHaveLength(5);
     // Refusals leave no rows: only the 5 admitted drafts are stored.
     const { db, eq, yovloDraftCall } = await load();
     const rows = await db
@@ -60,7 +60,7 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
     // database clock (seconds later at most) is still inside the window.
     const now = new Date();
     for (let i = 0; i < 5; i++) await admitDraft(clockUserId, limits, now);
-    expect(await admitDraft(clockUserId, limits)).toBe(false);
+    expect(await admitDraft(clockUserId, limits)).toBeInstanceOf(Date);
   });
 
   it("does not charge refused requests", async () => {
@@ -71,7 +71,7 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
     const results = await Promise.all(
       Array.from({ length: 12 }, () => admitDraft(userId, limits, later)),
     );
-    expect(results.filter(Boolean)).toHaveLength(5);
+    expect(results.filter((id) => typeof id === "number")).toHaveLength(5);
   });
 
   it("clears expired rows of users who stopped drafting", async () => {
@@ -114,7 +114,9 @@ describe.skipIf(!hasDb)("admitDraft on the database", () => {
     );
     const admitted = await admitDraft(monthUserId, LIMITS);
     await db.delete(user).where(eq(user.id, monthUserId));
-    expect(admitted).toBe(false);
+    // The oldest is 29 days old: room again tomorrow.
+    if (!(admitted instanceof Date)) throw new Error("it was admitted");
+    expect((admitted.getTime() - now) / DAY).toBeCloseTo(1, 0);
   });
 
   it("never fails a draft when two users are admitted at once", async () => {

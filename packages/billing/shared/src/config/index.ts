@@ -30,6 +30,9 @@ export const PREMIUM_TRIAL_DAYS = {
  */
 export const FREE_CLOUD_DRAFTS = 20;
 
+/** YOVLO Cloud drafts on a paid plan, in any 30 days (docs/unit-economics.md). */
+export const CLOUD_DRAFTS_A_MONTH = 750;
+
 /*
  * The starter's web demo price ids belong to TurboStarter's own Stripe
  * account: YOVLO never sold them, so they are gone. Store products (mobile)

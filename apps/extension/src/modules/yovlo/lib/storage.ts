@@ -732,6 +732,8 @@ export interface CloudPause {
   /** How long this pause is; the next one doubles it. */
   wait: number;
   until: number;
+  /** Not an outage: the plan's drafts are used up until this time. */
+  limitUntil?: number;
 }
 
 /** Autopilot will type `text` in this chat once its cancel window is over. */
@@ -1055,7 +1057,12 @@ export const storage = {
   getCloudPause: () => get<CloudPause | null>(KEYS.cloudPause, null),
   setCloudPause: (pause: CloudPause | null) => set(KEYS.cloudPause, pause),
   getCloudConsent: () => get<string | null>(KEYS.cloudConsent, null),
-  setCloudConsent: (userId: string | null) => set(KEYS.cloudConsent, userId),
+  /** Another account, or none: the last one's limit or pause is not theirs. */
+  setCloudConsent: async (userId: string | null) => {
+    const last = await get<string | null>(KEYS.cloudConsent, null);
+    await set(KEYS.cloudConsent, userId);
+    if (last !== userId) await set(KEYS.cloudPause, null);
+  },
   getFreeDrafts: () => get<number | null>(KEYS.freeDrafts, null),
   setFreeDrafts: (left: number | null) => set(KEYS.freeDrafts, left),
   getFreeConsent: () => get<string | null>(KEYS.freeConsent, null),

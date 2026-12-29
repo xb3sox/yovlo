@@ -172,12 +172,14 @@ describe.skipIf(!testDatabase)("our outage and the allowance", () => {
         Array.from({ length: 20 }, () => admitDraft(parallel, limits)),
       );
 
-    const first = (await all()).filter((id) => id !== false);
+    const first = (await all()).filter((id) => typeof id === "number");
     expect(first).toHaveLength(5);
 
     // Two given back: exactly two fit again.
     await Promise.all(first.slice(0, 2).map((id) => releaseDraft(id)));
-    expect((await all()).filter(Boolean)).toHaveLength(2);
+    expect((await all()).filter((id) => typeof id === "number")).toHaveLength(
+      2,
+    );
     expect(await counted(parallel)).toBe(5);
   });
 });

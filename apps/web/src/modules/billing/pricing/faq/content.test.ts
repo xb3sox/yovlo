@@ -71,6 +71,16 @@ describe("pricing billing FAQ", () => {
     }
   });
 
+  it.each(locales)(
+    "shows the monthly draft limit from config in %s",
+    (locale) => {
+      const feature = lookup(json(locale, "billing"), "feature.yovloCloudAi");
+      const perks = lookup(json(locale, "extension"), "account.plusPerks");
+      expect(feature).toMatch(/^{{drafts}} /);
+      expect(perks).toContain("{{drafts}}");
+    },
+  );
+
   it.each(locales)("calls the paid plan YOVLO Plus in %s", (locale) => {
     const tree = json(locale, "billing");
     expect(lookup(tree, "plan.premium.name")).toBe("YOVLO Plus");

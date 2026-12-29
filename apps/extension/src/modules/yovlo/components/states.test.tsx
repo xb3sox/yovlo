@@ -1099,6 +1099,23 @@ describe("the words match what is true", () => {
     expect(host.textContent).not.toContain(en.ai.err.rate);
   });
 
+  it("says when YOVLO Cloud has drafts again", async () => {
+    const noa = person("noa", "Noa");
+    await storage.setCloudPause({
+      wait: 1,
+      until: 1,
+      limitUntil: new Date(2027, 0, 12, 14, 30).getTime(),
+    });
+    vi.mocked(draftFor).mockResolvedValueOnce({ text: "", error: "limit" });
+    await show(<ChatScreen matchId="noa" />, [noa]);
+    await act(async () => byText(en.chat.write).closest("button")?.click());
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(host.querySelector('[role="alert"]')?.textContent).toMatch(
+      /Jan 12.*2:30/,
+    );
+    await storage.setCloudPause(null);
+  });
+
   it("words typed while the first draft is on its way win", async () => {
     vi.mocked(draftFor).mockReturnValueOnce(
       new Promise((resolve) => {

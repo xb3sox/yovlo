@@ -42,6 +42,7 @@ const CODES: AiErrorCode[] = [
   "cloud",
   "slow",
   "paused",
+  "limit",
   "credit",
   "setup",
   "empty",
