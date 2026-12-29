@@ -278,11 +278,12 @@ export const readMatchList = (doc: Document): ListEntry[] =>
         undefined;
       if (!matchId || !name || !host) return { matchId, name, photo };
 
-      const text = [...host.childNodes]
-        .filter(
-          (n) =>
-            !(n instanceof HTMLElement && n.dataset.yovloBadge !== undefined),
-        )
+      // Our own badge, and the titles of tinder's icons ("Verified!").
+      const lines = host.cloneNode(true) as Element;
+      lines
+        .querySelectorAll("svg, [data-yovlo-badge]")
+        .forEach((n) => n.remove());
+      const text = [...lines.childNodes]
         .map((n) => n.textContent ?? "")
         .join(" ")
         .replace(/\s+/g, " ")
