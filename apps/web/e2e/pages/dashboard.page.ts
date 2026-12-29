@@ -10,7 +10,7 @@ export class DashboardPage {
   async waitForReady() {
     await expect(this.page).toHaveURL(/\/dashboard/);
     await expect(
-      this.page.getByRole("heading", { name: "Overview", exact: true }),
+      this.page.getByRole("heading", { name: "Home", exact: true }),
     ).toBeVisible();
   }
 }

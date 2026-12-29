@@ -9,31 +9,23 @@ import { emailSchema } from "@workspace/auth";
 import { useTranslation } from "@workspace/i18n";
 import { Badge } from "@workspace/ui-web/badge";
 import { Button } from "@workspace/ui-web/button";
-import { Field, FieldError } from "@workspace/ui-web/field";
+import { Field, FieldDescription, FieldError } from "@workspace/ui-web/field";
 import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
 import { pathsConfig } from "~/config/paths";
 import { auth } from "~/modules/auth/lib/api";
-import {
-  SettingsCard,
-  SettingsCardTitle,
-  SettingsCardHeader,
-  SettingsCardDescription,
-  SettingsCardFooter,
-  SettingsCardContent,
-} from "~/modules/common/layout/dashboard/settings-card";
 import { SubmitButton } from "~/modules/common/submit-button";
 import { useEarlyInput } from "~/modules/common/use-early-input";
 
-import { useSettingsDraft, type OnDraftChange } from "../draft-state";
+import { useSettingsDraft } from "../draft-state";
+import { SettingsRow } from "../rows";
 
 import type { User } from "@workspace/auth";
 
 interface EditEmailProps {
   readonly user: User;
-  readonly onDraftChange?: OnDraftChange;
 }
 
 export const EditEmail = memo<EditEmailProps>((props) => {
@@ -64,101 +56,94 @@ export const EditEmail = memo<EditEmailProps>((props) => {
     },
   });
 
-  useSettingsDraft(
+  const onDraftChange = useSettingsDraft(
     "email",
     form.formState.isDirty,
     form.formState.isSubmitting || changeEmail.isPending,
-    props.onDraftChange,
   );
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader>
-        <div className="flex items-center gap-3">
-          <SettingsCardTitle>{t("email")}</SettingsCardTitle>
-          <Badge variant={props.user.emailVerified ? "success" : "destructive"}>
-            {props.user.emailVerified ? t("verified") : t("unverified")}
-          </Badge>
-          {!props.user.emailVerified && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                sendVerification.mutate({
-                  email: props.user.email,
-                  callbackURL: pathsConfig.dashboard.user.settings.index,
-                })
-              }
-              disabled={sendVerification.isPending}
-              type="button"
-              className="h-auto px-3 py-1 text-xs"
-            >
-              {sendVerification.isPending
-                ? t("account.email.confirm.loading")
-                : t("account.email.confirm.cta")}
-            </Button>
+    <SettingsRow
+      label={t("email")}
+      htmlFor="user-edit-email"
+      className="max-sm:flex-col max-sm:items-start max-sm:gap-2"
+    >
+      <form
+        ref={ref}
+        method="post"
+        className="flex min-w-0 flex-1 items-start justify-end gap-2 max-sm:w-full"
+        id="user-edit-email-form"
+        onSubmit={form.handleSubmit((data) =>
+          changeEmail.mutateAsync({
+            newEmail: data.email,
+            callbackURL: pathsConfig.dashboard.user.settings.index,
+          }),
+        )}
+      >
+        <Controller
+          name="email"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid} className="sm:max-w-xs">
+              <Input
+                {...field}
+                onChange={(event) => {
+                  field.onChange(event);
+                  onDraftChange?.(
+                    "email",
+                    event.currentTarget.value === props.user.email
+                      ? "clean"
+                      : "dirty",
+                  );
+                }}
+                id="user-edit-email"
+                type="email"
+                inputMode="email"
+                spellCheck={false}
+                required
+                className="w-full"
+                placeholder="john@doe.com"
+                disabled={form.formState.isSubmitting}
+                autoComplete="email"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {form.formState.isDirty && (
+                <FieldDescription>
+                  {t("account.email.change.info")}
+                </FieldDescription>
+              )}
+              {!props.user.emailVerified && (
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge variant="destructive">{t("unverified")}</Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      sendVerification.mutate({
+                        email: props.user.email,
+                        callbackURL: pathsConfig.dashboard.user.settings.index,
+                      })
+                    }
+                    disabled={sendVerification.isPending}
+                    type="button"
+                    className="h-auto px-3 py-1 text-xs"
+                  >
+                    {sendVerification.isPending
+                      ? t("account.email.confirm.loading")
+                      : t("account.email.confirm.cta")}
+                  </Button>
+                </span>
+              )}
+            </Field>
           )}
-        </div>
-
-        <SettingsCardDescription>
-          {t("account.email.change.description")}
-        </SettingsCardDescription>
-      </SettingsCardHeader>
-
-      <SettingsCardContent>
-        <form
-          ref={ref}
-          method="post"
-          id="user-edit-email-form"
-          onSubmit={form.handleSubmit((data) =>
-            changeEmail.mutateAsync({
-              newEmail: data.email,
-              callbackURL: pathsConfig.dashboard.user.settings.index,
-            }),
-          )}
-        >
-          <Controller
-            name="email"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <Input
-                  {...field}
-                  onChange={(event) => {
-                    field.onChange(event);
-                    props.onDraftChange?.(
-                      "email",
-                      event.currentTarget.value === props.user.email
-                        ? "clean"
-                        : "dirty",
-                    );
-                  }}
-                  id="user-edit-email"
-                  type="email"
-                  inputMode="email"
-                  spellCheck={false}
-                  required
-                  className="max-w-xs"
-                  placeholder="john@doe.com"
-                  disabled={form.formState.isSubmitting}
-                  autoComplete="email"
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-        </form>
-      </SettingsCardContent>
-
-      <SettingsCardFooter>
-        {t("account.email.change.info")}
+        />
         <SubmitButton
           form="user-edit-email-form"
           size="sm"
           isReady={isReady}
+          // Nothing to save: out of sight, and Enter still sends nothing.
+          className={form.formState.isDirty ? "h-11" : "hidden"}
           disabled={form.formState.isSubmitting || !form.formState.isDirty}
         >
           {form.formState.isSubmitting ? (
@@ -167,8 +152,8 @@ export const EditEmail = memo<EditEmailProps>((props) => {
             t("save")
           )}
         </SubmitButton>
-      </SettingsCardFooter>
-    </SettingsCard>
+      </form>
+    </SettingsRow>
   );
 });
 

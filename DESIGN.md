@@ -176,7 +176,7 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 
 ### Dashboard
 
-- Personal dashboard: quiet 14 rem sidebar, direct page links, mobile drawer mirrored in RTL, consistent 56 px header. Use a 1240 px content width, compact shared metric strip, primary interactive activity chart with explicit metric filters, compact goal and upcoming summary, and small last-sync strip. Plus trend uses a distinct area chart. Free and Plus use actual plan features. Security shows recognizable device labels with details on demand. No fake metrics, and no separate library.
+- Personal dashboard: three plain links (Home, Billing, Settings), a rail on desktop and a bar at the bottom of phones. One 640 px column of short groups. Home says first whether the extension is linked, then the goal, two 7-day numbers, the next dates and the plan. Charts only where a paid plan promises one (weekly dates). Settings is one page: what people change often is a line with its control, the rest opens in place and shows how it is set. Leaving unsaved text asks first. No fake metrics, and no separate library.
 - Every list, table and chart has empty, loading (skeleton, same layout), error (what
   failed, retry) and success states. Empty states follow the panel's `EmptyState` spec.
 - Charts use the theme tokens, label axes with words and units, and never rely on colour

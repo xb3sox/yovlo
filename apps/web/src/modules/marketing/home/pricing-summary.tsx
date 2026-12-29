@@ -28,6 +28,7 @@ export const PricingSummary = async () => {
           {isPlusOnSale() ? (
             <p>
               <b>{t("billing:plan.premium.name")}</b>{" "}
+              {t("billing:plan.premium.short")}{" "}
               {t("billing:plan.premium.description")}
             </p>
           ) : (

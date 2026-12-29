@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { appConfig } from "~/config/app";
 import { authClient } from "~/lib/auth";
@@ -13,6 +13,34 @@ const isSite = (url?: string) =>
   !!url &&
   URL.canParse(url) &&
   new URL(url).origin === new URL(appConfig.url).origin;
+
+const isDashboard = (url?: string) =>
+  isSite(url) && /\/dashboard(\/|$)/.test(new URL(url ?? "").pathname);
+
+/** The user's dashboard is the tab beside the panel. */
+export const useDashboardOpen = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+    let isCurrent = true;
+    const find = async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      if (isCurrent) setIsOpen(isDashboard(tab?.url));
+    };
+    const look = () => void find().catch(() => undefined);
+    look();
+    chrome.tabs.onUpdated.addListener(look);
+    chrome.tabs.onActivated.addListener(look);
+    return () => {
+      isCurrent = false;
+      chrome.tabs.onUpdated.removeListener(look);
+      chrome.tabs.onActivated.removeListener(look);
+    };
+  }, []);
+  return isOpen;
+};
 
 /**
  * Signed in, signed out or paid on the site: the panel follows. It stays

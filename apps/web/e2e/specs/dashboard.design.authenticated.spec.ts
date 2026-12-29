@@ -1,9 +1,40 @@
 import { expect } from "@playwright/test";
 
+import { expectAccessible } from "../helpers/axe";
 import { dismissPreviewConsent } from "../helpers/preview-consent";
 import { test } from "../helpers/worker-user";
 
-// Synthetic, strict anonymous snapshot; no names, chats or real user data.
+/** Synthetic, strict anonymous snapshot; no names, chats or real user data. */
+const snapshot = () => {
+  const now = Date.now();
+  return {
+    goal: {
+      targetDates: 3,
+      datesDone: 1,
+      deadline: new Date(now + 7 * 86_400_000).toISOString(),
+      createdAt: now,
+    },
+    dates: [
+      {
+        stage: "confirmed",
+        at: now,
+        when: new Date(now + 86_400_000).toISOString(),
+      },
+    ],
+    activity: [
+      { kind: "sent", at: now },
+      { kind: "like", at: now },
+      { kind: "date", at: now },
+      ...[3, 7, 4, 8, 5, 9].flatMap((n, i) =>
+        Array.from({ length: n }, (_, j) => ({
+          kind: j % 3 === 0 ? "like" : "sent",
+          at: now - (i + 1) * 86_400_000 - j * 1000,
+        })),
+      ),
+    ],
+  };
+};
+
 test("dashboard prioritizes sync and dates without mobile overflow", async ({
   page,
   baseURL,
@@ -12,36 +43,16 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
     "Synthetic snapshot requires the local test server",
   );
-  const now = Date.now();
+  test.slow(); // nine page loads: over 20 s in Firefox and WebKit
   const response = await page.request.put(`${baseURL}/api/yovlo/sync`, {
-    data: {
-      goal: {
-        targetDates: 3,
-        datesDone: 1,
-        deadline: new Date(now + 7 * 86_400_000).toISOString(),
-        createdAt: now,
-      },
-      dates: [
-        {
-          stage: "confirmed",
-          at: now,
-          when: new Date(now + 86_400_000).toISOString(),
-        },
-      ],
-      activity: [
-        { kind: "sent", at: now },
-        { kind: "like", at: now },
-        { kind: "date", at: now },
-        ...[3, 7, 4, 8, 5, 9].flatMap((n, i) =>
-          Array.from({ length: n }, (_, j) => ({
-            kind: j % 3 === 0 ? "like" : "sent",
-            at: now - (i + 1) * 86_400_000 - j * 1000,
-          })),
-        ),
-      ],
-    },
+    data: snapshot(),
   });
   expect(response.ok()).toBe(true);
+  const total = (label: string) =>
+    page
+      .locator("dl > div")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .locator("dd");
   for (const size of [
     { width: 320, height: 780 },
     { width: 390, height: 844 },
@@ -60,6 +71,9 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await expect(
       page.getByRole("heading", { name: /Last synced/ }),
     ).toBeVisible();
+    await expect(
+      page.getByText("Linked to the extension", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(/Data may be out of date/)).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Open Tinder" }),
@@ -69,57 +83,11 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await expect(
       page.getByText("Upcoming dates", { exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("group", { name: "Activity over time" }),
-    ).toBeVisible();
-    await expect(
-      page.locator("[data-slot=chart] .recharts-surface").first(),
-    ).toBeVisible();
-    await page
-      .locator(".recharts-bar-rectangle")
-      .filter({ visible: true })
-      .first()
-      .hover();
-    await expect(page.locator(".recharts-tooltip-wrapper")).toBeVisible();
-    await page.mouse.move(0, 0);
-    const activityChart = page.getByRole("group", {
-      name: "Activity over time",
-      exact: true,
-    });
-    if (size.width < 640) {
-      const metric = activityChart.getByRole("combobox");
-      await expect(metric).toHaveValue("sent");
-      await metric.selectOption("dates");
-      await expect(
-        activityChart.getByRole("columnheader", {
-          name: "Confirmed dates",
-          exact: true,
-        }),
-      ).toHaveCount(1);
-      await metric.selectOption("all");
-    } else {
-      await activityChart
-        .getByRole("button", { name: "Messages", exact: true })
-        .click();
-      await expect(
-        activityChart.getByRole("button", { name: "Messages", exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        activityChart.getByRole("columnheader", {
-          name: "Confirmed dates",
-          exact: true,
-        }),
-      ).toHaveCount(0);
-      await activityChart
-        .getByRole("button", { name: "All", exact: true })
-        .click();
-    }
-    await expect(
-      activityChart.getByRole("columnheader", {
-        name: "Confirmed dates",
-        exact: true,
-      }),
-    ).toHaveCount(1);
+    // Likes are not messages: 23 of the 38 entries were sent, one is a date.
+    await expect(total("Messages")).toHaveText("23");
+    await expect(total("Confirmed dates")).toHaveText("1");
+    const plan = page.getByRole("link", { name: /Free drafts left/ });
+    await expect(plan).toHaveAttribute("href", "/dashboard/settings/billing");
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
     );
@@ -127,7 +95,7 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await dismissPreviewConsent(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     if (size.width === 1440) {
-      const rect = await activityChart.boundingBox();
+      const rect = await plan.boundingBox();
       expect(rect && rect.y + rect.height <= size.height).toBe(true);
     }
     await page.screenshot({
@@ -202,9 +170,7 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await (await page.request.get(`${baseURL}/api/yovlo/sync`)).json(),
   ).toBeNull();
   await page.goto("/dashboard");
-  await expect(
-    page.getByText("Nothing synced yet", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Not linked yet", { exact: true })).toBeVisible();
   await dismissPreviewConsent(page);
   await page.screenshot({
     path: testInfo.outputPath("dashboard-empty.png"),
@@ -212,3 +178,110 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     animations: "disabled",
   });
 });
+
+test("the dashboard finds out by itself that it was linked", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+    "Synthetic snapshot requires the local test server",
+  );
+  await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+    headers: { Origin: baseURL! },
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByText("Not linked yet", { exact: true })).toBeVisible();
+  const linked = await page.request.put(`${baseURL}/api/yovlo/sync`, {
+    data: { goal: null, dates: [], activity: [] },
+  });
+  expect(linked.ok()).toBe(true);
+  await expect(
+    page.getByText("Linked to the extension", { exact: true }),
+  ).toBeVisible({ timeout: 20_000 });
+  await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+    headers: { Origin: baseURL! },
+  });
+});
+
+test("a dashboard left open stops asking whether it was linked", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+    "Synthetic snapshot requires the local test server",
+  );
+  await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+    headers: { Origin: baseURL! },
+  });
+  await page.clock.install();
+  await page.goto("/dashboard");
+  await expect(page.getByText("Not linked yet", { exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  let reads = 0;
+  page.on("request", (request) => {
+    if (
+      request.headers().rsc &&
+      new URL(request.url()).pathname.endsWith("/dashboard")
+    )
+      reads += 1;
+  });
+  await page.clock.runFor(11_000);
+  await expect.poll(() => reads).toBeGreaterThan(0);
+  // Without a limit this would be about 120 reads.
+  await page.clock.runFor(20 * 60_000);
+  await page.waitForLoadState("networkidle");
+  expect(reads).toBeLessThan(40);
+});
+
+for (const [locale, colorScheme] of [
+  ["en", "light"],
+  ["ar", "dark"],
+] as const) {
+  test(`dashboard pages are accessible (${locale}, ${colorScheme})`, async ({
+    page,
+    baseURL,
+  }) => {
+    test.skip(
+      !baseURL ||
+        !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+      "Synthetic snapshot requires the local test server",
+    );
+    test.slow(); // four pages with every row open
+    await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+      headers: { Origin: baseURL! },
+    });
+    await page
+      .context()
+      .addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+    await page.goto("/dashboard");
+    await dismissPreviewConsent(page);
+    await page.evaluate(
+      (theme) => localStorage.setItem("theme", theme),
+      colorScheme,
+    );
+    const check = async (path: string) => {
+      await page.goto(`/dashboard${path}`);
+      await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+      await page.waitForLoadState("networkidle");
+      for (const row of await page.locator("main details > summary").all()) {
+        await row.click();
+      }
+      await expectAccessible(page);
+    };
+    // Home has two states: not linked yet, and linked with everything on it.
+    await check("");
+    const linked = await page.request.put(`${baseURL}/api/yovlo/sync`, {
+      data: snapshot(),
+    });
+    expect(linked.ok()).toBe(true);
+    await check("");
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await check("/settings");
+    await check("/settings/billing");
+    await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+      headers: { Origin: baseURL! },
+    });
+  });
+}

@@ -6,15 +6,7 @@ import { useTranslation } from "@workspace/i18n";
 import { cn } from "@workspace/ui";
 import { Switch } from "@workspace/ui-web/switch";
 
-import {
-  SettingsCard,
-  SettingsCardHeader,
-  SettingsCardTitle,
-  SettingsCardDescription,
-  SettingsCardContent,
-  SettingsCardFooter,
-} from "~/modules/common/layout/dashboard/settings-card";
-
+import { SettingsDetails } from "../../rows";
 import { RequirePassword } from "../require-password";
 import { BackupCodesTile } from "./backup-codes/backup-codes";
 import { useBackupCodes } from "./backup-codes/use-backup-codes";
@@ -58,31 +50,29 @@ export const TwoFactorAuthentication = () => {
   );
 
   return (
-    <SettingsCard className="h-fit w-full overflow-hidden">
-      <SettingsCardHeader className="flex flex-row items-start justify-between gap-2">
-        <div className="space-y-1.5">
-          <SettingsCardTitle>{t("account.twoFactor.title")}</SettingsCardTitle>
-          <SettingsCardDescription>
-            {t("account.twoFactor.description")}
-          </SettingsCardDescription>
-        </div>
-
+    <SettingsDetails
+      title={t("account.twoFactor.title")}
+      value={t(enabled ? "enabled" : "disabled")}
+      description={t("account.twoFactor.description")}
+    >
+      <div className="flex items-center justify-between gap-4 rounded-md border p-4">
+        <span className="text-sm font-medium">
+          {t("account.twoFactor.title")}
+        </span>
         <TwoFactorSwitch
           onSubmit={enabled ? onDisable : onEnable}
           open={twoFactorOpen}
           onOpenChange={setTwoFactorOpen}
         />
-        <TotpModal open={totpOpen} onOpenChange={setTotpOpen} />
-      </SettingsCardHeader>
-
-      <SettingsCardContent className="space-y-4">
-        <TotpTile />
-        <BackupCodesTile />
-      </SettingsCardContent>
-      <SettingsCardFooter>
-        <span>{t("account.twoFactor.info")}</span>
-      </SettingsCardFooter>
-    </SettingsCard>
+      </div>
+      <TotpModal open={totpOpen} onOpenChange={setTotpOpen} />
+      {enabled ? (
+        <>
+          <TotpTile />
+          <BackupCodesTile />
+        </>
+      ) : null}
+    </SettingsDetails>
   );
 };
 

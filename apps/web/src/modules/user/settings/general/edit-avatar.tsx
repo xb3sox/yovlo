@@ -14,21 +14,14 @@ import {
   AvatarFormPreview,
   AvatarFormRemoveButton,
 } from "~/modules/common/avatar-form";
-import {
-  SettingsCard,
-  SettingsCardDescription,
-  SettingsCardFooter,
-  SettingsCardHeader,
-  SettingsCardTitle,
-} from "~/modules/common/layout/dashboard/settings-card";
 
 import { user } from "../../lib/api";
+import { SettingsRow } from "../rows";
 
 import type { User } from "@workspace/auth";
 
 interface EditAvatarProps {
   readonly user: User;
-  readonly compact?: boolean;
 }
 
 export const EditAvatar = memo<EditAvatarProps>((props) => {
@@ -39,52 +32,38 @@ export const EditAvatar = memo<EditAvatarProps>((props) => {
   const updateUser = useMutation(user.mutations.update);
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader className="block">
-        <AvatarForm
-          id={props.user.id}
-          scope="user"
-          image={props.user.image}
-          update={(image) => updateUser.mutateAsync({ image })}
-        >
-          <div className="relative float-end ms-3 mb-2">
-            <AvatarFormInput
-              onUpload={() => {
-                toast.add({
-                  title: t("account.avatar.update.success"),
-                  type: "success",
-                });
-                router.refresh();
-              }}
-            >
-              <AvatarFormPreview
-                className={props.compact ? "size-12" : undefined}
-              />
-            </AvatarFormInput>
-
-            <AvatarFormRemoveButton
-              onRemove={() => {
-                toast.add({
-                  title: t("account.avatar.remove.success"),
-                  type: "success",
-                });
-                router.refresh();
-              }}
-            />
-          </div>
-          <SettingsCardTitle>{t("avatar")}</SettingsCardTitle>
-          <SettingsCardDescription className="py-1.5 whitespace-pre-line">
-            {t("account.avatar.description")}
-          </SettingsCardDescription>
-
-          <AvatarFormErrorMessage className="mt-1" />
-        </AvatarForm>
-      </SettingsCardHeader>
-
-      {!props.compact && (
-        <SettingsCardFooter>{t("account.avatar.info")}</SettingsCardFooter>
-      )}
-    </SettingsCard>
+    <AvatarForm
+      id={props.user.id}
+      scope="user"
+      image={props.user.image}
+      update={(image) => updateUser.mutateAsync({ image })}
+    >
+      <SettingsRow label={t("avatar")}>
+        <AvatarFormErrorMessage className="me-auto" />
+        <div className="relative">
+          <AvatarFormInput
+            onUpload={() => {
+              toast.add({
+                title: t("account.avatar.update.success"),
+                type: "success",
+              });
+              router.refresh();
+            }}
+          >
+            <AvatarFormPreview className="size-12" />
+          </AvatarFormInput>
+          <AvatarFormRemoveButton
+            onRemove={() => {
+              toast.add({
+                title: t("account.avatar.remove.success"),
+                type: "success",
+              });
+              router.refresh();
+            }}
+          />
+        </div>
+      </SettingsRow>
+    </AvatarForm>
   );
 });
 

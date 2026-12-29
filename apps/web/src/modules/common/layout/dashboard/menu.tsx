@@ -31,11 +31,6 @@ export const dashboardMenu: Menu = [
                 icon: <Icons.Settings />,
               },
               {
-                title: "security",
-                href: pathsConfig.dashboard.user.settings.security,
-                icon: <Icons.Lock />,
-              },
-              {
                 title: "billing",
                 href: pathsConfig.dashboard.user.settings.billing,
                 icon: <Icons.CreditCard />,

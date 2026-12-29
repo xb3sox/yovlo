@@ -30,7 +30,7 @@ const COPY = {
     signIn: "Sign in",
     signInToDelete: "Sign in to delete your account",
     confirmDelete: "Delete this account?",
-    deleteCta: "Delete Account",
+    deleteCta: "Delete account",
     sendDelete: "Send confirmation link",
     switchAccount: "Use another account",
     deleted: "Your account is deleted",
@@ -200,6 +200,7 @@ for (const locale of ["en", "ar"] as const) {
 
     const requestDeletion = async (page: Page, email: string) => {
       await page.goto(pathsConfig.dashboard.user.settings.index);
+      await page.locator("summary", { hasText: copy.deleteCta }).click();
       await page.getByRole("button", { name: copy.deleteCta }).click();
       await page.getByRole("button", { name: copy.sendDelete }).click();
       return linkFrom(email, "delete-user/callback");

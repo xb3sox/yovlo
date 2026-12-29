@@ -185,6 +185,9 @@ for (const [locale, copy] of Object.entries(COPY)) {
         `${copy.path}${pathsConfig.dashboard.user.settings.security}`,
       );
       await page.waitForLoadState("networkidle");
+      await page
+        .locator("details:has(#user-edit-password-form) > summary")
+        .click();
       // The session ends in another tab.
       await page.locator("#user-current-password").fill(PASSWORD);
       await page.locator("#user-new-password").fill(`${PASSWORD}2`);
@@ -206,6 +209,14 @@ for (const [locale, copy] of Object.entries(COPY)) {
       );
       const toast = page.locator("[data-slot=toast]");
       const add = page.getByRole("button", { name: copy.addPasskey });
+      const passkeys = page
+        .locator("details", {
+          has: page.getByRole("button", {
+            name: copy.addPasskey,
+            includeHidden: true,
+          }),
+        })
+        .locator("> summary");
       await signUp(page, copy);
       const cdp = await context.newCDPSession(page);
       await cdp.send("WebAuthn.enable");
@@ -222,6 +233,8 @@ for (const [locale, copy] of Object.entries(COPY)) {
       await page.goto(
         `${copy.path}${pathsConfig.dashboard.user.settings.security}`,
       );
+
+      await passkeys.click();
 
       // Closing the prompt is their choice, not a problem.
       await page.evaluate(() => {
@@ -244,6 +257,7 @@ for (const [locale, copy] of Object.entries(COPY)) {
       await add.click();
       await expect(toast).toHaveCount(1);
       await page.reload();
+      await passkeys.click();
       await add.click();
       await expect(toast).toContainText(copy.alreadyAdded);
 

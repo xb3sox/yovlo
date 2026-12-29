@@ -31,11 +31,10 @@ import type { User } from "@workspace/auth";
 interface UserNavigationProps {
   readonly user: User;
   readonly compact?: boolean;
-  readonly onSettings?: () => void;
 }
 
 export const UserNavigation = memo<UserNavigationProps>(
-  ({ user, compact = false, onSettings }) => {
+  ({ user, compact = false }) => {
     const { t, i18n } = useTranslation(["common", "auth"]);
     const toggleTheme = useToggleTheme();
     const router = useRouter();
@@ -143,13 +142,7 @@ export const UserNavigation = memo<UserNavigationProps>(
                 <TurboLink
                   href={pathsConfig.dashboard.user.settings.index}
                   className="flex w-full cursor-pointer items-center gap-1.5"
-                  onClick={(event) => {
-                    setOpenMobile(false);
-                    if (onSettings) {
-                      event.preventDefault();
-                      onSettings();
-                    }
-                  }}
+                  onClick={() => setOpenMobile(false)}
                 >
                   <Icons.Settings className="size-4" />
                   {t("settings")}

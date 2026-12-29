@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test";
 
 import { dismissPreviewConsent } from "../helpers/preview-consent";
 
-test("approved dashboard navigation and settings dialog preserves direct routes", async ({
+import type { Page } from "@playwright/test";
+
+const isTooWide = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+
+test("three plain links lead everywhere, and settings are on one page", async ({
   page,
   baseURL,
 }, testInfo) => {
@@ -14,119 +19,83 @@ test("approved dashboard navigation and settings dialog preserves direct routes"
   await page.goto("/dashboard");
   await dismissPreviewConsent(page);
   const nav = page.locator('[data-slot="sidebar-content"]');
-  const settings = nav.getByRole("button", { name: "Settings", exact: true });
-  await expect(settings).toBeVisible();
-  await settings.click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(dialog.getByRole("tab", { name: "General" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await expect(dialog.locator("#user-edit-name")).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText([
+    "Home",
+    "Billing",
+    "Settings",
+  ]);
+  for (const [name, url] of [
+    ["Settings", /\/dashboard\/settings$/],
+    ["Billing", /\/dashboard\/settings\/billing$/],
+    ["Home", /\/dashboard$/],
+  ] as const) {
+    const link = nav.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(page).toHaveURL(url);
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(nav.locator("[aria-current=page]")).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    expect(await isTooWide(page)).toBe(false);
+  }
+
+  // The old security address still works, and keeps what came with it.
+  await page.goto("/dashboard/settings/security?error=test");
+  await expect(page).toHaveURL(/\/dashboard\/settings\?error=test$/);
+  await expect(page.locator("#user-edit-name")).toBeVisible();
+  await expect(page.locator("#user-edit-email")).toBeVisible();
   await page.screenshot({
     animations: "disabled",
-    path: testInfo.outputPath("general-dialog.png"),
+    fullPage: true,
+    path: testInfo.outputPath("settings.png"),
   });
-  await dialog.getByRole("tab", { name: "Security" }).click();
-  await expect(
-    dialog.getByText("Active Sessions", { exact: true }).first(),
-  ).toBeVisible();
-  await page.screenshot({
-    animations: "disabled",
-    path: testInfo.outputPath("security-summary.png"),
-  });
-  await dialog.getByText("Active Sessions", { exact: true }).first().click();
+  await page.locator("summary", { hasText: "Devices" }).click();
   const browserLabel = testInfo.project.name.startsWith("firefox")
     ? /Firefox/
     : testInfo.project.name.startsWith("safari")
       ? /Safari/
       : /Chrome/;
   await expect(
-    dialog.getByText(browserLabel).filter({ visible: true }).first(),
+    page.getByText(browserLabel).filter({ visible: true }).first(),
+  ).toBeVisible();
+  for (const name of [
+    "Password",
+    "Two-step sign-in",
+    "Connected accounts",
+    "Delete account",
+  ])
+    await page.locator("summary", { hasText: name }).click();
+  await expect(
+    page.getByRole("switch", { name: "Two-step sign-in" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Delete account", exact: true }),
   ).toBeVisible();
   await page.screenshot({
     animations: "disabled",
-    path: testInfo.outputPath("security-dialog.png"),
+    fullPage: true,
+    path: testInfo.outputPath("settings-open.png"),
   });
-  await dialog.getByRole("tab", { name: "Billing" }).click();
-  await expect(
-    dialog.getByRole("link", { name: "Pricing", exact: true }),
-  ).toHaveAttribute("href", "/pricing");
-  await page.screenshot({
-    animations: "disabled",
-    path: testInfo.outputPath("billing-dialog.png"),
-  });
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(settings).toBeFocused();
-  for (const [name, url] of [
-    ["General", "/dashboard/settings"],
-    ["Security", "/dashboard/settings/security"],
-    ["Billing", "/dashboard/settings/billing"],
-  ] as const) {
-    await page.goto(url);
-    const links = page.getByRole("navigation", {
-      name: "Settings",
-      exact: true,
-    });
-    await expect(
-      links.getByRole("link", { name, exact: true }),
-    ).toHaveAttribute("aria-current", "page");
-    await expect(dialog).toHaveCount(0);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
-      ),
-    ).toBe(false);
-  }
+
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/dashboard");
-  await dismissPreviewConsent(page);
   await page
     .locator('[data-slot="personal-mobile-nav"]')
-    .getByRole("button", { name: "Settings", exact: true })
+    .getByRole("link", { name: "Settings", exact: true })
     .click();
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator("#user-edit-name")).toBeVisible();
-  await expect
-    .poll(async () =>
-      Math.abs(
-        Math.round((await dialog.boundingBox())?.width ?? 0) -
-          (await page.evaluate(() => document.documentElement.clientWidth)),
-      ),
-    )
-    .toBeLessThanOrEqual(1);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth > innerWidth,
-    ),
-  ).toBe(false);
+  await expect(page.locator("#user-edit-name")).toBeVisible();
+  expect(await isTooWide(page)).toBe(false);
   await page.screenshot({
     animations: "disabled",
-    path: testInfo.outputPath("mobile-general.png"),
+    path: testInfo.outputPath("mobile-settings.png"),
   });
-  await dialog.getByRole("tab", { name: "Security" }).click();
-  await page.screenshot({
-    animations: "disabled",
-    path: testInfo.outputPath("mobile-security.png"),
-  });
-  await dialog.getByRole("tab", { name: "General" }).click();
-  await dialog.getByRole("button", { name: "العربية", exact: true }).click();
+  await page.getByRole("button", { name: "العربية", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  if (!(await dialog.isVisible())) {
-    await page
-      .locator('[data-slot="personal-mobile-nav"]')
-      .getByRole("button")
-      .click();
-  }
-  await expect(dialog).toBeVisible();
+  await expect(page.locator("#user-edit-name")).toBeVisible();
+  expect(await isTooWide(page)).toBe(false);
   await page.screenshot({
     animations: "disabled",
-    path: testInfo.outputPath("mobile-ar-dialog.png"),
+    path: testInfo.outputPath("mobile-ar-settings.png"),
   });
-  await page.keyboard.press("Escape");
   await page
     .context()
     .addCookies([{ name: "locale", value: "en", url: baseURL! }]);

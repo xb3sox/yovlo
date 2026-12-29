@@ -4,6 +4,8 @@ import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
+import { useAccount } from "~/modules/yovlo/lib/account";
+import { useDashboardOpen } from "~/modules/yovlo/lib/account-watch";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
@@ -15,6 +17,7 @@ import {
   useSavedSettings,
   useSiteConversations,
   useSwipeNotice,
+  useSyncOfferClosed,
   useT,
   useTinderChanged,
   useTinderLoggedOut,
@@ -24,6 +27,7 @@ import { outboxOp } from "~/modules/yovlo/lib/outbox";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { isSlotUnsure } from "~/modules/yovlo/lib/sends";
 import { hasAuto, storage } from "~/modules/yovlo/lib/storage";
+import { setCloudSync, useCloudCopy } from "~/modules/yovlo/lib/sync";
 import { setPaused } from "~/modules/yovlo/lib/telemetry";
 
 import { AI_NEED_TEXT, AiNotice } from "./ai-notice";
@@ -124,6 +128,7 @@ const useStatus = (
     !region && (wasMoved || hasAuto(saved.actions)),
     SHOW_AFTER_MS,
   );
+  const linksFor = useSyncOffer(isHome);
   const hadSwipe = useSwipeNotice();
   const hadLevels = useRepliesNotice();
   const { paused } = useAutomation();
@@ -155,6 +160,8 @@ const useStatus = (
         }
       />
     );
+  // On the dashboard Tinder is often closed: this is what helps there.
+  if (linksFor) return <SyncOffer userId={linksFor} />;
   // With no chats to show, home says it in full.
   if (isHome && away && hasChats)
     return (
@@ -304,6 +311,40 @@ const DeliveryCheck = ({
         {t("chat.checked")}
       </Button>
     </Card>
+  );
+};
+
+/** Whose dashboard is open beside the panel and not linked yet. */
+const useSyncOffer = (isHome: boolean) => {
+  const { user } = useAccount();
+  const { isOn } = useCloudCopy();
+  const isClosed = useSyncOfferClosed();
+  const isDashboardOpen = useDashboardOpen();
+  const hasAiProblem = useAiOk() === false;
+  return isHome && isDashboardOpen && !isOn && !isClosed && !hasAiProblem
+    ? user?.id
+    : undefined;
+};
+
+/** One tap links it: nothing goes up before that. */
+const SyncOffer = ({ userId }: { userId: string }) => {
+  const { t } = useT();
+  return (
+    <Notice
+      icon={<Icons.RefreshCw />}
+      title={t("settings.syncOffer")}
+      text={t("settings.syncDesc")}
+      action={
+        <Button
+          size="lg"
+          className="w-full"
+          onClick={() => void setCloudSync(userId, true)}
+        >
+          {t("settings.syncOn")}
+        </Button>
+      }
+      onClose={() => void storage.closeSyncOffer()}
+    />
   );
 };
 

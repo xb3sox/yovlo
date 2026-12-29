@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 
-import { Button } from "@workspace/ui-web/button";
+import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
@@ -11,11 +11,13 @@ import {
   SheetTitle,
 } from "@workspace/ui-web/sheet";
 
+import { PRICING_URL } from "~/modules/yovlo/components/panel/account";
 import {
   Card,
   ScreenHeader,
   SwitchRow,
   Tile,
+  useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
@@ -26,6 +28,7 @@ import {
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
 import { likesToday } from "~/modules/yovlo/lib/likes";
+import { markCheckout } from "~/modules/yovlo/lib/plan-refresh";
 import {
   isAllOff,
   LIKES_ASK_OVER,
@@ -55,6 +58,7 @@ export const Autopilot = () => {
           </p>
         </Card>
       )}
+      <NeedsAi />
       <Card className="flex flex-col gap-4">
         <WriteDrafts />
         {automation ? (
@@ -84,23 +88,55 @@ export const Autopilot = () => {
   );
 };
 
+/** No AI may write unasked: why, once, with the way on. */
+const NeedsAi = () => {
+  const { t } = useT();
+  const nav = useNav();
+  const { canSendAlone, freeDrafts, plusOnSale } = useAiNeed();
+  if (canSendAlone) return null;
+  return (
+    <Card className="flex flex-col gap-3">
+      <span className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">{t("autopilot.aiTitle")}</span>
+        <span className="text-muted-foreground text-sm">
+          {t(freeDrafts ? "autopilot.aiFree" : "autopilot.needsAi")}
+        </span>
+      </span>
+      <Button
+        size="lg"
+        onClick={() => nav.open({ screen: "settings", page: "ai" })}
+      >
+        <Icons.Sparkles /> {t("ai.connect")}
+      </Button>
+      {plusOnSale ? (
+        <a
+          href={PRICING_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => markCheckout()}
+          className={buttonVariants({ size: "lg", variant: "outline" })}
+        >
+          {t("account.upgrade")}
+        </a>
+      ) : null}
+    </Card>
+  );
+};
+
 /** Drafts wait for the user's Send; this one needs no yes. */
 const WriteDrafts = () => {
   const { t } = useT();
   const settings = useSettings();
   const { actions } = settings;
-  const { canSendAlone } = useAiNeed();
   return (
     <SwitchRow
       id="write-drafts"
       icon={<Icons.Pencil />}
       label={t("autopilot.drafts")}
       desc={t(
-        !canSendAlone
-          ? "autopilot.needsAi"
-          : sendsReplies(settings)
-            ? "autopilot.draftsDescAuto"
-            : "autopilot.draftsDesc",
+        sendsReplies(settings)
+          ? "autopilot.draftsDescAuto"
+          : "autopilot.draftsDesc",
       )}
       checked={!isAllOff(actions)}
       onCheckedChange={(on) => {
@@ -294,7 +330,7 @@ const SendReplies = () => {
       id="send-replies"
       icon={<Icons.MessageCircle />}
       label={t("autopilot.send")}
-      desc={t(canSendAlone ? "autopilot.sendDesc" : "autopilot.needsAi")}
+      desc={t("autopilot.sendDesc")}
       isOn={isOn}
       // Turning it off always works.
       disabled={!canSendAlone && !isOn}

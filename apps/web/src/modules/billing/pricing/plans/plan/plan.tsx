@@ -294,11 +294,7 @@ export const Plan = memo<PlanProps>(({ plan }) => {
 
             <Price variant={variant} discount={discount} />
 
-            <p className="text-sm">
-              {isKey(plan.description, i18n, "billing")
-                ? t(plan.description)
-                : plan.description}
-            </p>
+            <p className="text-sm">{t(`billing:plan.${plan.id}.short`)}</p>
           </div>
 
           <Tiers variant={variant} discount={discount} />
@@ -331,6 +327,14 @@ export const Plan = memo<PlanProps>(({ plan }) => {
               </div>
             ))}
           </div>
+
+          {/* Read before choosing, so in plain sight here. */}
+          <p className="text-muted-foreground text-xs text-pretty">
+            <span className="font-medium">{t("billing:plan.sent")}: </span>
+            {isKey(plan.description, i18n, "billing")
+              ? t(plan.description)
+              : plan.description}
+          </p>
 
           <div className="mt-auto flex flex-col gap-2">
             {"trialDays" in variant &&
