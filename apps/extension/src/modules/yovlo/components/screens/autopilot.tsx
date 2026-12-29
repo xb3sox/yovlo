@@ -31,6 +31,7 @@ import {
 import {
   isSkippedOut,
   likesToday,
+  SKIP_AGE,
   SKIP_GOAL,
   SKIP_SCAM,
 } from "~/modules/yovlo/lib/likes";
@@ -293,9 +294,11 @@ const Skipped = ({ why }: { why: Record<string, number> }) => {
   const nameOf = (rule: string) =>
     rule === SKIP_GOAL
       ? t("like.why.goal")
-      : rule === SKIP_SCAM
-        ? t("like.why.scam")
-        : dealBreakerLabel(rule, t);
+      : rule === SKIP_AGE
+        ? t("like.why.age")
+        : rule === SKIP_SCAM
+          ? t("like.why.scam")
+          : dealBreakerLabel(rule, t);
   const rules = Object.entries(why).sort(([, a], [, b]) => b - a);
   return rules.length ? (
     <p className="text-muted-foreground text-xs wrap-anywhere">

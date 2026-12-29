@@ -7,6 +7,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 import { checkDone } from "./checked.fake";
 import {
   LIKE_GAP_MS,
+  SKIP_AGE,
   SKIP_GOAL,
   SKIP_SCAM,
   dayOf,
@@ -248,6 +249,7 @@ describe("who gets a like", () => {
     expect(why("Social smoker")).toBe("smoker");
     expect(why("Looking for\nNew friends")).toBe(SKIP_GOAL);
     expect(why("Trade bitcoin with me")).toBe(SKIP_SCAM);
+    expect(why("Sara 18\nI'm actually 16, loves dogs")).toBe(SKIP_AGE);
     expect(why("Coffee and hikes")).toBeNull();
   });
 

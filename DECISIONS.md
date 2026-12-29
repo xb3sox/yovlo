@@ -2,6 +2,13 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-30 - Some chats are never automatic
+
+- **Status:** Proposed, waits for the owner's merge. Adds one skip to "Automatic likes skip only for the user's own rules" below.
+- **Decision:** nothing is drafted or sent by itself in a chat that asked to stop, or while the other person asks who is writing or brings bad news. Someone who says they are 13 to 17 is flagged for good, with no "Mark as safe", and automatic likes skip such a profile.
+- **Why:** with replies on Auto the older rules let a message go out in each of these cases.
+- **Limits:** word rules in English, Spanish and Arabic, so both misses and false alarms are possible. After a false age alarm the chat goes on in Tinder.
+
 ## 2026-12-29 - Automatic likes skip only for the user's own rules
 
 - **Status:** Accepted (owner). Changes "Skips only" in "Automatic likes come back as their own switch" below.

@@ -850,12 +850,9 @@ const Suggestion = ({
   const isTight = isStuck && need === "cloudOff" && canTry;
   // Nothing to ask before the first word.
   const canAsk = c.messages.length > 0;
-  // Autopilot left this one to the user: say why.
+  // YOVLO drafts and sends nothing by itself here: say why.
   const why = yourTurn(c);
-  const sendsReplies = [
-    settings.actions.chat,
-    settings.actions.followUp,
-  ].includes("auto");
+  const isAutomatic = settings.actions.chat !== "off";
 
   // One tree with or without a draft, so one that arrives while the user is
   // typing never remounts the box (and drops their focus).
@@ -1040,7 +1037,7 @@ const Suggestion = ({
           />
         </Card>
       ) : null}
-      {why && sendsReplies ? (
+      {why && isAutomatic ? (
         <p className="text-xs">{t(`chat.${why}Waits`)}</p>
       ) : null}
       <p

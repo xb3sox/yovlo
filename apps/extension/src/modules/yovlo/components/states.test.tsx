@@ -1005,7 +1005,7 @@ describe("Autopilot here", () => {
   });
 });
 
-describe("a chat Autopilot leaves to the user", () => {
+describe("a chat YOVLO leaves to the user", () => {
   const said = (content: string, rest: Partial<Conversation> = {}) =>
     person("noa", "Noa", { messages: [{ role: "them", content }], ...rest });
   const open = async (chat: Conversation, actions: object) => {
@@ -1026,7 +1026,9 @@ describe("a chat Autopilot leaves to the user", () => {
     ["Are you a bot?", en.chat.personalWaits],
   ])("says why: %s", async (text, why) => {
     expect(await open(said(text), MODES.autopilot)).toContain(why);
-    expect(await open(said(text), MODES.copilot)).not.toContain(why);
+    expect(await open(said(text), MODES.copilot)).toContain(why);
+    const off = { ...MODES.copilot, chat: "off" };
+    expect(await open(said(text), off)).not.toContain(why);
   });
 
   it("under 18: a warning, and no way to write or to mark it safe", async () => {
