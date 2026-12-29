@@ -526,7 +526,7 @@ const ANGLES =
  * this chat only, and it leaves them something to come back to.
  */
 const ANSWER_FIRST =
-  "Answer what they said first, reading it with the whole chat, not alone. Then leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans). Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask about the user and the answer isn't written here, don't make one up: keep it light. If they are saying goodnight or goodbye, just say it back warmly.";
+  "Answer what they said first, reading it with the whole chat, not alone. Then leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans). Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask about the user and the answer isn't written here, don't make one up: keep it light. If they share bad news, only be warm: no jokes, no advice. If they are saying goodnight or goodbye, just say it back warmly.";
 
 /** Why the first try wasn't used, so the second one isn't the same. */
 const betterThan = (tried: string, why: string) =>

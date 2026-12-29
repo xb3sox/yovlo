@@ -43,11 +43,15 @@ describe("the stage of a chat", () => {
   it("stops interviewing once the answers get short", () => {
     expect(stageOf(chat(...turns(5, "yeah")))).toBe("fading");
   });
-  it("two questions in a row are enough, in Arabic too", () => {
-    const line = "don't ask one now";
-    expect(aimOf(chat(...turns(2, "hm", "why?")))).toContain(line);
-    expect(aimOf(chat(...turns(2, "اي", "ليش؟")))).toContain(line);
-    expect(aimOf(chat(["me", "why?"], ...turns(1, "hm")))).not.toContain(line);
+  it("an answered question is not followed by another, in Arabic too", () => {
+    const line = "ask nothing this time";
+    expect(aimOf(chat(["me", "why?"], ["them", "hm"]))).toContain(line);
+    expect(aimOf(chat(["me", "ليش؟"], ["them", "اي"]))).toContain(line);
+    // They asked back, or the user said something instead.
+    const back = chat(["me", "why?"], ["them", "hm"], ["them", "and you?"]);
+    expect(aimOf(back)).not.toContain(line);
+    expect(aimOf(chat(["me", "ok"], ["them", "hm"]))).not.toContain(line);
+    expect(aimOf(chat(["them", "hm"]))).not.toContain(line);
   });
 });
 

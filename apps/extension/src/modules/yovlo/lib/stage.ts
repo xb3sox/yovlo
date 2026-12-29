@@ -25,18 +25,26 @@ const AIM: Record<Stage, string> = {
 
 const asks = (text: string) => /[?؟]/.test(text);
 
-/** Two questions in a row already: a third one is an interview. */
-const askedTwice = ({ messages }: Conversation) => {
-  const mine = messages.filter((m) => m.role === "me").slice(-2);
-  return mine.length === 2 && mine.every((m) => asks(m.content));
+/**
+ * They answered the user's question and asked nothing: one more question is an
+ * interview. Counted here, since an AI told "not every time" asks every time.
+ */
+const isAnswered = ({ messages }: Conversation) => {
+  const lastMine = messages.findLastIndex((m) => m.role === "me");
+  const theirs = messages.slice(lastMine + 1);
+  return (
+    theirs.length > 0 &&
+    asks(messages[lastMine]?.content ?? "") &&
+    !theirs.some((m) => asks(m.content))
+  );
 };
 
 /** Where this chat is, and what the next reply should do for it. */
 export const aimOf = (c: Conversation, now = Date.now()) =>
   [
     AIM[stageOf(c, now)],
-    askedTwice(c)
-      ? "The user's last two messages were questions: don't ask one now, say something they will want to answer."
+    isAnswered(c)
+      ? "They just answered the user's question, so ask nothing this time: no question mark. React, then say something of the user's own they will want to answer: a tease, a guess or an opinion."
       : "",
   ]
     .filter(Boolean)

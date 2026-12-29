@@ -415,7 +415,7 @@ test("an option that went out is not sent twice from a reopened panel", async ({
   });
   await page.reload();
   await page.locator('[data-match="m-chat"]').click();
-  await page.getByRole("button", { name: "Another", exact: true }).click();
+  await page.getByRole("button", { name: en.chat.versionAfter }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator("#state-m-chat")).toHaveText(/Sending/);
   // Tinder takes it, but YOVLO never reads the chat again.
