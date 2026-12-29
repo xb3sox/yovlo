@@ -215,13 +215,13 @@ export const useAiErrorText = () => {
   const pause = useWatch<CloudPause | null>(KEYS.cloudPause, null);
   return (key: DraftErrorKey) => {
     if (key !== "ai.err.limit") return t(key);
-    if (!pause?.isLimit) return t("ai.err.rate");
+    if (!pause?.limitUntil) return t("ai.err.rate");
     const when = new Intl.DateTimeFormat(intlLocale(locale), {
       day: "numeric",
       month: "short",
       hour: "numeric",
       minute: "2-digit",
-    }).format(pause.until);
+    }).format(pause.limitUntil);
     return t(key, { when });
   };
 };

@@ -133,11 +133,8 @@ export const useAccount = () => {
 
 const dropOtherConsent = async (userId: string) => {
   const consent = await storage.getCloudConsent();
-  if (consent !== null && consent !== userId) {
+  if (consent !== null && consent !== userId)
     await storage.setCloudConsent(null);
-    // Its limit or pause is not this account's.
-    await storage.setCloudPause(null);
-  }
   const free = await storage.getFreeConsent();
   if (free !== null && free !== userId) await storage.setFreeConsent(null);
 };

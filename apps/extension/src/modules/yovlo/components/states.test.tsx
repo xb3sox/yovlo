@@ -1028,8 +1028,8 @@ describe("the words match what is true", () => {
     const noa = person("noa", "Noa");
     await storage.setCloudPause({
       wait: 1,
-      until: new Date(2027, 0, 12, 14, 30).getTime(),
-      isLimit: true,
+      until: 1,
+      limitUntil: new Date(2027, 0, 12, 14, 30).getTime(),
     });
     vi.mocked(draftFor).mockResolvedValueOnce({ text: "", error: "limit" });
     await show(<ChatScreen matchId="noa" />, [noa]);

@@ -69,6 +69,8 @@ const isExtensionPage = () => location.protocol === "chrome-extension:";
 /** Automatic drafts leave Cloud alone this long after it fails, doubling. */
 const FIRST_PAUSE = 60_000;
 const MAX_PAUSE = 15 * 60_000;
+/** At a used-up limit: a draft that failed elsewhere gives its place back. */
+const LIMIT_RECHECK = 60 * 60_000;
 
 const pauseCloud = async () => {
   const last = await storage.getCloudPause();
@@ -245,7 +247,7 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
     if (options.auto) {
       const pause = await storage.getCloudPause();
       paused = pause !== null && Date.now() < pause.until;
-      isLimit = pause?.isLimit === true;
+      isLimit = pause?.limitUntil !== undefined;
     } else await storage.setCloudPause(null);
   }
   if (paused) failure = isLimit ? "limit" : "cloud";
@@ -447,12 +449,16 @@ export async function runNetwork(
       const why = await response.text().catch(() => "");
       const until = limitUntil(why);
       if (until) {
-        // Automatic drafts wait for that time too, instead of asking again.
+        const now = Date.now();
+        // Automatic drafts wait too, instead of asking every few seconds.
         await storage.setCloudPause({
           wait: FIRST_PAUSE,
           // This computer's clock may run ahead of ours.
-          until: Math.max(until, Date.now() + FIRST_PAUSE),
-          isLimit: true,
+          until: Math.max(
+            Math.min(until, now + LIMIT_RECHECK),
+            now + FIRST_PAUSE,
+          ),
+          limitUntil: until,
         });
         throw aiError("limit");
       }
