@@ -4,7 +4,37 @@ import { expectAccessible } from "../helpers/axe";
 import { dismissPreviewConsent } from "../helpers/preview-consent";
 import { test } from "../helpers/worker-user";
 
-// Synthetic, strict anonymous snapshot; no names, chats or real user data.
+/** Synthetic, strict anonymous snapshot; no names, chats or real user data. */
+const snapshot = () => {
+  const now = Date.now();
+  return {
+    goal: {
+      targetDates: 3,
+      datesDone: 1,
+      deadline: new Date(now + 7 * 86_400_000).toISOString(),
+      createdAt: now,
+    },
+    dates: [
+      {
+        stage: "confirmed",
+        at: now,
+        when: new Date(now + 86_400_000).toISOString(),
+      },
+    ],
+    activity: [
+      { kind: "sent", at: now },
+      { kind: "like", at: now },
+      { kind: "date", at: now },
+      ...[3, 7, 4, 8, 5, 9].flatMap((n, i) =>
+        Array.from({ length: n }, (_, j) => ({
+          kind: j % 3 === 0 ? "like" : "sent",
+          at: now - (i + 1) * 86_400_000 - j * 1000,
+        })),
+      ),
+    ],
+  };
+};
+
 test("dashboard prioritizes sync and dates without mobile overflow", async ({
   page,
   baseURL,
@@ -13,34 +43,8 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
     "Synthetic snapshot requires the local test server",
   );
-  const now = Date.now();
   const response = await page.request.put(`${baseURL}/api/yovlo/sync`, {
-    data: {
-      goal: {
-        targetDates: 3,
-        datesDone: 1,
-        deadline: new Date(now + 7 * 86_400_000).toISOString(),
-        createdAt: now,
-      },
-      dates: [
-        {
-          stage: "confirmed",
-          at: now,
-          when: new Date(now + 86_400_000).toISOString(),
-        },
-      ],
-      activity: [
-        { kind: "sent", at: now },
-        { kind: "like", at: now },
-        { kind: "date", at: now },
-        ...[3, 7, 4, 8, 5, 9].flatMap((n, i) =>
-          Array.from({ length: n }, (_, j) => ({
-            kind: j % 3 === 0 ? "like" : "sent",
-            at: now - (i + 1) * 86_400_000 - j * 1000,
-          })),
-        ),
-      ],
-    },
+    data: snapshot(),
   });
   expect(response.ok()).toBe(true);
   const total = (label: string) =>
@@ -199,6 +203,37 @@ test("the dashboard finds out by itself that it was linked", async ({
   });
 });
 
+test("a dashboard left open stops asking whether it was linked", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+    "Synthetic snapshot requires the local test server",
+  );
+  await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+    headers: { Origin: baseURL! },
+  });
+  await page.clock.install();
+  await page.goto("/dashboard");
+  await expect(page.getByText("Not linked yet", { exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  let reads = 0;
+  page.on("request", (request) => {
+    if (
+      request.headers().rsc &&
+      new URL(request.url()).pathname.endsWith("/dashboard")
+    )
+      reads += 1;
+  });
+  await page.clock.runFor(11_000);
+  await expect.poll(() => reads).toBeGreaterThan(0);
+  // Without a limit this would be about 120 reads.
+  await page.clock.runFor(20 * 60_000);
+  await page.waitForLoadState("networkidle");
+  expect(reads).toBeLessThan(40);
+});
+
 for (const [locale, colorScheme] of [
   ["en", "light"],
   ["ar", "dark"],
@@ -207,6 +242,15 @@ for (const [locale, colorScheme] of [
     page,
     baseURL,
   }) => {
+    test.skip(
+      !baseURL ||
+        !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+      "Synthetic snapshot requires the local test server",
+    );
+    test.slow(); // four pages with every row open
+    await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+      headers: { Origin: baseURL! },
+    });
     await page
       .context()
       .addCookies([{ name: "locale", value: locale, url: baseURL! }]);
@@ -216,7 +260,7 @@ for (const [locale, colorScheme] of [
       (theme) => localStorage.setItem("theme", theme),
       colorScheme,
     );
-    for (const path of ["", "/settings", "/settings/billing"]) {
+    const check = async (path: string) => {
       await page.goto(`/dashboard${path}`);
       await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
       await page.waitForLoadState("networkidle");
@@ -224,6 +268,19 @@ for (const [locale, colorScheme] of [
         await row.click();
       }
       await expectAccessible(page);
-    }
+    };
+    // Home has two states: not linked yet, and linked with everything on it.
+    await check("");
+    const linked = await page.request.put(`${baseURL}/api/yovlo/sync`, {
+      data: snapshot(),
+    });
+    expect(linked.ok()).toBe(true);
+    await check("");
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await check("/settings");
+    await check("/settings/billing");
+    await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+      headers: { Origin: baseURL! },
+    });
   });
 }

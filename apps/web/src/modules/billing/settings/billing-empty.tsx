@@ -17,7 +17,7 @@ export const BillingEmpty = () => {
 
   return (
     <>
-      <Card className="grid gap-4 rounded-xl p-5">
+      <Card className="grid w-full max-w-2xl gap-4 rounded-xl p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">
             {t(`billing:plan.${BillingPlan.FREE}.name`)}
@@ -29,7 +29,7 @@ export const BillingEmpty = () => {
         <p className="text-sm">{t(`billing:plan.${BillingPlan.FREE}.short`)}</p>
         <PlanData planId={BillingPlan.FREE} />
       </Card>
-      <Card className="border-primary/25 grid gap-4 rounded-xl p-5">
+      <Card className="border-primary/25 grid w-full max-w-2xl gap-4 rounded-xl p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">
             {t(`billing:plan.${BillingPlan.PREMIUM}.name`)}
