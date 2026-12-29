@@ -163,7 +163,7 @@ export async function generateMetadata({
     title: item.title,
     description: item.description,
     type: "article",
-    canonical: getPostPath(item.slug, locale),
+    path: pathsConfig.marketing.blog.post(item.slug),
     images: [
       {
         url: item.thumbnail,
