@@ -260,23 +260,6 @@ export interface ListEntry {
 }
 
 /**
- * "<words> <whose last message was:> <words>" in any Tinder language: the
- * words stand twice, and only their label names them. Null when it differs.
- */
-const splitLine = (line: string, name: string) => {
-  for (let n = Math.floor((line.length - 3) / 2); n > 0; n--) {
-    const content = line.slice(0, n);
-    const label = line.slice(n, -n);
-    if (/^\s.*:\s$/.test(label) && line.endsWith(content))
-      return {
-        content,
-        role: label.includes(name) ? ("them" as const) : ("me" as const),
-      };
-  }
-  return null;
-};
-
-/**
  * Every match + chat tinder's sidebar lists (recon 2026-11): new matches
  * are links labelled "Name. Start chat.", chats are labelled "Name" and
  * carry a preview line ending in "Name’s / Your last message was: …".
@@ -312,9 +295,6 @@ export const readMatchList = (doc: Document): ListEntry[] =>
       const content = line.startsWith(name)
         ? line.slice(name.length).trim()
         : line;
-      // Not English Tinder: read it by its shape.
-      const split = cut > 0 ? null : splitLine(content, name);
-      if (split) return { matchId, name, photo, preview: split, isSure: true };
 
       return {
         matchId,

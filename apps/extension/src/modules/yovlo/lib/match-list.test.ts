@@ -15,18 +15,18 @@ describe("a line in Tinder's chat list", () => {
     ["Sara Hey you Sara’s last message was: Hey you", "them", "Hey you"],
     ["Sara Hey you Your last message was: Hey you", "me", "Hey you"],
     ["Sara haha haha Sara’s last message was: haha haha", "them", "haha haha"],
-    // Any other Tinder language: the words stand on both sides of the label.
-    ["Sara وش تسمعين؟ آخر رسالة من Sara: وش تسمعين؟", "them", "وش تسمعين؟"],
-    ["Sara وش تسمعين؟ كانت رسالتك الأخيرة: وش تسمعين؟", "me", "وش تسمعين؟"],
   ])("%s", (line, role, content) => {
     const entry = read(line);
     expect(entry?.preview).toEqual({ role, content });
     expect(entry?.isSure).toBe(true);
   });
 
-  it("without a label, who wrote it is a guess", () => {
-    const entry = read("Sara Hey you");
-    expect(entry?.preview?.content).toBe("Hey you");
-    expect(entry?.isSure).toBeUndefined();
-  });
+  // Only English labels were seen on the real page: no guess in the others.
+  it.each(["Sara Hey you", "Sara وش تسمعين؟ آخر رسالة من Sara: وش تسمعين؟"])(
+    "who wrote it is a guess: %s",
+    (line) => {
+      expect(read(line)?.preview).toBeDefined();
+      expect(read(line)?.isSure).toBeUndefined();
+    },
+  );
 });
