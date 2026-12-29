@@ -1,6 +1,5 @@
 import { reportFailure } from "@workspace/monitoring-web/server";
 import { getAvatarPath } from "@workspace/shared/utils";
-import { getDeleteUrl } from "@workspace/storage/server";
 
 const TIMEOUT_MS = 5_000;
 
@@ -16,6 +15,8 @@ export const deletePicture = async (
   if (!path) return;
 
   try {
+    // Only here: signing in must not need the storage settings.
+    const { getDeleteUrl } = await import("@workspace/storage/server");
     const { url } = await getDeleteUrl({ path });
     const { ok, status } = await fetch(url, {
       method: "DELETE",
