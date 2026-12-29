@@ -2,7 +2,7 @@ import { withTriage } from "./analyze";
 import { GIF, isGif } from "./gif";
 import { activePlatform } from "./platforms";
 import { storage } from "./storage";
-import { holdsOf } from "./your-turn";
+import { heldAfter } from "./your-turn";
 
 import type { ListEntry } from "./platforms";
 import type { Conversation } from "./storage";
@@ -89,7 +89,7 @@ export const mergeThread = (
       ...existing,
       ...identity,
       messages,
-      held: existing && holdsOf(existing),
+      held: existing && heldAfter(existing, messages),
       // The real thread replaces the list preview (kept for text-less threads, e.g. GIFs only).
       preview: messages.length ? undefined : existing?.preview,
       // The chat moved on: the same words in the list may be new ones now.
@@ -194,17 +194,19 @@ const addListed = (
   );
   const listed = isGifLine ? { ...preview, content: GIF } : preview;
   // The open thread had its time and never showed it (a reaction, say).
-  if (open?.isSettled && fromList(c.messages))
+  if (open?.isSettled && fromList(c.messages)) {
+    const messages = c.messages.filter((m) => !m.fromList);
     return withTriage(
       {
         ...c,
         listed,
-        messages: c.messages.filter((m) => !m.fromList),
-        held: holdsOf(c),
+        messages,
+        held: heldAfter(c, messages),
         draft: undefined,
       },
       now,
     );
+  }
   if (c.listed && same(c.listed, listed)) return c;
   const known = { ...c, listed };
   const last = c.messages.at(-1);
@@ -218,14 +220,15 @@ const addListed = (
     return known;
   // The open thread is read from its own page, and gets a while to show it.
   if (open) return open.isSettled ? known : c;
+  const messages = [
+    ...c.messages.filter(isText),
+    { ...listed, fromList: true as const },
+  ];
   return withTriage(
     {
       ...known,
-      held: holdsOf(c),
-      messages: [
-        ...c.messages.filter(isText),
-        { ...listed, fromList: true as const },
-      ],
+      held: heldAfter(c, messages),
+      messages,
       updatedAt: now,
       // Written for the chat as it was.
       draft: undefined,
@@ -306,7 +309,19 @@ export const mergeList = (
       }
       continue;
     }
-    if (c && c.preview?.content === e.preview?.content && c.photo === photo)
+    // Saved with the line, while its author is known. An unsure one counts
+    // only as long as it shows (`preview`).
+    const line = e.preview && e.isSure ? [e.preview] : [];
+    const held = heldAfter(
+      { messages: line, held: c && heldAfter(c, line) },
+      [],
+    );
+    if (
+      c &&
+      c.preview?.content === e.preview?.content &&
+      c.photo === photo &&
+      c.held?.length === held?.length
+    )
       continue;
     changed = true;
     byId.set(
@@ -317,7 +332,7 @@ export const mergeList = (
           matchId: e.matchId,
           name: e.name,
           messages: [],
-          held: c && holdsOf(c),
+          held,
           preview: e.preview,
           photo,
           updatedAt: c && !e.preview ? c.updatedAt : now,

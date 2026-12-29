@@ -1,9 +1,9 @@
 import { detectFlags } from "./analyze";
 
-import type { Conversation, Hold } from "./storage";
+import type { Conversation, Hold, Message } from "./storage";
 
 /** Why Autopilot leaves a chat to the user (`chat.yourTurn.<reason>`). */
-export type YourTurn = "stop" | "personal";
+export type YourTurn = Exclude<Hold, "underage">;
 
 /** They want no more messages. Unclear cases count: waiting costs one tap. */
 const STOP = [
@@ -48,37 +48,57 @@ type Thread = Pick<Conversation, "messages" | "preview" | "held">;
 const linesOf = ({ messages, preview }: Thread) =>
   messages.length || !preview ? messages : [preview];
 
+const isTheirs = (m: Message) => m.role === "them";
+
+const saysPersonal = (m: Message) => isTheirs(m) && says(PERSONAL, m.content);
+
 /**
- * What holds this chat for good. Read from the messages each time, so a chat
- * saved by an older version counts too. Whoever drops a message saves this
- * as `held` first.
+ * What holds this chat. Read from the messages each time, so a chat saved by
+ * an older version counts too. An age and a request to stop hold for good;
+ * the rest only until the user has answered it.
  */
-export const holdsOf = (c: Thread): Hold[] | undefined => {
-  const theirs = linesOf(c).filter((m) => m.role === "them");
+const holdsOf = (c: Thread): Set<Hold> => {
+  const lines = linesOf(c);
+  const theirs = lines.filter(isTheirs);
   const holds = new Set(c.held);
   if (theirs.some((m) => detectFlags(m.content).includes("underage")))
     holds.add("underage");
   if (theirs.some((m) => says(STOP, m.content))) holds.add("stop");
-  return holds.size ? [...holds] : undefined;
-};
-
-export const isUnderage = (c: Thread) =>
-  Boolean(holdsOf(c)?.includes("underage"));
-
-/**
- * A chat YOVLO must not answer by itself. A request to stop holds for good;
- * the rest only until the user has answered it.
- */
-export const yourTurn = (c: Thread): YourTurn | null => {
-  if (holdsOf(c)?.includes("stop")) return "stop";
-  const lines = linesOf(c);
   const unanswered = lines.slice(
     lines.findLastIndex((m) => m.role === "me") + 1,
   );
-  return unanswered.some((m) => m.role === "them" && says(PERSONAL, m.content))
-    ? "personal"
-    : null;
+  if (unanswered.some(saysPersonal)) holds.add("personal");
+  return holds;
+};
+
+const mine = (messages: Message[]) =>
+  messages.filter((m) => m.role === "me").length;
+
+/**
+ * The holds to save when `next` takes the place of these messages, so none
+ * goes with the message that said it. Only what they surely wrote: pass a
+ * list line as a message, and only when its author is known.
+ */
+export const heldAfter = (
+  { messages, held }: Pick<Thread, "messages" | "held">,
+  next: Message[],
+): Hold[] | undefined => {
+  const holds = holdsOf({ messages, held });
+  const isAnswered =
+    next.at(-1)?.role === "me" ||
+    (messages.length > 0 && mine(next) > mine(messages));
+  // Still in the chat: read from there.
+  if (isAnswered || next.some(saysPersonal)) holds.delete("personal");
+  return holds.size ? [...holds] : undefined;
+};
+
+export const isUnderage = (c: Thread) => holdsOf(c).has("underage");
+
+/** Why the user has to answer this one themselves (null: no reason). */
+export const yourTurn = (c: Thread): YourTurn | null => {
+  const holds = holdsOf(c);
+  return holds.has("stop") ? "stop" : holds.has("personal") ? "personal" : null;
 };
 
 /** Nothing is drafted or sent by itself here. */
-export const isHandsOff = (c: Thread) => isUnderage(c) || yourTurn(c) !== null;
+export const isHandsOff = (c: Thread) => holdsOf(c).size > 0;

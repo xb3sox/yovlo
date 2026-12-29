@@ -65,7 +65,7 @@ const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp; not?: RegExp }> = [
   // Their own age, 13 to 17: not "16 minutes away" or "when I was 16".
   {
     code: "underage",
-    re: /\b(?:i'?m|i am|im)\s+(?:(?:actually|only|just|really|still)\s+)*(?:1[3-7]\s*(?=$|[^\w\s]|(?:years? old|yrs?|yo|y\/o|and|but|btw|lol|so|tho|though)\b)|(?:underage|a minor|under 18)\b)|(?<!(?:كان|كنت|يوم|من)\s)عمري\s+(?:1[3-7](?!\d)|(?:ثلاث|اربع|أربع|خمس|ست|سبع)[ةه]?\s?ط?ت?عشر?)|(?<!\p{L})(?:انا|أنا)\s+قاصر|\btengo\s+1[3-7]\s*(?=$|[^\w\s]|años)|\bsoy menor(?= de edad|\s*(?:$|[^\w\s]))/iu,
+    re: /\b(?:i'?m|i am|im)\s+(?:(?:actually|only|just|really|still)\s+)*(?:1[3-7][^\S\n]*(?=$|\n|[^\w\s]|(?:years? old|yrs?|yo|y\/o|and|but|btw|lol|so|tho|though)\b)|(?:underage|a minor|under 18)\b)|(?<!(?:كان|كنت|يوم|من)\s)عمري\s+(?:1[3-7](?!\d)|(?:ثلاث|اربع|أربع|خمس|ست|سبع)[ةه]?\s?ط?ت?عشر?)|(?<!\p{L})(?:انا|أنا)\s+قاصر|\btengo\s+1[3-7][^\S\n]*(?=$|\n|[^\w\s]|años)|\bsoy menor(?= de edad|[^\S\n]*(?:$|\n|[^\w\s]))/iu,
   },
 ];
 

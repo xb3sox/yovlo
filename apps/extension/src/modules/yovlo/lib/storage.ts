@@ -324,8 +324,8 @@ export interface Insight {
   at: number;
 }
 
-/** They are under 18, or asked for no more messages (see `holdsOf`). */
-export type Hold = "underage" | "stop";
+/** Why YOVLO leaves a chat alone (see `lib/your-turn.ts`). */
+export type Hold = "underage" | "stop" | "personal";
 
 export interface Conversation {
   /** The site this chat lives on; missing on data saved before platforms. */
@@ -378,7 +378,7 @@ export interface Conversation {
   askedFor?: { way: AskWay; at: number };
   /** The user reviewed the scam flags and marked the thread safe. */
   safe?: boolean;
-  /** Kept for good, also once the message that said it is replaced. Local. */
+  /** What still holds this chat once the message that said it is gone. Local. */
   held?: Hold[];
   /** The user turned autopilot off for this thread. */
   excluded?: boolean;

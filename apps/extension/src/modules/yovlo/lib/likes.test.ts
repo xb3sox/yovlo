@@ -250,7 +250,10 @@ describe("who gets a like", () => {
     expect(why("Looking for\nNew friends")).toBe(SKIP_GOAL);
     expect(why("Trade bitcoin with me")).toBe(SKIP_SCAM);
     expect(why("Sara 18\nI'm actually 16, loves dogs")).toBe(SKIP_AGE);
-    expect(why("Sara 18\nI’m 17")).toBe(SKIP_AGE);
+    expect(why("Sara 18\nI’m 17\nLooking for\nNew friends")).toBe(SKIP_AGE);
+    expect(why("Sara 18\ntengo 17\nBusco")).toBe(SKIP_AGE);
+    expect(why("Sara 18\nI'm 17\nminutes")).toBe(SKIP_AGE);
+    expect(why("Sara 25\nI'm 17 km away")).toBeNull();
     expect(why("Coffee and hikes")).toBeNull();
   });
 

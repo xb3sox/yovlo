@@ -196,6 +196,7 @@ describe("a hold outlives the message that said it", () => {
   it.each([
     ["I'm 16", "underage"],
     ["Please stop messaging me", "stop"],
+    ["Are you a bot?", "personal"],
   ])("never opened, and the list moves on: %s", (text, hold) => {
     const later = listed("hello", listed(text));
     expect(later.preview?.content).toBe("hello");
@@ -205,6 +206,47 @@ describe("a hold outlives the message that said it", () => {
     const opened = mergeThread(later, identity, [line("hello")]);
     expect(actionFor(opened)).toBeNull();
     expect(sends({ ...opened, draft: { text: "hey", at: 1 } })).toBe(false);
+  });
+
+  it("a question about who writes holds only until the user answers", () => {
+    const asked = listed("hello", listed("Are you a bot?"));
+    const me = { id: "m", role: "me" as const, content: "haha no" };
+    const inList = mergeList(
+      [asked],
+      [{ ...identity, preview: me, isSure: true }],
+    )[0]!;
+    expect(inList.held).toBeUndefined();
+    // Answered on the phone: the whole exchange is in the thread.
+    const opened = mergeThread(asked, identity, [
+      line("Are you a bot?"),
+      me,
+      line("hello"),
+    ]);
+    expect(opened.held).toBeUndefined();
+    expect(yourTurn(opened)).toBeNull();
+    // Answered after the chat was opened.
+    const waiting = mergeThread(asked, identity, [line("hello")]);
+    expect(yourTurn(waiting)).toBe("personal");
+    const answered = mergeThread(waiting, identity, [
+      line("hello"),
+      me,
+      line("ok"),
+    ]);
+    expect(yourTurn(answered)).toBeNull();
+  });
+
+  it("a list line that may be the user's own is not kept", () => {
+    const unsure = mergeList(
+      [],
+      [{ ...identity, preview: line("leave me alone") }],
+    )[0]!;
+    expect(actionFor(unsure)).toBeNull(); // careful while it shows
+    expect(unsure.held).toBeUndefined();
+    const opened = mergeThread(unsure, identity, [
+      { role: "me", content: "leave me alone" },
+      line("haha ok"),
+    ]);
+    expect(yourTurn(opened)).toBeNull();
   });
 
   it("the open thread never showed the list's line", () => {
@@ -218,6 +260,11 @@ describe("a hold outlives the message that said it", () => {
     )[0]!;
     expect(settled.messages).toHaveLength(1);
     expect(settled.flags).toEqual(["underage"]);
+  });
+
+  it("a list line saved before this rule is held on the next look", () => {
+    const { held: _, ...saved } = listed("I'm 16");
+    expect(listed("hello", listed("I'm 16", saved)).held).toEqual(["underage"]);
   });
 
   it("a chat saved before this rule, with old flags and triage", () => {
