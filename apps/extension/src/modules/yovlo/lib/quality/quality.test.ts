@@ -50,6 +50,7 @@ it.each<[string, string, string]>([
   ["en-one-word", "كيفك اليوم؟", "language"],
   ["en-one-word", "so ".repeat(30), "too long"],
   ["en-one-word", "", "no draft"],
+  ["ar-iraqi-tea", "حلو، شلون يومك؟", "generic"],
   ["ar-gulf-how", "ازيك عامل ايه دلوقتي؟", "dialect"],
 ])("%s: %j is caught", (id, draft, problem) => {
   expect(problemsOf(byId.get(id)!, draft)).toContain(problem);

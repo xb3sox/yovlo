@@ -308,6 +308,40 @@ test("checking an uncertain delivery unlocks Send without resending", async ({
   expect((await read()) ?? null).toBeNull();
 });
 
+test("Try another shows every option before a new draft", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const chat = seed.conversations.find((c) => c.matchId === "m-chat");
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    ...seed,
+    uiLocale: "en",
+    settings: { ...seed.settings, locale: "en" },
+    conversations: [
+      {
+        ...chat,
+        updatedAt: Date.now(),
+        // The best one is last: the others still come before a new draft.
+        draft: {
+          text: "Third",
+          at: Date.now() - 1_000,
+          options: ["First", "Second", "Third"],
+        },
+      },
+    ],
+  });
+  await page.reload();
+  await page.locator('[data-match="m-chat"]').click();
+  const draft = page.getByRole("textbox", { name: en.chat.suggested });
+  await expect(draft).toHaveValue("Third");
+  for (const next of ["First", "Second"]) {
+    await page.getByRole("button", { name: en.chat.redo }).click();
+    await expect(draft).toHaveValue(next);
+  }
+});
+
 test("an option that went out is not sent twice from a reopened panel", async ({
   context,
   extensionId,

@@ -1,4 +1,5 @@
 import { isSlop, unaskedOffApp } from "../ai";
+import { isGeneric } from "../generic";
 import { chatLanguage, detectDialect, wrongLanguage } from "../language";
 
 import type { Dialect } from "../language";
@@ -55,6 +56,7 @@ export const problemsOf = (test: QualityCase, draft: string): string[] => {
     // No dialect words at all reads fine in any of them.
     written && written !== "msa" && written !== test.dialect && "dialect",
     isSlop(draft) && "reads like AI",
+    isGeneric(draft, toChat(test)) && "generic",
     unaskedOffApp(draft) && "leaves Tinder",
     draft.split(/\s+/).length > MAX_WORDS[locale] && "too long",
     test.invents?.test(draft) && "made up",

@@ -741,8 +741,9 @@ const Suggestion = ({
   /** The next version, if this draft came with more; else a new draft. */
   const tryAnother = () => {
     const at = options.indexOf(base ?? text);
-    const next = at < 0 ? undefined : options[at + 1];
-    if (!next) return void draft();
+    // Round to the one shown first, which needn't be the first in the list.
+    const next = at < 0 ? undefined : options[(at + 1) % options.length];
+    if (!next || next === c.draft?.text) return void draft();
     setPrevious(wordsToRestore({ text, base }, previous));
     setText(next);
     setSwaps((n) => n + 1);

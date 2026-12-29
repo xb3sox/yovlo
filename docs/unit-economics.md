@@ -37,6 +37,9 @@ the 30, and the SDK never asks again for a free draft. A call the provider
 refused, or that never reached it, is normally not billed and not a try
 (`isNotBilled`).
 
+On a plan, a draft that fits any chat is asked for once more: a second counted
+draft. A free draft never is.
+
 The AI provider's own monthly budget is the last stop for all accounts together.
 
 ## Cost per draft

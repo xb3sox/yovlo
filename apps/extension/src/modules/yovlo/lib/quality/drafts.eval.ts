@@ -51,7 +51,8 @@ const request = async ({ system, prompt, temperature }: Llm.ChatOptions) => {
       model: EVAL_MODEL,
       instructions: `${SERVER_RULES}\n\n${system}`,
       input: prompt,
-      temperature,
+      // Cloud's model takes none: the SDK there leaves it out, too.
+      ...(isLocal && { temperature }),
       max_output_tokens: 512,
       store: false,
     }),

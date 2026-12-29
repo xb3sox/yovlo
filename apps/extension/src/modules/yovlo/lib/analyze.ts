@@ -49,7 +49,7 @@ const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp }> = [
   },
   {
     code: "money",
-    re: /\b(?:send|lend|need|borrow)\b[^.]{0,24}\b(?:money|cash|\$\s?\d+)|\bgift ?cards?\b|\bwestern union\b|\bpaypal\b|\bcash ?app\b|حوال[ةه]|فلوس|سلف[ةه]?|تحويل/i,
+    re: /\b(?:send|lend|need|borrow)\b[^.]{0,24}(?:\b(?:money|cash)|\$\s?\d+)|\bgift ?cards?\b|\bwestern union\b|\bpaypal\b|\bcash ?app\b|حوال[ةه]|فلوس|سلف[ةه]?|تحويل/i,
   },
   {
     code: "pressure",
