@@ -32,6 +32,9 @@ export const arabicShare = (text: string) => {
   return ar + la ? ar / (ar + la) : 0;
 };
 
+/** "ايه والله" is a Gulf yes; "ايه" anywhere else is the Egyptian "what". */
+const YES_BY_GOD = "ايه_والله";
+
 /** Words only one dialect (mostly) uses. Spelling variants included. Shared
  * ones ("شي", "ليش") stay out: everyday Arabic beats the wrong dialect. */
 const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
@@ -64,6 +67,17 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "عاد",
     "يبه",
     "شلون",
+    "ايش",
+    "إيش",
+    "كذا",
+    "تبي",
+    "تبين",
+    "يبي",
+    "تبغى",
+    "تبغين",
+    "اللحين",
+    "قطو",
+    YES_BY_GOD,
   ],
   egyptian: [
     "ازيك",
@@ -158,6 +172,7 @@ const tokens = (text: string) =>
   text
     // The Arabic comma, semicolon and question mark stick to words otherwise.
     .replace(/[^؀-ۿ\s]|[،؛؟]/g, " ")
+    .replace(/(?<![؀-ۿ])[اإ]يه\s+والله(?![؀-ۿ])/g, YES_BY_GOD)
     .split(/\s+/)
     .filter(Boolean);
 
@@ -274,7 +289,15 @@ export const detectLanguage = (
       .reverse()
       .map(classify)
       .find((x) => x !== undefined) ?? classify(text);
-  if (found?.lang === "ar") return { lang: "ar", dialect: detectDialect(text) };
+  if (found?.lang === "ar") {
+    const dialect = detectDialect(text);
+    // Their words don't say: the user's own dialect, since the user writes.
+    return {
+      lang: "ar",
+      dialect:
+        dialect === "msa" ? detectDialect(mine.slice(-10).join("\n")) : dialect,
+    };
+  }
   // No evidence either way: the user's own language decides.
   return found ?? { lang: fallback === "ar" ? "en" : fallback };
 };

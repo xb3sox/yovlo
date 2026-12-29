@@ -1046,6 +1046,18 @@ describe("earlier drafts in the box", () => {
     expect(box()).toBe("My own words");
   });
 
+  it("a rejected one goes; the other stays when no new one comes", async () => {
+    vi.mocked(draftFor).mockResolvedValueOnce({ text: "", error: "rate" });
+    await show(<ChatScreen matchId="lea" />, [lea]);
+    await tap(arrow(en.chat.more));
+    const items = [...document.querySelectorAll('[role="menuitem"]')];
+    await tap(items.find((x) => x.textContent?.includes(en.chat.dislike)));
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    const [saved] = await storage.getConversations();
+    expect(saved?.draft?.text).toBe("How about Saturday?");
+    expect(saved?.draft?.past).toEqual([]);
+  });
+
   it("one draft has no arrows", async () => {
     await show(<ChatScreen matchId="lea" />, [
       { ...lea, draft: { text: DRAFT, at: NOW } },
