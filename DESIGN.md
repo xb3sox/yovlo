@@ -26,7 +26,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - The dock at the bottom of home says what runs by itself, opens Autopilot and always has Pause or Resume. The next
   automatic message shows there with its countdown and Cancel; elsewhere it shows above the page.
 - One notice at a time, above the screen, safety first: a message about to go out, one that may have gone out, automatic
-  messages stopped, paused, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
+  messages stopped, paused, a Tinder tab to refresh, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
 - In a chat, **Ask** opens Ask out, Number, Snapchat and Instagram. Everything rare is behind "…": Not like me, Notes,
   Check photo, Open in Tinder, Autopilot here.
 - A chat shows only what Tinder does not: who (photo, name and account age, centred in the free space), the last

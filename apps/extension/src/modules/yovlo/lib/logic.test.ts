@@ -39,6 +39,7 @@ import {
 import { parseProfileText, tinderMatchId } from "./tinder";
 import { mergeList, mergeMessages, mergeThread } from "./tinder-sync";
 
+import type { ListEntry } from "./platforms";
 import type { Conversation, Message, Settings } from "./storage";
 
 const me = (content: string, sentAt?: string): Message => ({
@@ -688,6 +689,141 @@ describe("list sync", () => {
     expect(matchesOf(next).map((c) => c.matchId)).toEqual(["b"]);
     expect(byId.get("c")!.triage?.category).toBe("flagged");
     expect(mergeList(next, [{ matchId: "b", name: "Nora" }], NOW)).toBe(next);
+  });
+});
+
+describe("a new message in Tinder's list, in a chat opened before", () => {
+  const ID = "a";
+  const saved = convo([me("hi"), them("hey")], {
+    matchId: ID,
+    listed: { role: "them", content: "hey" },
+    draft: { text: "How are you?", at: NOW },
+  });
+  const line = (role: "me" | "them", content: string, isSure = true) => [
+    { matchId: ID, name: "Sam", preview: { role, content }, isSure },
+  ];
+  const list = (
+    c: Conversation,
+    entries: ListEntry[],
+    open: { matchId: string; isSettled: boolean } | null = null,
+  ) => mergeList([c], entries, NOW, open)[0]!;
+  const sam = { matchId: ID, name: "Sam" };
+
+  it("shows at once, and the old draft goes", () => {
+    const next = list(saved, line("them", "You around?"));
+    expect(next.messages.map((m) => m.content)).toEqual([
+      "hi",
+      "hey",
+      "You around?",
+    ]);
+    expect(next.triage?.category).toBe("needs_reply");
+    expect(next.draft).toBeUndefined();
+    // Once: the same line again is no news.
+    expect(list(next, line("them", "You around?"))).toBe(next);
+  });
+
+  it("a money request in it is flagged", () => {
+    const next = list(saved, line("them", "Add me on whatsapp 0593866854"));
+    expect(next.triage?.category).toBe("flagged");
+  });
+
+  it("their answer to a message typed on the phone waits for the user", () => {
+    const mine = list(saved, line("me", "Coffee?"));
+    expect(mine.triage?.category).toBe("awaiting");
+    expect(list(mine, line("them", "Yes!")).triage?.category).toBe(
+      "needs_reply",
+    );
+  });
+
+  it("is never kept twice once the thread is open, also with some missed", () => {
+    const next = list(saved, line("them", "You around?"));
+    const read = [me("hi"), them("hey"), them("So"), them("You around?")];
+    const opened = mergeThread(next, sam, read, NOW);
+    expect(opened.messages).toEqual(read);
+    expect(list(opened, line("them", "You around?"))).toBe(opened);
+  });
+
+  it("a draft for it stays when the thread says the same", () => {
+    const next = {
+      ...list(saved, line("them", "You around?")),
+      draft: { text: "Yes!", at: NOW },
+    };
+    const read = [me("hi"), them("hey"), them("You around?")];
+    const opened = mergeThread(next, sam, read, NOW);
+    expect(opened.draft?.text).toBe("Yes!");
+    expect(opened.messages.some((m) => m.fromList)).toBe(false);
+  });
+
+  it("leaves the chat on screen to its own page", () => {
+    const open = { matchId: ID, isSettled: false };
+    // Not seen yet: once the user leaves, the list still has it.
+    const here = list(saved, line("them", "You around?"), open);
+    expect(here).toBe(saved);
+    expect(
+      list(here, line("them", "You around?")).messages.at(-1)?.content,
+    ).toBe("You around?");
+  });
+
+  it("stays while the open thread is still loading", () => {
+    const next = list(saved, line("them", "You around?"));
+    const half = mergeThread(next, sam, [me("hi"), them("hey")], NOW);
+    expect(half.messages.at(-1)?.content).toBe("You around?");
+    const read = [me("hi"), them("hey"), them("You around?")];
+    expect(mergeThread(half, sam, read, NOW).messages).toEqual(read);
+  });
+
+  it("goes when the open thread never shows it, and stays away", () => {
+    const liked = line("them", "Sam liked your message");
+    const next = list(saved, liked);
+    const settled = list(next, liked, { matchId: ID, isSettled: true });
+    expect(settled.messages).toEqual(saved.messages);
+    expect(list(settled, liked)).toBe(settled);
+  });
+
+  it("almost the same words are news too", () => {
+    const yes = convo([me("Coffee?"), them("Yes!")], {
+      matchId: ID,
+      listed: { role: "them", content: "Yes!" },
+    });
+    expect(
+      list(yes, line("them", "Yes?")).messages.map((m) => m.content),
+    ).toEqual(["Coffee?", "Yes!", "Yes?"]);
+  });
+
+  it("words they used long ago are news again", () => {
+    const old = convo([them("haha"), me("So, coffee?")], { matchId: ID });
+    expect(list(old, line("them", "haha")).triage?.category).toBe(
+      "needs_reply",
+    );
+  });
+
+  it("a GIF is a GIF", () => {
+    const next = list(saved, line("them", "Sam sent a GIF"));
+    expect(next.messages.at(-1)?.content).toBe("[GIF]");
+  });
+
+  it("changes nothing when who wrote it is a guess", () => {
+    expect(list(saved, line("them", "You around?", false))).toBe(saved);
+  });
+
+  it.each([
+    ["the same words, drawn differently", them("Hey  there 😊!"), "Hey there"],
+    [
+      "a long one Tinder cuts",
+      them("I was thinking we could go to the market on Saturday"),
+      "I was thinking we could go to…",
+    ],
+  ])("after an update, %s is no news", (_, last, content) => {
+    const old = convo([me("hi"), last], { matchId: ID });
+    const next = list(old, line("them", content));
+    expect(next.messages).toEqual(old.messages);
+  });
+
+  it("after an update, a message missed before shows", () => {
+    const old = convo([them("hey"), me("hi")], { matchId: ID });
+    expect(
+      list(old, line("them", "You around?")).messages.at(-1)?.content,
+    ).toBe("You around?");
   });
 });
 

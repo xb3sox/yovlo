@@ -253,9 +253,28 @@ export interface ListEntry {
   name: string;
   /** Last message as tinder's list shows it (chats only; new matches have none). */
   preview?: { role: "me" | "them"; content: string };
+  /** The line says who wrote the preview; without it the role is a guess. */
+  isSure?: boolean;
   /** Profile photo URL (the list renders it as a CSS background). */
   photo?: string;
 }
+
+/**
+ * "<words> <whose last message was:> <words>" in any Tinder language: the
+ * words stand twice, and only their label names them. Null when it differs.
+ */
+const splitLine = (line: string, name: string) => {
+  for (let n = Math.floor((line.length - 3) / 2); n > 0; n--) {
+    const content = line.slice(0, n);
+    const label = line.slice(n, -n);
+    if (/^\s.*:\s$/.test(label) && line.endsWith(content))
+      return {
+        content,
+        role: label.includes(name) ? ("them" as const) : ("me" as const),
+      };
+  }
+  return null;
+};
 
 /**
  * Every match + chat tinder's sidebar lists (recon 2026-11): new matches
@@ -293,11 +312,15 @@ export const readMatchList = (doc: Document): ListEntry[] =>
       const content = line.startsWith(name)
         ? line.slice(name.length).trim()
         : line;
+      // Not English Tinder: read it by its shape.
+      const split = cut > 0 ? null : splitLine(content, name);
+      if (split) return { matchId, name, photo, preview: split, isSure: true };
 
       return {
         matchId,
         name,
         photo,
+        ...(cut > 0 && { isSure: true }),
         preview: content
           ? {
               role: mine > theirs ? ("me" as const) : ("them" as const),

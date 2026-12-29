@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
+import * as messaging from "~/lib/messaging";
+
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { AiNeedContext } from "../lib/ai-need";
 import { checkDone } from "../lib/checked.fake";
@@ -46,6 +48,9 @@ vi.mock("~/config/app", async (original) => {
   const { appConfig } = await original<{ appConfig: object }>();
   return { appConfig: { ...appConfig, url: "https://yovlo.test" } };
 });
+vi.mock("~/lib/messaging", async (original) => ({
+  ...(await original<object>()),
+}));
 const signedIn = vi.hoisted(() => ({ user: null as { id: string } | null }));
 
 const nav: Nav = {
@@ -204,6 +209,45 @@ describe("one notice at a time, safety first", () => {
     await show();
     expect(shown()).toEqual(["closed"]);
   });
+
+  /** Tinder is open, and its tab answers (or not). */
+  const tinderAnswers = (answers: boolean) => {
+    vi.spyOn(fakeBrowser.tabs, "query").mockImplementation((() =>
+      Promise.resolve([
+        { id: 7, url: "https://tinder.com/app/recs", status: "complete" },
+      ])) as never);
+    vi.stubGlobal("chrome", {
+      ...fakeBrowser,
+      tabs: {
+        ...fakeBrowser.tabs,
+        query: fakeBrowser.tabs.query,
+        reload,
+      },
+    });
+    vi.spyOn(messaging, "sendMessage").mockImplementation(() =>
+      answers ? Promise.resolve(true) : Promise.reject(new Error("no one")),
+    );
+  };
+  const reload = vi.fn<(id: number) => Promise<void>>(() => Promise.resolve());
+
+  it.each([true, false])(
+    "a silent Tinder tab gets a refresh button (on Chats: %s)",
+    async (isHome) => {
+      tinderAnswers(false);
+      await show({}, { isHome });
+      expect(host.textContent).toContain(en.status.silent);
+      const button = [...host.querySelectorAll("button")].find(
+        (b) => b.textContent === en.status.refresh,
+      );
+      await act(async () => button?.click());
+      await wait(100);
+      expect(reload).toHaveBeenCalledWith(7);
+      // It answers again: nothing left to say.
+      tinderAnswers(true);
+      await wait(6000);
+      expect(host.textContent).not.toContain(en.status.silent);
+    },
+  );
 
   it.each([
     ["Tinder is closed", {}],

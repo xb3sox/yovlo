@@ -34,7 +34,7 @@ import { AI_NEED_TEXT, AiNotice } from "./ai-notice";
 import { AutoHoldBar } from "./auto-hold";
 import { Card, HIT, useNav } from "./kit";
 import { useHold } from "./pause";
-import { openChat } from "./shared";
+import { isTinderListening, openChat, refreshTinder } from "./shared";
 
 import type { ReactNode } from "react";
 
@@ -56,6 +56,28 @@ const useLasting = (on: boolean, ms: number) => {
     };
   }, [on, ms]);
   return on && hasLasted;
+};
+
+const PING_EVERY_MS = 5000;
+
+/** The Tinder tab is open but no longer tells YOVLO anything. */
+const useTinderSilent = () => {
+  const [isSilent, setIsSilent] = useState(false);
+  useEffect(() => {
+    let isOn = true;
+    const check = async () => {
+      const listens = await isTinderListening();
+      if (isOn) setIsSilent(!listens);
+    };
+    void check();
+    const timer = setInterval(() => void check(), PING_EVERY_MS);
+    return () => {
+      isOn = false;
+      clearInterval(timer);
+    };
+  }, []);
+  // Lasting: a page that is still loading answers in a moment.
+  return useLasting(isSilent, SHOW_AFTER_MS);
 };
 
 /**
@@ -121,6 +143,7 @@ const useStatus = (
   const { region } = useYovloFlags();
   const stop = useAutoStop();
   const away = useAwayNotice();
+  const isSilent = useTinderSilent();
   const wasMoved = useCopilotNotice();
   const saved = useSavedSettings();
   // Lasting: no flash while the first answer is on its way.
@@ -156,6 +179,19 @@ const useStatus = (
         action={
           <Button size="lg" onClick={() => void setPaused(false, "chats")}>
             {t("status.resume")}
+          </Button>
+        }
+      />
+    );
+  if (isSilent && !away)
+    return (
+      <Notice
+        icon={<Icons.RefreshCw />}
+        title={t("status.silent")}
+        text={t("status.silentDesc")}
+        action={
+          <Button className={HIT} onClick={() => void refreshTinder()}>
+            {t("status.refresh")}
           </Button>
         }
       />
