@@ -236,12 +236,18 @@ describe("Write drafts", () => {
   });
 });
 
+/** The switch is a button; its label points at the input after it. */
+const draftsSwitch = () =>
+  host
+    .querySelector('label[for="write-drafts"]')
+    ?.querySelector<HTMLElement>('[role="switch"]');
+
 describe("settings saved by 0.4.0", () => {
   beforeEach(upgrade);
 
   it("ask first where only some messages went out, Off stays off", async () => {
     await show("autopilot");
-    const drafts = host.querySelector('[role="switch"]');
+    const drafts = draftsSwitch();
     expect(drafts?.getAttribute("aria-checked")).toBe("true");
     expect((await storage.getSavedSettings()).actions).toEqual({
       swipe: "off",
@@ -253,11 +259,10 @@ describe("settings saved by 0.4.0", () => {
 
   it("stop writing by themselves with one switch, and start again", async () => {
     await show("autopilot");
-    const drafts = () => host.querySelector<HTMLElement>('[role="switch"]');
-    await act(async () => drafts()?.click());
+    await act(async () => draftsSwitch()?.click());
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(isAllOff(await saved())).toBe(true);
-    await act(async () => drafts()?.click());
+    await act(async () => draftsSwitch()?.click());
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(await saved()).toEqual(MODES.copilot);
   });

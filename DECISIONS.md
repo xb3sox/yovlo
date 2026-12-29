@@ -2,6 +2,12 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-29 - Automatic likes skip only for the user's own rules
+
+- **Status:** Accepted (owner). Changes "Skips only" in "Automatic likes come back as their own switch" below.
+- **Decision:** a skip needs one of the user's deal-breakers, a "Looking for" that clashes with a goal they picked, or a money scam (crypto, investment pitch, asking for money). The goal "Open to see" clashes with nothing. Handles, phone numbers and "pressure" words no longer skip. Skips are counted by rule and shown; who was skipped is not saved.
+- **Why:** the owner saw people skipped that fit their preferences. The scam rules were written for chats, where a handle is a warning; in a bio it is normal. Chat scam flags stay as they were.
+
 ## 2026-12-28 - The user sets how many likes a day
 
 - **Status:** Accepted (owner). Changes "At most 25 likes a day" below.

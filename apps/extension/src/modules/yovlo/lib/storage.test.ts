@@ -7,7 +7,11 @@ import type { Conversation } from "./storage";
 const chat = (date?: Conversation["date"]): Conversation => ({
   matchId: "m1",
   name: "Lina",
-  messages: [{ role: "them", content: "hey" }],
+  messages: [
+    { role: "them", content: "hey" },
+    { role: "them", content: "from the list", fromList: true },
+  ],
+  listed: { role: "them", content: "from the list" },
   updatedAt: 1,
   ...(date && { date }),
 });
@@ -35,7 +39,9 @@ describe("toSnapshot", () => {
       dates: [{ stage: "confirmed", at: 5, when: "2026-12-01" }],
       activity: [{ kind: "like", at: 2, via: "auto" }],
     });
-    expect(JSON.stringify(snap)).not.toMatch(/Lina|hey|Cafe|find someone/);
+    expect(JSON.stringify(snap)).not.toMatch(
+      /Lina|hey|from the list|Cafe|find someone/,
+    );
   });
 
   it("never uploads the match id a send keeps on this device", () => {

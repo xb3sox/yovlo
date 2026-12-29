@@ -296,6 +296,8 @@ export interface Message {
   role: "me" | "them";
   content: string;
   sentAt?: string;
+  /** Read from Tinder's chat list; the thread replaces it once it is open. */
+  fromList?: true;
 }
 
 export type TriageCategory =
@@ -331,6 +333,8 @@ export interface Conversation {
   messages: Message[];
   /** Tinder list's last message, kept until the thread is opened and synced. */
   preview?: Message;
+  /** The list's last line YOVLO knows of, so only a new one counts as a message. */
+  listed?: Pick<Message, "role" | "content">;
   /** Profile photo URL from tinder's list (shown as the avatar, never downloaded). */
   photo?: string;
   /** What their main photo shows (place, activity), for openers. Opt-in. */
@@ -397,6 +401,8 @@ export interface LikeState {
   day: string;
   likes: number;
   skips: number;
+  /** Skips by the user's rule that caused them: never who or what they wrote. */
+  why?: Record<string, number>;
   /** When the last like went out: they go out a minute apart. */
   likedAt?: number;
   /** Tinder said the free likes ran out: nothing before this time. */
