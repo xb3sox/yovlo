@@ -800,7 +800,7 @@ const insightSystem = (locale: Settings["locale"]) =>
     "Return ONLY one JSON object, no other text, with keys:",
     "summary (1-2 sentences about who they are), interests (array of concrete interests they mentioned), vibe (2-4 words about their energy), dateIdeas (2-3 simple date ideas that fit them), redFlags (array: scam patterns, inconsistency, pushiness; [] if none).",
     "Use only facts from the messages, never invent. With few messages, keep it short and leave arrays empty.",
-    `Write the values in ${{ ar: "Arabic", es: "Spanish", en: "English" }[locale]}.`,
+    `Write the values in ${{ ar: "Arabic", en: "English" }[locale]}.`,
   ].join("\n");
 
 const toInsight = (raw: string, messages: number): Insight | null => {

@@ -14,7 +14,7 @@ import {
 } from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../..");
-const locales = ["en", "ar", "es"] as const;
+const locales = ["en", "ar"] as const;
 
 const marketing = (locale: string): Record<string, unknown> =>
   JSON.parse(
@@ -59,7 +59,6 @@ const homeKeys = [
     "place",
     "confirmed",
     "invite",
-    "others.scam",
     "others.pending",
     "others.reply",
   ].map((key) => `sample.${key}`),
@@ -76,7 +75,6 @@ const homeKeys = [
     `steps.step.${key}.body`,
   ]),
   "datePlan.title",
-  "datePlan.description",
   "datePlan.picture",
   ...datePlanPoints.flatMap((key) => [
     `datePlan.points.${key}.title`,
@@ -105,7 +103,6 @@ const homeKeys = [
   "cta.waitlist",
   "cta.draft",
   "faq.title",
-  "faq.description",
   "getExtension.chrome",
   "getExtension.edge",
   "getExtension.waitlist",
@@ -145,8 +142,9 @@ describe("home page content", () => {
             lookup(marketing(locale), getFaqAnswer(key, isPlusOnSale)),
           )
           .join(" ");
-      expect(answers(true)).toContain("YOVLO Cloud AI");
-      expect(answers(false)).not.toContain("YOVLO Cloud");
+      const paid = /paid plan|plan de pago|الخطة المدفوعة|Plus/;
+      expect(answers(true)).toMatch(paid);
+      expect(answers(false)).not.toMatch(paid);
     },
   );
 
@@ -185,7 +183,6 @@ describe("home page content", () => {
 
   it.each([
     ["en", /Saturday/, /sample/i, /made up/],
-    ["es", /sábado/, /ejemplo/i, /inventados/],
     ["ar", /السبت/, /مثال/, /خيالية/],
   ] as const)(
     "says the chats are a sample, about one Saturday (%s)",
@@ -206,7 +203,7 @@ describe("home page content", () => {
   });
 
   it.each(locales)("says sync and stats are off by default (%s)", (locale) => {
-    const off = /off by default|desactivadas? por defecto|متوقفة افتراضيًا/;
+    const off = /off by default|متوقفة افتراضيًا/;
     for (const item of switchedOnItems)
       expect(
         lookup(marketing(locale), `dataFlow.leaves.items.${item}`),
@@ -230,8 +227,7 @@ describe("home page content", () => {
 
   it.each([
     ["en", "not available in the EU, EEA and UK"],
-    ["es", "no están disponibles en la UE, el EEE ni el Reino Unido"],
-    ["ar", "غير متاحين في الاتحاد الأوروبي"],
+    ["ar", "غير متاح في الاتحاد الأوروبي"],
   ] as const)("says where Autopilot is not offered (%s)", (locale, text) => {
     for (const key of ["limits.body", "safety.control.body"])
       expect(lookup(marketing(locale), key)).toContain(text);

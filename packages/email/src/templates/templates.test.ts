@@ -9,7 +9,7 @@ import { EmailTemplate } from "../types";
 import type { EmailVariables } from "../types";
 
 const ORIGIN = "https://yovlo.test";
-const LOCALES = ["en", "es", "ar"] as const;
+const LOCALES = ["en", "ar"] as const;
 const LOGO = "/images/email-icon.png";
 
 const link = { url: `${ORIGIN}/action?token=1` };
@@ -132,4 +132,11 @@ describe("logo file", () => {
     expect(logo.equals(readApp("extension/public/icons/128.png"))).toBe(true);
     expect(logo.readUInt32BE(16)).toBeGreaterThanOrEqual(96);
   });
+});
+
+/** Spanish was dropped, but a request or a stored row may still name it. */
+it("writes English for a language it no longer has", async () => {
+  const render = (locale: string) =>
+    getTemplate({ id: EmailTemplate.MAGIC_LINK, locale, variables: link });
+  expect(await render("es")).toEqual(await render("en"));
 });

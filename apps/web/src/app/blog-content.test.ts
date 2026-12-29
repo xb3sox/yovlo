@@ -11,9 +11,9 @@ const BLOG_DIR = fileURLToPath(
 
 const PUBLIC_DIR = fileURLToPath(new URL("../../public", import.meta.url));
 
-const LOCALES = ["en", "es", "ar"];
+const LOCALES = ["en", "ar"];
 
-/** docs/BRAND.md "Words we never use", plus their es/ar forms. */
+/** docs/BRAND.md "Words we never use", plus their Arabic forms. */
 const BANNED = [
   /guarantee/i,
   /undetectable/i,
@@ -21,10 +21,6 @@ const BANNED = [
   /\bhack/i,
   /\bunlock/i,
   /effortless/i,
-  /garantiz/i,
-  /indetectable/i,
-  /desbloque/i,
-  /sin esfuerzo/i,
   /مضمون/,
   /نضمن/,
   /بلا مجهود|دون مجهود|بدون مجهود/,
@@ -40,7 +36,7 @@ describe("blog content", () => {
     );
   });
 
-  it("has 3+ posts, each in en, es and ar", () => {
+  it("has 3+ posts, each in en and ar", () => {
     expect(posts.length).toBeGreaterThanOrEqual(3);
     for (const post of posts)
       expect(readdirSync(`${BLOG_DIR}${post}`).sort()).toEqual(

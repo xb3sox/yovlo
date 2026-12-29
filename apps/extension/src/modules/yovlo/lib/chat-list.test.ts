@@ -1,30 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import {
-  chatListStore,
-  countByFilter,
-  filterChats,
-  matchesQuery,
-  normalizeName,
-} from "./chat-list";
-
-import type { Conversation, TriageCategory } from "./storage";
-
-const chat = (name: string, category?: TriageCategory): Conversation => ({
-  matchId: name,
-  name,
-  messages: [],
-  updatedAt: 0,
-  triage: category ? { category, reason: "", at: 0 } : undefined,
-});
-
-const chats = [
-  chat("José", "needs_reply"),
-  chat("Ana", "awaiting"),
-  chat("Anabel", "needs_reply"),
-  chat("Lucía", "stale"),
-  chat("أحمد", "flagged"),
-];
+import { chatListStore, matchesQuery, normalizeName } from "./chat-list";
 
 describe("normalizeName", () => {
   it("ignores case", () => {
@@ -66,52 +42,14 @@ describe("matchesQuery", () => {
   });
 });
 
-describe("filterChats", () => {
-  it("returns everything for all and an empty query", () => {
-    expect(filterChats(chats, { filter: "all", query: "" })).toHaveLength(5);
-  });
-
-  it("combines filter and query", () => {
-    const names = filterChats(chats, { filter: "yourTurn", query: "ana" }).map(
-      (c) => c.name,
-    );
-    expect(names).toEqual(["Anabel"]);
-  });
-
-  it("applies the query across filters", () => {
-    expect(
-      filterChats(chats, { filter: "all", query: "ana" }).map((c) => c.name),
-    ).toEqual(["Ana", "Anabel"]);
-  });
-});
-
-describe("countByFilter", () => {
-  it("counts chats matching the search per filter", () => {
-    expect(countByFilter(chats, "")).toEqual({
-      all: 5,
-      yourTurn: 2,
-      waiting: 1,
-      quiet: 1,
-      scam: 1,
-    });
-    expect(countByFilter(chats, "ana")).toEqual({
-      all: 2,
-      yourTurn: 1,
-      waiting: 1,
-      quiet: 0,
-      scam: 0,
-    });
-  });
-});
-
 describe("chatListStore", () => {
   beforeEach(() => chatListStore.reset());
 
   it("keeps state and notifies", () => {
     let calls = 0;
     const off = chatListStore.subscribe(() => calls++);
-    chatListStore.set({ query: "ana", filter: "waiting" });
-    expect(chatListStore.get()).toEqual({ query: "ana", filter: "waiting" });
+    chatListStore.set({ query: "ana" });
+    expect(chatListStore.get()).toEqual({ query: "ana" });
     expect(calls).toBe(1);
     chatListStore.set({ query: "ana" });
     expect(calls).toBe(1);
@@ -123,8 +61,8 @@ describe("chatListStore", () => {
   });
 
   it("resets to defaults", () => {
-    chatListStore.set({ query: "x", filter: "scam" });
+    chatListStore.set({ query: "x" });
     chatListStore.reset();
-    expect(chatListStore.get()).toEqual({ query: "", filter: "all" });
+    expect(chatListStore.get()).toEqual({ query: "" });
   });
 });

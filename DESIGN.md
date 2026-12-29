@@ -7,7 +7,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
 ## Direction
 
 - **Feel (3 words):** calm, warm, honest.
-- **Direction:** the hand-lettered wordmark, ink actions, white pages (near black in dark), and peach only for what
+- **Direction:** the hand-lettered wordmark, ink actions, white cards on a soft grey page (near black in dark), and peach only for what
   is not sent or not confirmed yet.
 - **Product:** a dating assistant in a narrow browser side panel next to the dating site.
   It sorts chats, drafts replies in the user's voice and tracks dates. The user approves
@@ -18,30 +18,46 @@ website and dashboard. Colors, type, shapes, components and voice live in
 
 - Side panel, 380 px wide, full height. Single column. No horizontal scroll.
 - 16 px page padding. 12 px gap between cards.
-- Keep the site switcher, pause control and settings beside the wordmark.
-- Today, Chats and Dates stay in the bottom bar. Matches and Insights open from Today.
-- Today leads with one next step. Its button names the step and starts it: "Write a reply" writes,
-  "Plan the date" opens the planner. Tools for meeting people sit under Matches.
-- The reply card has one order: tone, text, Send, Write another / Not like me, other options. The text box is always
-  there, with or without a draft or an AI. Words the user typed are never lost: they stay until sent, and can be
-  restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
+- Home is the first screen; every other page opens from it and has Back. Its header has search, Dates and Settings as
+  icons beside the wordmark. "This week" opens from Dates.
+- Home leads with how many chats need an answer and one line about today. Then the next confirmed date as a pale green button,
+  and one list: name, last words, and what a tap does ("Ready", "Write", "Open"). A possible scam is an ordinary row, last,
+  with no such word; its chat carries the warning. Everyone else is in search.
+- The dock at the bottom of home says what runs by itself, opens Autopilot and always has Pause or Resume. The next
+  automatic message shows there with its countdown and Cancel; elsewhere it shows above the page.
+- One notice at a time, above the screen, safety first: a message about to go out, one that may have gone out, automatic
+  messages stopped, paused, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
+- In a chat, everything rare is behind "…": ask for a number, Snapchat or Instagram, Not like me, Notes, Open in Tinder.
+- A chat shows only what Tinder does not: who, the last message as a bubble (six lines at most), then the
+  draft with quiet links under it (Undo, Try another, Tone), Ask out and Send, together at the bottom. The chat itself is in Tinder, beside it.
+- The panel and Tinder show the same chat. A name tapped in the panel opens there; a chat clicked in Tinder opens its
+  reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic, or off the swipe page while Like people works.
+  The text box is always there, with or without a draft or an AI. Words the user typed are never lost: they stay until
+  sent, and can be restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
+- Never more than one Pause or Resume on a screen. Home always has it; other pages only while something runs by itself
+  or is paused (`one-pause.test.tsx`).
+- After Send: "Sent to Noa", Ask out and "Next: Lina", until they answer.
+- Dates leads with the next confirmed date as one pale green ticket, then "Did you meet?" once per date, then what waits,
+  "This week", and past dates on tap.
 - Moods are words, never emoji.
-- English, Spanish and Arabic in light and dark modes. Use logical spacing for RTL.
+- English and Arabic in light and dark modes. Use logical spacing for RTL.
 
 ## Colors, type, shapes and components
 
 All in [`docs/BRAND.md`](docs/BRAND.md): the peach rule, the color table with token names, type
 faces, shapes, icons and one rule per component. Voice too. Do not copy values here.
 
-- **Panel type sizes:** screen title 30 px / 800, card title 14 px / 600, meta line 12 px / 400 with a
+- **Panel type sizes:** screen title 30 px / 800, setup title 36 px / 800, card title 14 px / 600, name in a list 15 px / 500,
+  last words and what a tap does in a list 14 px, meta line 12 px / 400 with a
   12 px leading icon, button 14 px / 600, label 12 px / 500. No letter spacing in Arabic.
 - **Panel controls:** small buttons are 32 px tall with a 44 px tap area, icons 16 px. Buttons in a row
   share the width equally.
-- **Two-way switch:** grey track; the selected side is a raised pill with a count ("Upcoming 1").
+- **Switch between two or three:** grey pill track; the selected side is a raised pill ("Ask", "Off").
+- **Settings:** one list in two groups. A row is an icon tile, a name, what is set now, and a chevron; it opens a page of its own. Language and Appearance switch right in the list.
 - **Row or card of a person:** avatar (44 px circle), then title and meta lines, then a state label at
   the trailing edge. A button row sits under it.
-- **Empty state** (`EmptyState` in the panel kit): dashed 1 px border, `rounded-xl` radius,
-  32 px vertical / 16 px side padding, 12 px gap, centred. A 24 px icon in ink, then
+- **Empty state** (`EmptyState` in the panel kit): a card, 36 px vertical / 20 px side padding,
+  12 px gap, centred. A 24 px ink icon on a 48 px grey tile, then
   one line of 14 px quiet text that says what will show here, then at most one small button as
   the way forward. Never a blank screen.
 
@@ -67,15 +83,15 @@ Tokens live in `packages/ui/shared/src/styles/globals.css`.
 
 ### Built
 
-| Piece             | Where                                                         | Behaviour                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sample reply      | `apps/web/.../home/sample-reply.tsx`                          | Send turns the bubble from draft to sent in 220 ms; at once under reduced motion                                                                  |
-| Live edge         | `apps/extension/src/assets/styles/globals.css` (`yovlo-live`) | Existing; marks running automation                                                                                                                |
-| Screen enter      | `apps/extension/src/modules/yovlo/app.tsx` (`yovlo-screen`)   | Tab: fade + 4 px rise, 150 ms. Detail: from inline-end 12 px, 220 ms. Back: from inline-start. Enter only, RTL mirrored, no transform left behind |
-| Scroll restore    | `app.tsx` (`scrolls`, `restore`)                              | Back returns to the scroll offset the detail was opened from                                                                                      |
-| Draft replacement | `chat.tsx` `Suggestion` (`yovlo-swap-a/b`)                    | Box text fades 0.4 to 1 in 220 ms when a draft or option replaces it; never on typing                                                             |
-| Send confirmation | `chat.tsx` `SendState` (`yovlo-pop`)                          | The sent check scales 0.8 to 1 once                                                                                                               |
-| Press feedback    | extension `globals.css` (`yovlo-press`)                       | `scale(0.985)` on `:active`, 100 ms; apply per control                                                                                            |
+| Piece             | Where                                                         | Behaviour                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sample reply      | `apps/web/.../home/sample-reply.tsx`                          | Send turns the bubble from draft to sent in 220 ms; at once under reduced motion                                                                   |
+| Live edge         | `apps/extension/src/assets/styles/globals.css` (`yovlo-live`) | Existing; marks running automation                                                                                                                 |
+| Screen enter      | `apps/extension/src/modules/yovlo/app.tsx` (`yovlo-screen`)   | Home: fade + 4 px rise, 150 ms. Detail: from inline-end 12 px, 220 ms. Back: from inline-start. Enter only, RTL mirrored, no transform left behind |
+| Scroll restore    | `app.tsx` (`scrolls`, `restore`)                              | Back returns to the scroll offset the detail was opened from                                                                                       |
+| Draft replacement | `chat.tsx` `Suggestion` (`yovlo-swap-a/b`)                    | Box text fades 0.4 to 1 in 220 ms when a draft or option replaces it; never on typing                                                              |
+| Send confirmation | `chat.tsx` `SendState` (`yovlo-pop`)                          | The sent check scales 0.8 to 1 once                                                                                                                |
+| Press feedback    | extension `globals.css` (`yovlo-press`)                       | `scale(0.985)` on `:active`, 100 ms; apply per control                                                                                             |
 
 Not built: list-to-chat continuity. Some components still use literal durations; move them to the
 tokens when you touch them.
@@ -89,7 +105,7 @@ tokens when you touch them.
 - Peach only for what is not sent or not confirmed yet; red only for stop; green only for confirmed.
 - Every state is told by words and an icon, never by colour alone.
 - Titles truncate before the pill does; meta lines truncate with an ellipsis.
-- No fake data. Avatars are initials. No photographs inside the panel.
+- No fake data. Avatars are initials. No photographs inside the panel but people's own profile photos.
 - Website: the product itself is the picture. Rules: `docs/BRAND.md`, Pictures.
 
 ## Web
@@ -105,7 +121,7 @@ with one exception for wide pages: the type scale below replaces the panel sizes
 - Section rhythm: 96 px between sections on desktop, 64 px on mobile (home: 144, 104 and
   88 px). One idea per section.
 - Body text 16 to 18 px, 65 characters per line at most. Headings use `text-balance`.
-- Light and dark, English, Spanish and Arabic. Arabic mirrors the layout: logical classes
+- Light and dark, English and Arabic. Arabic mirrors the layout: logical classes
   only (`ms-`, `ps-`, `start-`, `text-start`), directional icons flip.
 
 ### Type
@@ -141,7 +157,7 @@ No testimonials, logo walls, user counts or star ratings until real ones exist
 
 ### Depth and motion
 
-- Flat, as in the panel: 1 px borders, no glass, no card shadows.
+- As in the panel: white cards on the soft grey page with `shadow-soft`. No glass.
 - No washes and no gradients, also not in the hero.
 - Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
   per element) or the sample reply. No parallax, no scroll-linked animation, no auto-playing

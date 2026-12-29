@@ -103,11 +103,6 @@ export default async function UserPage() {
       color: "bg-muted text-foreground",
     },
     {
-      key: "likes",
-      Icon: Icons.Heart,
-      color: "bg-muted text-foreground",
-    },
-    {
       key: "dates",
       Icon: Icons.CalendarCheck,
       color: "bg-success/10 text-success",
@@ -128,7 +123,7 @@ export default async function UserPage() {
               <WeekRange now={now} />
             </Badge>
           </CardHeader>
-          <ul className="grid grid-cols-3 divide-x border-b rtl:divide-x-reverse">
+          <ul className="grid grid-cols-2 divide-x border-b rtl:divide-x-reverse">
             {stats.map(({ key, Icon, color }) => (
               <li key={key} className="min-w-0 p-3 sm:px-6 sm:py-4">
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -173,11 +168,6 @@ export default async function UserPage() {
                   key: "sent",
                   label: t("user.yovlo.stats.sent.title"),
                   color: "var(--primary)",
-                },
-                {
-                  key: "likes",
-                  label: t("user.yovlo.stats.likes.title"),
-                  color: "var(--chart-4)",
                 },
                 {
                   key: "dates",

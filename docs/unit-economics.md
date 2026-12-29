@@ -11,7 +11,7 @@ and Chrome's built-in model cost us nothing.
 
 | Guard            | Value                                   | Where                                      |
 | ---------------- | --------------------------------------- | ------------------------------------------ |
-| Input per draft  | ≤ 8,000 chars system + 24,000 prompt    | `packages/api/src/schema/yovlo.ts`         |
+| Input per draft  | ≤ 11,500 chars, oldest messages cut     | `packages/api/src/modules/yovlo/limits.ts` |
 | Output per draft | ≤ `YOVLO_DRAFT_MAX_OUTPUT_TOKENS` (512) | `packages/api/src/modules/yovlo/router.ts` |
 | Drafts per user  | 60 / 10 min, 600 / day, 1,000 / 30 days | `packages/api/src/modules/yovlo/limits.ts` |
 
@@ -28,8 +28,8 @@ is an estimate at one token per character; rare symbols can take more:
 
 | Per account                               | Typical | Hostile (bound) |
 | ----------------------------------------- | ------- | --------------- |
-| 20 answers, once                          | $0.007  | $0.07           |
-| Tries without an answer, up to 30 per day | $0.011  | ~$0.11 / day    |
+| 20 answers, once                          | $0.007  | $0.03           |
+| Tries without an answer, up to 30 per day | $0.011  | ~$0.04 / day    |
 
 Every call that may have been billed is such a try: over 30 seconds, the panel
 left, a broken connection, nothing to show. Drafts being written count towards
@@ -51,10 +51,13 @@ cost(draft) = in_tokens × P_in / 1e6 + out_tokens × P_out / 1e6
 | Draft           | Input tokens | Output tokens | Basis                                                      |
 | --------------- | ------------ | ------------- | ---------------------------------------------------------- |
 | Typical (est.)  | 2,000        | 300           | profile + last messages + style rules; three short options |
-| Full, Arabic    | 16,200       | 512           | 32,300 chars at 2 chars/token, output cap                  |
-| Hostile (bound) | 32,300       | 512           | 32,300 chars at ≤ 1 token/char (crafted input), output cap |
+| Full, Arabic    | 5,900        | 512           | 11,750 chars at 2 chars/token, output cap                  |
+| Hostile (bound) | 11,750       | 512           | 11,750 chars at ≤ 1 token/char (crafted input), output cap |
 
-The schema caps characters, not tokens, so only the hostile row is a hard
+The 11,750 are the 11,500 above plus our own rules. A normal chat sends about 4,000, and one
+of 20 long messages about 11,500 (measured 2026-12-28), so real drafts lose nothing.
+
+The server caps characters, not tokens, so only the hostile row is a hard
 bound per draft (rare symbols can exceed 1 token/char; a server-side token
 count would make it exact).
 
@@ -67,13 +70,13 @@ the cap.
 Drafts per month are estimates until we have Cloud telemetry; the cap rows
 are bounds.
 
-| User                | Drafts / month | Tokens in / out (M) | Cost                    |
-| ------------------- | -------------- | ------------------- | ----------------------- |
-| p50 (est.)          | 150            | 0.30 / 0.045        | 0.30 P_in + 0.045 P_out |
-| p95 (est.)          | 600            | 1.20 / 0.18         | 1.20 P_in + 0.18 P_out  |
-| Cap, typical drafts | 1,000          | 2.0 / 0.30          | 2.0 P_in + 0.30 P_out   |
-| Cap, full Arabic    | 1,000          | 16.2 / 0.512        | 16.2 P_in + 0.512 P_out |
-| Cap, hostile        | 1,000          | 32.3 / 0.512        | 32.3 P_in + 0.512 P_out |
+| User                | Drafts / month | Tokens in / out (M) | Cost                     |
+| ------------------- | -------------- | ------------------- | ------------------------ |
+| p50 (est.)          | 150            | 0.30 / 0.045        | 0.30 P_in + 0.045 P_out  |
+| p95 (est.)          | 600            | 1.20 / 0.18         | 1.20 P_in + 0.18 P_out   |
+| Cap, typical drafts | 1,000          | 2.0 / 0.30          | 2.0 P_in + 0.30 P_out    |
+| Cap, full Arabic    | 1,000          | 5.9 / 0.512         | 5.9 P_in + 0.512 P_out   |
+| Cap, hostile        | 1,000          | 11.75 / 0.512       | 11.75 P_in + 0.512 P_out |
 
 Before this guard the bound was 600/day ≈ 18,000 drafts a month with no
 output cap: 18× the current cap.
@@ -101,12 +104,11 @@ Fees not counted here: Stripe Billing, Stripe Tax, international cards and curre
 | Drafts          | Cost / month | Yearly budget ($1.45) | Regional yearly ($0.72) | Cap that fits yearly / regional |
 | --------------- | ------------ | --------------------- | ----------------------- | ------------------------------- |
 | Typical (est.)  | $0.35        | Fits                  | Fits                    | 4,142 / 2,057                   |
-| Full, Arabic    | $1.88        | **Over**              | **Over**                | 772 / 383                       |
-| Hostile (bound) | $3.49        | **Over**              | **Over**                | 415 / 206                       |
+| Full, Arabic    | $0.85        | Fits                  | **Over**                | 1,714 / 851                     |
+| Hostile (bound) | $1.43        | Fits                  | **Over**                | 1,013 / 503                     |
 
-Typical use fits every plan. A user who fills every draft to the limit goes over the 30%
-budget, and a stolen session on regional yearly costs more than the plan earns ($2.40).
+Every draft at full size fits the budget. On regional yearly, a user who fills all 1,000
+drafts goes over the 30% share, but still costs less than the plan earns ($2.40).
 
-**Open (owner):** keep 1,000 and accept that worst case, lower the cap, or tighten the input
-limit. Recheck with real usage before the store launch. The lifetime plan has no monthly
+**Open (owner):** recheck with real usage before the store launch. The lifetime plan has no monthly
 revenue: either drop Cloud from lifetime or budget it from the $199.

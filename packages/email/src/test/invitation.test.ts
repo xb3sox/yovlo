@@ -23,7 +23,7 @@ describe("the names in an invitation", () => {
     '<a href="https://evil.example">Team</a>',
     "<bold>x</bold><img src=//evil.example>",
   ])("carry no link or markup: %j", async (name) => {
-    for (const locale of ["en", "es", "ar"]) {
+    for (const locale of ["en", "ar"]) {
       const { html, text } = await render(name, name, locale);
       expect(`${html} ${text}`).not.toMatch(/evil\p{Cf}*[.\u3002]\S*example/iu);
       expect(html).not.toMatch(/<img[^>]*evil|<bold/);
@@ -34,7 +34,7 @@ describe("the names in an invitation", () => {
   it.each(["$t(auth:error.unknown)", "{{url}}", "{{inviter}}"])(
     "are never read as part of our own text: %s",
     async (name) => {
-      for (const locale of ["en", "es", "ar"]) {
+      for (const locale of ["en", "ar"]) {
         const { text } = await render(name, name, locale);
         expect(text).toContain(name.replace(":error.", " error "));
       }

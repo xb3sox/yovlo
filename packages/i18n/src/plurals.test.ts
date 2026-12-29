@@ -15,9 +15,6 @@ type PluralKey =
   | "common:credit"
   | "billing:trial.period"
   | "marketing:blog.timeToRead"
-  | "extension:matches.count"
-  | "extension:insights.liked"
-  | "extension:insights.words"
   | "extension:check.fresh";
 
 const atEachCount = async (locale: string, key: PluralKey) => {
@@ -41,17 +38,6 @@ describe("days remaining", () => {
         "3 days remaining",
         "11 days remaining",
         "100 days remaining",
-      ],
-    ],
-    [
-      "es",
-      [
-        "Queda menos de un día",
-        "1 día restante",
-        "2 días restantes",
-        "3 días restantes",
-        "11 días restantes",
-        "100 días restantes",
       ],
     ],
     [
@@ -81,17 +67,6 @@ describe("trial button", () => {
         "Try free for 3 days",
         "Try free for 11 days",
         "Try free for 100 days",
-      ],
-    ],
-    [
-      "es",
-      [
-        "Prueba gratis",
-        "Prueba gratis durante 1 día",
-        "Prueba gratis durante 2 días",
-        "Prueba gratis durante 3 días",
-        "Prueba gratis durante 11 días",
-        "Prueba gratis durante 100 días",
       ],
     ],
   ])("reads right in %s", async (locale, texts) => {
@@ -148,39 +123,6 @@ describe("Arabic plurals", () => {
       ],
     ],
     [
-      "extension:matches.count",
-      [
-        "لا مطابقات جديدة تنتظر أول رسالة",
-        "مطابقة جديدة تنتظر أول رسالة",
-        "مطابقتان جديدتان تنتظران أول رسالة",
-        "3 مطابقات جديدة تنتظر أول رسالة",
-        "11 مطابقة جديدة تنتظر أول رسالة",
-        "100 مطابقة جديدة تنتظر أول رسالة",
-      ],
-    ],
-    [
-      "extension:insights.liked",
-      [
-        "لا إعجابات",
-        "إعجاب واحد",
-        "إعجابان",
-        "3 إعجابات",
-        "11 إعجابًا",
-        "100 إعجاب",
-      ],
-    ],
-    [
-      "extension:insights.words",
-      [
-        "~0 كلمة",
-        "~كلمة واحدة",
-        "~كلمتان",
-        "~3 كلمات",
-        "~11 كلمة",
-        "~100 كلمة",
-      ],
-    ],
-    [
       "extension:check.fresh",
       [
         "حساب جديد، عمره أقل من يوم. انتبه",
@@ -193,15 +135,5 @@ describe("Arabic plurals", () => {
     ],
   ])("%s has all six forms", async (key, texts) => {
     expect(await atEachCount("ar", key)).toEqual(texts);
-  });
-});
-
-describe("Spanish periods", () => {
-  it.each<[PluralKey, string, string]>([
-    ["common:lastDays", "Último día", "Últimos 3 días"],
-    ["common:lastMonths", "Último mes", "Últimos 3 meses"],
-  ])("%s", async (key, one, three) => {
-    const texts = await atEachCount("es", key);
-    expect([texts[1], texts[3]]).toEqual([one, three]);
   });
 });

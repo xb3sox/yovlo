@@ -1,15 +1,3 @@
-import type { Conversation } from "./storage";
-
-export const FILTERS = {
-  all: () => true,
-  yourTurn: (c: Conversation) => c.triage?.category === "needs_reply",
-  waiting: (c: Conversation) => c.triage?.category === "awaiting",
-  quiet: (c: Conversation) =>
-    c.triage?.category === "stale" || c.triage?.category === "dead",
-  scam: (c: Conversation) => c.triage?.category === "flagged",
-} as const;
-export type Filter = keyof typeof FILTERS;
-
 /** Lowercase, no accents, no Arabic tashkeel/tatweel, one alef. */
 export const normalizeName = (s: string) =>
   s
@@ -23,36 +11,21 @@ export const matchesQuery = (name: string, query: string) => {
   return !q || normalizeName(name).includes(q);
 };
 
-interface ListView {
-  filter: Filter;
+interface SearchView {
   query: string;
 }
 
-export const filterChats = (chats: Conversation[], view: ListView) =>
-  chats.filter(
-    (c) => FILTERS[view.filter](c) && matchesQuery(c.name, view.query),
-  );
-
-export const countByFilter = (chats: Conversation[], query: string) => {
-  const found = chats.filter((c) => matchesQuery(c.name, query));
-  const counts = {} as Record<Filter, number>;
-  for (const f of Object.keys(FILTERS) as Filter[]) {
-    counts[f] = found.filter(FILTERS[f]).length;
-  }
-  return counts;
-};
-
-const initial: ListView = { filter: "all", query: "" };
+const initial: SearchView = { query: "" };
 let view = initial;
 const listeners = new Set<() => void>();
 
-const emit = (next: ListView) => {
-  if (next.filter === view.filter && next.query === view.query) return;
+const emit = (next: SearchView) => {
+  if (next.query === view.query) return;
   view = next;
   for (const listener of listeners) listener();
 };
 
-/** Search text and filter, kept in memory so they survive opening a chat. Never stored. */
+/** Search text, kept in memory so it survives opening a chat. Never stored. */
 export const chatListStore = {
   get: () => view,
   subscribe: (cb: () => void) => {
@@ -61,6 +34,6 @@ export const chatListStore = {
       listeners.delete(cb);
     };
   },
-  set: (patch: Partial<ListView>) => emit({ ...view, ...patch }),
+  set: (next: SearchView) => emit(next),
   reset: () => emit(initial),
 };

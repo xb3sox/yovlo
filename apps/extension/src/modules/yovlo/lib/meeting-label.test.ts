@@ -304,12 +304,18 @@ describe("the model's own word on meeting", () => {
     );
   });
 
-  it("changes nothing with Ask out on Auto", async () => {
+  it("still waits where an older version had Ask out on Auto", async () => {
     const actions = { ...MODES.autopilot, askOut: "auto" as const };
-    const c = await draftWith(ORDINARY, undefined, actions);
+    const c = await draftWith(
+      answer("your neck of the woods or mine?", "yes"),
+      undefined,
+      actions,
+    );
     const { system, prompt } = vi.mocked(chatResult).mock.calls[0]![0];
-    expect(system + prompt).not.toMatch(/JSON|"meeting"/);
-    expect(autoText(c, { ...autopilot, actions }, false, false)).toBe(ORDINARY);
+    expect(system + prompt).toMatch(/"meeting"/);
+    const saved = await storage.getSettings();
+    expect(saved.actions).toEqual(MODES.autopilot);
+    expect(autoText(c, saved, false, false)).toBeNull();
   });
 
   it("stays on this device", async () => {

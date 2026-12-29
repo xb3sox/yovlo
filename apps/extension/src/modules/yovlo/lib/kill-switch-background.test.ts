@@ -82,7 +82,7 @@ describe("background kill switches", () => {
     ["Autopilot", { actions: MODES.autopilot, usePhotos: false }],
     [
       "one automatic action",
-      { actions: { ...MODES.copilot, chat: "auto" as const } },
+      { actions: { ...MODES.copilot, like: "auto" as const } },
     ],
     // Also behind drafts the user asks for: same quick stop.
     ["photo openers", { actions: MODES.copilot, usePhotos: true }],

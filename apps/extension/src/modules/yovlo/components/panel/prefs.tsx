@@ -1,12 +1,10 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 
 /** What the user wants and how YOVLO writes: shared by first run and Settings. */
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
-import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
-import { Slider } from "@workspace/ui-web/slider";
 import { Textarea } from "@workspace/ui-web/textarea";
 
 import { ASK_WAYS, askStats } from "~/modules/yovlo/lib/ask";
@@ -14,29 +12,12 @@ import {
   dealBreakerLabel,
   SUGGESTED_DEAL_BREAKERS,
 } from "~/modules/yovlo/lib/deal-breakers";
-import {
-  useConversations,
-  useSettings,
-  useT,
-  useTinderPrefs,
-} from "~/modules/yovlo/lib/hooks";
+import { useConversations, useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import { learnStyle } from "~/modules/yovlo/lib/learn";
 import { FLAVORS, storage } from "~/modules/yovlo/lib/storage";
 
-import {
-  Card,
-  ChoiceCard,
-  FilterChips,
-  HIT,
-  RadioGroup,
-  Segmented,
-  SettingRow,
-  SwitchRow,
-} from "./kit";
-import { openTinderSettings } from "./shared";
+import { ChoiceCard, FilterChips, HIT, RadioGroup } from "./kit";
 
-import type { ReactNode } from "react";
-import type { Preferences } from "~/modules/yovlo/lib/prefs";
 import type { Flavor, Settings } from "~/modules/yovlo/lib/storage";
 
 const patch = (value: Partial<Settings>) => void storage.setSettings(value);
@@ -63,7 +44,6 @@ export const GoalPicker = () => {
               on={intent === v}
               icon={<Icon className="size-4" />}
               title={t(`intent.${v}`)}
-              desc={t(`intent.${v}Desc`)}
               onPick={() => patch({ intent: v })}
             />
           );
@@ -90,208 +70,6 @@ export const GoalPicker = () => {
   );
 };
 
-/**
- * Who the user wants to meet: Tinder's own settings (imported) plus a few
- * lifestyle picks the auto-swipe checks. Never looks, body or ethnicity.
- */
-export const WhoPicker = () => {
-  const { t } = useT();
-  const { prefs } = useSettings();
-  const tinder = useTinderPrefs();
-  const set = (next: Partial<Preferences>) =>
-    patch({ prefs: { ...prefs, ...next } });
-
-  return (
-    <div className="flex flex-col gap-3">
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <span className="flex min-w-40 flex-1 flex-col">
-          <span className="text-muted-foreground text-xs">
-            {t("who.tinder")}
-          </span>
-          <span className="text-sm font-medium [overflow-wrap:anywhere]">
-            {tinder
-              ? [
-                  tinder.showMe,
-                  `${tinder.ageMin}–${tinder.ageMax}`,
-                  `${tinder.distance} ${tinder.unit}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : t("who.tinderNone")}
-          </span>
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          className={cn(HIT, "shrink-0")}
-          onClick={openTinderSettings}
-        >
-          <Icons.RefreshCw />{" "}
-          {tinder ? t("settings.reimport") : t("who.import")}
-        </Button>
-      </Card>
-
-      <Card className="flex flex-col gap-4">
-        <AgeRange
-          key={`${prefs.ageMin}-${prefs.ageMax}-${tinder?.ageMin}-${tinder?.ageMax}`}
-          min={prefs.ageMin ?? tinder?.ageMin ?? 18}
-          max={prefs.ageMax ?? tinder?.ageMax ?? 100}
-          onCommit={(ageMin, ageMax) =>
-            set({
-              // Same as Tinder's range (or the full range) = no extra filter.
-              ageMin: ageMin === (tinder?.ageMin ?? 18) ? undefined : ageMin,
-              ageMax: ageMax === (tinder?.ageMax ?? 100) ? undefined : ageMax,
-            })
-          }
-        />
-        <Toggle
-          id="same-goal"
-          title={t("who.sameGoal")}
-          desc={t("who.sameGoalDesc")}
-          on={prefs.sameGoal}
-          onChange={(sameGoal) => set({ sameGoal })}
-        />
-        <Row label={t("who.smoking")}>
-          <Segmented
-            className="w-48 shrink-0"
-            label={t("who.smoking")}
-            value={prefs.smoking}
-            onChange={(smoking) => set({ smoking })}
-            options={[
-              ["any", t("who.any")],
-              ["no", t("who.smokingNo")],
-            ]}
-          />
-        </Row>
-        <Row label={t("who.drinking")}>
-          <Segmented
-            className="w-48 shrink-0"
-            label={t("who.drinking")}
-            value={prefs.drinking}
-            onChange={(drinking) => set({ drinking })}
-            options={[
-              ["any", t("who.any")],
-              ["light", t("who.drinkingLight")],
-            ]}
-          />
-        </Row>
-        <Row label={t("who.kids")}>
-          <Segmented
-            className="w-48 shrink-0"
-            label={t("who.kids")}
-            value={prefs.kids}
-            onChange={(kids) => set({ kids })}
-            options={[
-              ["any", t("who.any")],
-              ["wants", t("who.kidsWants")],
-              ["noKids", t("who.kidsNo")],
-            ]}
-          />
-        </Row>
-        <Toggle
-          id="needs-bio"
-          title={t("who.needsBio")}
-          desc={t("who.needsBioDesc")}
-          on={prefs.needsBio}
-          onChange={(needsBio) => set({ needsBio })}
-        />
-        <Toggle
-          id="verified-only"
-          title={t("who.verifiedOnly")}
-          desc={t("who.verifiedOnlyDesc")}
-          on={prefs.verifiedOnly}
-          onChange={(verifiedOnly) => set({ verifiedOnly })}
-        />
-        <Toggle
-          id="active-only"
-          title={t("who.activeOnly")}
-          desc={t("who.activeOnlyDesc")}
-          on={prefs.activeOnly}
-          onChange={(activeOnly) => set({ activeOnly })}
-        />
-      </Card>
-      <span className="text-muted-foreground flex items-start gap-2 text-xs">
-        <Icons.ShieldCheck className="text-success size-4 shrink-0" />
-        {t("who.fair")}
-      </span>
-    </div>
-  );
-};
-
-/** Two-thumb age slider: moves locally, saves when let go. */
-const AgeRange = ({
-  min,
-  max,
-  onCommit,
-}: {
-  min: number;
-  max: number;
-  onCommit: (min: number, max: number) => void;
-}) => {
-  const { t } = useT();
-  const id = useId();
-  const [value, setValue] = useState([min, max]);
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between">
-        <span id={id} className="text-sm">
-          {t("who.age")}
-        </span>
-        {/* Numbers read low → high in every language; the track matches. */}
-        <span dir="ltr" className="text-muted-foreground text-sm tabular-nums">
-          {value[0]}–{value[1]}
-        </span>
-      </div>
-      <Slider
-        dir="ltr"
-        className="h-11"
-        aria-labelledby={id}
-        min={18}
-        max={100}
-        minStepsBetweenValues={1}
-        value={value}
-        onValueChange={(v) => setValue(ages(v))}
-        onValueCommitted={(v) => {
-          const [low = 18, high = 100] = ages(v);
-          onCommit(low, high);
-        }}
-      />
-    </div>
-  );
-};
-
-/** The slider's value as numbers (it reports a number or a list). */
-const ages = (v: unknown): number[] =>
-  (Array.isArray(v) ? v : [v]).filter(
-    (n): n is number => typeof n === "number",
-  );
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <SettingRow label={label}>{children}</SettingRow>
-);
-
-const Toggle = ({
-  id,
-  title,
-  desc,
-  on,
-  onChange,
-}: {
-  id: string;
-  title: string;
-  desc: string;
-  on: boolean;
-  onChange: (on: boolean) => void;
-}) => (
-  <SwitchRow
-    id={id}
-    label={title}
-    desc={desc}
-    checked={on}
-    onCheckedChange={onChange}
-  />
-);
-
 /** One-tap flavor chips; "Just you" means no extra mood. */
 export const FlavorChips = ({
   value,
@@ -316,18 +94,11 @@ export const FlavorChips = ({
 
 /** Drafts always sound like the user; a flavor adds a mood on top. */
 export const StylePicker = () => {
-  const { t } = useT();
   const { tone } = useSettings();
-  return (
-    <div className="flex flex-col gap-2.5">
-      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-        <Icons.Check className="text-success size-3.5 shrink-0" />
-        {t("style.base")}
-      </span>
-      <FlavorChips value={tone} onChange={(tone) => patch({ tone })} />
-    </div>
-  );
+  return <FlavorChips value={tone} onChange={(tone) => patch({ tone })} />;
 };
+
+const APPS = ["snapchat", "instagram"] as const;
 
 /**
  * How the user likes to take a chat further (date, number, Snapchat,
@@ -341,7 +112,7 @@ export const AskPicker = () => {
   const stats = askStats(conversations);
   return (
     <div className="flex flex-col gap-3">
-      <RadioGroup label={t("ask.title")} className="grid grid-cols-2 gap-2">
+      <RadioGroup label={t("ask.title")} className="flex flex-col gap-2">
         {ASK_WAYS.map((way) => (
           <ChoiceCard
             key={way}
@@ -359,7 +130,8 @@ export const AskPicker = () => {
           />
         ))}
       </RadioGroup>
-      {(["snapchat", "instagram"] as const).map((app) => (
+      {/* Only the one they ask for, or one they already saved. */}
+      {APPS.filter((app) => askWay === app || handles[app]).map((app) => (
         <label key={app} className="flex flex-col gap-1.5">
           <span className="text-muted-foreground text-xs">
             {t(`ask.handle.${app}`)}
@@ -397,7 +169,10 @@ export const Boundaries = () => {
   const label = (b: string) => dealBreakerLabel(b, t);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
+      <p className="text-muted-foreground px-1 text-sm">
+        {t("prefs.boundariesSub")}
+      </p>
       {value.length ? (
         // mb: the remove buttons' 44 px hit areas stay clear of the row below.
         <div className="mb-1.5 flex flex-wrap gap-x-1.5 gap-y-3.5">
@@ -425,23 +200,6 @@ export const Boundaries = () => {
           ))}
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
-        {Object.keys(SUGGESTED_DEAL_BREAKERS)
-          .filter((b) => !value.includes(b))
-          .map((b) => (
-            <button
-              key={b}
-              type="button"
-              className={cn(
-                HIT,
-                "text-muted-foreground hover:text-foreground hover:border-primary flex min-h-8 items-center rounded-full border border-dashed px-2.5 text-xs",
-              )}
-              onClick={() => patch({ boundaries: [...value, b] })}
-            >
-              + {label(b)}
-            </button>
-          ))}
-      </div>
       <form
         method="post"
         onSubmit={(e) => {
@@ -460,6 +218,23 @@ export const Boundaries = () => {
           className="h-11"
         />
       </form>
+      <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
+        {Object.keys(SUGGESTED_DEAL_BREAKERS)
+          .filter((b) => !value.includes(b))
+          .map((b) => (
+            <button
+              key={b}
+              type="button"
+              className={cn(
+                HIT,
+                "bg-card hover:border-primary flex min-h-8 items-center rounded-full border px-3 text-xs font-medium",
+              )}
+              onClick={() => patch({ boundaries: [...value, b] })}
+            >
+              + {label(b)}
+            </button>
+          ))}
+      </div>
     </div>
   );
 };
@@ -490,26 +265,25 @@ export const StyleNotes = () => {
     : [];
 
   return (
-    <div className="flex flex-col gap-3">
-      <span className="text-muted-foreground text-xs">
-        {style
-          ? t("style.learned.from", { count: style.sample })
-          : t("style.learned.none")}
-      </span>
-      {traits.length ? (
-        <div className="flex flex-wrap gap-1.5">
-          {traits.map((trait) => (
-            <Badge key={trait} variant="secondary">
-              {trait}
-            </Badge>
-          ))}
-        </div>
-      ) : null}
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <span className="text-muted-foreground text-xs">
+          {style
+            ? t("style.learned.from", { count: style.sample })
+            : t("style.learned.none")}
+        </span>
+        {traits.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            {traits.map((trait) => (
+              <Badge key={trait} variant="secondary">
+                {trait}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{t("style.notes")}</span>
-        <span className="text-muted-foreground text-xs">
-          {t("style.notesDesc")}
-        </span>
         {/* Keyed by the saved value: a change elsewhere resets the field. */}
         <Textarea
           key={styleNotes}

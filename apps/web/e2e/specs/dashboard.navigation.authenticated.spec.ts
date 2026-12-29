@@ -113,8 +113,7 @@ test("approved dashboard navigation and settings dialog preserves direct routes"
     path: testInfo.outputPath("mobile-security.png"),
   });
   await dialog.getByRole("tab", { name: "General" }).click();
-  await dialog.getByRole("combobox").click();
-  await page.getByRole("option", { name: "العربية" }).click();
+  await dialog.getByRole("button", { name: "العربية", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   if (!(await dialog.isVisible())) {
     await page

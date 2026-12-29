@@ -1159,10 +1159,7 @@ describe.skipIf(!hasDb)("email limits across two instances", () => {
 
   it.each([
     ["en", "Too many requests right now. Please wait a while, then try again."],
-    [
-      "es",
-      "Hay demasiadas solicitudes ahora mismo. Espera un rato e inténtalo de nuevo.",
-    ],
+    ["es", "Too many requests right now. Please wait a while, then try again."],
     ["ar", "الطلبات كثيرة الآن. انتظر قليلًا ثم حاول مرة أخرى."],
   ])("explains the limit in %s", async (locale, message) => {
     const ip = newIp();
@@ -1400,7 +1397,7 @@ describe.skipIf(!hasDb)("email limits across two instances", () => {
       ],
       [
         "es",
-        "Llegaste al límite de invitaciones de hoy y no se envió nada. Inténtalo de nuevo después de las 00:00 UTC.",
+        "You reached today's limit of invitations, so nothing was sent. Try again after 00:00 UTC.",
       ],
       [
         "ar",

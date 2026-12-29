@@ -12,6 +12,23 @@ export const LIMITS = [
 ] as const;
 
 /**
+ * Characters of one draft that reach the AI, rules and chat together. With the
+ * monthly cap this keeps a full month inside the budget: see
+ * docs/unit-economics.md before raising it. A chat of 20 long messages fits.
+ */
+export const MAX_DRAFT_INPUT = 11_500;
+
+/**
+ * The rules stay whole; the chat loses its oldest lines first. Trimmed, not
+ * refused: installed versions send up to the schema's limits.
+ */
+export const fitPrompt = (system: string, prompt: string) =>
+  prompt
+    .slice(-(MAX_DRAFT_INPUT - system.length))
+    // Never half an emoji at the cut.
+    .replace(/^[\uDC00-\uDFFF]/, "");
+
+/**
  * Drafts our own service failed to write are given back, so this caps what
  * they can ask of the AI provider: after this many failures in the window,
  * the server answers 503 without calling it.

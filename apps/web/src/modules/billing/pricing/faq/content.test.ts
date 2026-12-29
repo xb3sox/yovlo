@@ -7,7 +7,7 @@ import { PREMIUM_TRIAL_DAYS } from "@workspace/billing";
 import { billingFaq, getBillingFaq, refundPolicyHref } from "./content";
 
 const root = resolve(import.meta.dirname, "../../../../../../..");
-const locales = ["en", "ar", "es"] as const;
+const locales = ["en", "ar"] as const;
 
 const read = (path: string) => readFileSync(resolve(root, path), "utf8");
 const json = (locale: string, ns: string): Record<string, unknown> =>

@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { AUTO_HOLD_MS, holdLeft } from "~/modules/yovlo/lib/auto-draft";
-import { useAutoHold, useConversations, useT } from "~/modules/yovlo/lib/hooks";
+import { AUTO_HOLD_MS } from "~/modules/yovlo/lib/auto-draft";
+import { useConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { outboxOp } from "~/modules/yovlo/lib/outbox";
+
+import { PauseButton, useHold } from "./pause";
 
 import type { AutoHold } from "~/modules/yovlo/lib/storage";
 
@@ -13,35 +14,39 @@ import type { AutoHold } from "~/modules/yovlo/lib/storage";
  * Autopilot's next message, a few seconds before the Tinder tab types it:
  * Cancel keeps it as a draft for the user to send (or not).
  */
-export const AutoHoldBar = () => {
+export const AutoHoldBar = ({
+  isHome,
+}: {
+  /** The dock on home shows the card. */
+  isHome: boolean;
+}) => {
   const { t } = useT();
-  const hold = useAutoHold();
-  const [now, setNow] = useState(Date.now);
-  // Until the Tinder tab types it or the window goes stale: Cancel still
-  // works at 0s (the tab checks again right before its click).
-  const left = holdLeft(hold, now);
-  const open = hold !== null && left !== null;
-
-  useEffect(() => {
-    if (!hold) return;
-    // Shows within a tick of the window opening (an older `now` reads none).
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [hold]);
+  const held = useHold();
 
   return (
     <>
       {/* Always mounted, so screen readers announce the text when it
           appears; the ticking count below is for sighted users only. */}
       <p role="status" className="sr-only">
-        {open ? t("chat.autoHold.label") : ""}
+        {held ? t("chat.autoHold.label") : ""}
       </p>
-      {hold && left !== null ? <HoldCard hold={hold} left={left} /> : null}
+      {held && !isHome ? <HoldCard {...held} className="mb-4" /> : null}
     </>
   );
 };
 
-const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
+export const HoldCard = ({
+  hold,
+  left,
+  className,
+  onKept,
+}: {
+  hold: AutoHold;
+  left: number;
+  className?: string;
+  /** Cancelled in time: it stays a draft. */
+  onKept?: (name: string) => void;
+}) => {
   const { t } = useT();
   const name =
     useConversations().find((c) => c.matchId === hold.matchId)?.name ?? "";
@@ -49,7 +54,10 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
   return (
     <section
       aria-label={t("chat.autoHold.label")}
-      className="bg-card border-primary/40 mb-3 flex flex-col gap-3 overflow-hidden rounded-xl border p-3"
+      className={cn(
+        "bg-card shadow-float flex flex-col gap-3 overflow-hidden rounded-3xl p-4",
+        className,
+      )}
     >
       <div aria-hidden className="flex items-center gap-3">
         <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
@@ -72,13 +80,18 @@ const HoldCard = ({ hold, left }: { hold: AutoHold; left: number }) => {
       >
         {hold.text}
       </p>
-      <Button
-        variant="secondary"
-        className="h-auto min-h-11 w-full whitespace-normal"
-        onClick={() => void outboxOp({ kind: "keep", ref: hold })}
-      >
-        <Icons.X /> {t("chat.autoHold.cancel")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          className="h-auto min-h-11 flex-1 whitespace-normal"
+          onClick={async () => {
+            if (await outboxOp({ kind: "keep", ref: hold })) onKept?.(name);
+          }}
+        >
+          <Icons.X /> {t("chat.autoHold.cancel")}
+        </Button>
+        <PauseButton from="chats" />
+      </div>
     </section>
   );
 };

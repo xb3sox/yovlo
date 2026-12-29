@@ -23,7 +23,7 @@ import { enforceAuth, validate } from "../../middleware";
 import { yovloDraftSchema, yovloSyncSchema } from "../../schema";
 import { readReplyOptions } from "../../utils/reply-options";
 import { isMissingTable, isNotBilled, toSafeFailure } from "./errors";
-import { DRAFT_TIMEOUT_MS, LIMITS } from "./limits";
+import { fitPrompt, DRAFT_TIMEOUT_MS, LIMITS } from "./limits";
 import {
   admitDraft,
   countFailure,
@@ -243,7 +243,7 @@ export const yovloRouter = new Hono()
         const { text, finishReason } = await generateText({
           model: openai.responses(env.YOVLO_DRAFT_MODEL),
           system: `${SERVER_RULES}\n\n${system}`,
-          prompt,
+          prompt: fitPrompt(system, prompt),
           temperature: temperature ?? 0.8,
           maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
           // The privacy policy says drafts are not stored; the SDK defaults to storing.

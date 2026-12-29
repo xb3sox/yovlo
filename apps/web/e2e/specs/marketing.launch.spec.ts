@@ -67,8 +67,8 @@ test.describe("main buttons", () => {
     await open(page, "/", baseURL);
     const faq = page.locator("#faq");
     await faq.getByText("Which AI does it use?").click();
-    await expect(faq.getByText(/The one you set up/)).toBeVisible();
-    await expect(faq.getByText(/YOVLO Cloud AI/)).toHaveCount(
+    await expect(faq.getByText(/the AI built into your browser/)).toBeVisible();
+    await expect(faq.getByText(/a paid plan adds more/)).toHaveCount(
       isPlusOnSale ? 1 : 0,
     );
   });

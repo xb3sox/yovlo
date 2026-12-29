@@ -9,7 +9,6 @@ import {
   sampleTimes,
 } from "~/modules/marketing/home/content";
 import { HomeSection, HomeTitle } from "~/modules/marketing/home/layout";
-import { PanelTabs } from "~/modules/marketing/home/panel";
 
 export const Plan = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
@@ -19,9 +18,6 @@ export const Plan = async () => {
       <Planner />
       <div className="max-lg:order-first">
         <HomeTitle>{t("datePlan.title")}</HomeTitle>
-        <p className="text-muted-foreground mt-4 max-w-[27em] text-[17px] leading-[1.55] text-pretty md:text-lg">
-          {t("datePlan.description")}
-        </p>
         <ul className="mt-7 divide-y border-y">
           {datePlanPoints.map((point) => (
             <li
@@ -123,7 +119,6 @@ const Planner = async () => {
           </p>
         </div>
       </div>
-      <PanelTabs />
     </div>
   );
 };

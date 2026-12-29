@@ -23,7 +23,7 @@ export const How = async () => {
   return (
     <HomeSection id="how">
       <HomeTitle>{t("marketing:steps.title")}</HomeTitle>
-      <ol className="mt-11 grid gap-y-[52px] md:mt-20 md:gap-y-16">
+      <ol className="mt-10 grid gap-y-11 md:mt-14 md:gap-y-12">
         <Step
           title={t("marketing:steps.step.write.title")}
           body={t("marketing:steps.step.write.body")}
@@ -76,7 +76,7 @@ export const How = async () => {
           <p
             className={cn(
               bubble,
-              "bg-success text-success-foreground flex w-full max-w-none flex-wrap justify-between gap-x-6 rounded-2xl md:rounded-[20px]",
+              "bg-confirmed text-confirmed-foreground flex w-full max-w-none flex-wrap justify-between gap-x-6 rounded-2xl md:rounded-[20px]",
             )}
           >
             <span className="inline-block first-letter:uppercase">{when}</span>

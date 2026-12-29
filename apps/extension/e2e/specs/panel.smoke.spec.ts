@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -11,7 +10,16 @@ import {
   watchErrors,
 } from "../helpers/a11y";
 
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
+
+/** A page at Tinder's address, without Tinder: no live call. */
+const openTinder = async (context: BrowserContext) => {
+  await context.route(/^https:\/\/([\w-]+\.)?tinder\.com\//, (route) =>
+    route.fulfill({ contentType: "text/html", body: "<main>Tinder</main>" }),
+  );
+  const tinder = await context.newPage();
+  await tinder.goto("https://tinder.com/about");
+};
 
 const DAY = 86_400_000;
 const now = Date.now();
@@ -59,50 +67,45 @@ const seed = {
   ],
   activity: [
     { kind: "like", name: "Noa", at: now - DAY },
-    { kind: "sent", name: "Lea", at: now - 2 * DAY, via: "panel" },
+    // Enough for "This week" to show numbers.
+    ...[1, 2, 3, 4, 5].map((n) => ({
+      kind: "sent",
+      name: "Lea",
+      at: now - 2 * DAY - n * 60_000,
+      via: "panel",
+    })),
   ],
 };
 
 /** Labels the test clicks, per panel language. */
 const LOCALES = {
   en: {
-    tabs: ["Matches", "Chats", "Dates", "Insights"],
+    dates: en.tab.dates,
+    search: en.chats.search,
     settings: "Settings",
-    settingsTabs: ["Goal", "Me", "Control", "App"],
-    askOut: "Ask out",
+    askOut: en.chat.askOut,
     when: "When",
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
-    undo: "Restore previous reply",
+    another: en.chat.redo,
+    undo: en.chat.undoChoice,
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
-    help: "Help & report a bug",
+    help: "Contact us",
   },
   ar: {
-    tabs: ["المطابقات", "المحادثات", "المواعيد", "النتائج"],
+    dates: ar.tab.dates,
+    search: ar.chats.search,
     settings: "الإعدادات",
-    settingsTabs: ["الهدف", "أنا", "التحكم", "التطبيق"],
-    askOut: "اطلب موعد",
+    askOut: ar.chat.askOut,
     when: "متى",
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
-    undo: "استرجاع النص السابق",
+    another: ar.chat.redo,
+    undo: ar.chat.undoChoice,
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
-    help: "المساعدة والإبلاغ عن خطأ",
-  },
-  es: {
-    tabs: ["Matches", "Chats", "Citas", "Resultados"],
-    settings: "Ajustes",
-    settingsTabs: ["Meta", "Yo", "Control", "App"],
-    askOut: "Invitar a salir",
-    when: "Cuándo",
-    sent: "Mensajes enviados",
-    dateWithMia: "Cita con Mia",
-    undo: "Recuperar respuesta anterior",
-    suggested: "Respuesta sugerida",
-    openTinder: "Abrir Tinder",
-    help: "Ayuda e informar de un error",
+    help: "تواصل معنا",
   },
 } as const;
 
@@ -111,13 +114,16 @@ const LOCALES = {
  * WCAG 2.2 AA violation axe can find (CONSTRAINTS.md: 0 axe violations).
  */
 const expectHealthy = async (page: Page, errors: string[], screen: string) => {
-  await expect(
-    page.getByText(/Something went wrong|حدث خطأ|Algo salió mal/),
-  ).toHaveCount(0);
+  await expect(page.getByText(/Something went wrong|حدث خطأ/)).toHaveCount(0);
   await expectNoA11yViolations(page, screen);
   // After the scan, so errors raised while it ran are caught too.
   expect(errors).toEqual([]);
 };
+
+const SETTINGS_PAGES = ["account", "drafts", "ai", "data", "help"] as const;
+
+/** Behind "Your drafts". */
+const DRAFT_PAGES = ["goal", "style", "dealBreakers", "ask"] as const;
 
 for (const [locale, l] of Object.entries(LOCALES))
   for (const mode of ["light", "dark"] as const)
@@ -146,38 +152,36 @@ for (const [locale, l] of Object.entries(LOCALES))
         locale === "ar" ? "rtl" : "ltr",
       );
 
-      // Today is the first screen: its status card (no Tinder tab here).
+      // Chats is the first screen, with its one notice (no Tinder tab here).
       await expect(
         page.getByRole("button", { name: l.openTinder }).first(),
       ).toBeVisible();
-      await expectHealthy(page, errors, "today");
-      // A primary button while hovered (its hover color must pass too): the
-      // status card's. At peak hours the Boost tip adds a second one below.
+      await expect(page.getByText("Noa").first()).toBeVisible();
+      await expectHealthy(page, errors, "chats");
+      // A primary button while hovered (its hover color must pass too).
       await page.getByRole("button", { name: l.openTinder }).first().hover();
-      await expectNoA11yViolations(page, "today (hover)");
+      await expectNoA11yViolations(page, "chats (hover)");
 
       const tab = (name: string) =>
         page.getByRole("button", { name, exact: true }).click();
-      const [matches, chats, dates, insights] = l.tabs;
 
-      const primary = page.getByRole("navigation").getByRole("button");
-      await expect(primary).toHaveCount(3);
-      await expect(primary.first()).toHaveAttribute("aria-current", "page");
-      await tab(matches);
-      await expect(page.getByText("Noa").first()).toBeVisible();
-      await expectHealthy(page, errors, "matches");
-
-      await tab(chats);
-      await expect(page.getByText("Lea").first()).toBeVisible();
+      // Everything else is one tap away, in the header.
+      for (const name of [l.search, l.dates, l.settings])
+        await expect(
+          page.getByRole("banner").getByRole("button", { name, exact: true }),
+        ).toBeVisible();
+      await tab(l.search);
       const search = page.getByRole("searchbox");
+      await expect(search).toBeFocused();
       await search.fill("Lea");
-      await expect(page.getByText("Lea").first()).toBeVisible();
+      await expect(page.locator("[data-match]")).toHaveCount(1);
+      await expectHealthy(page, errors, "search");
       await search.press("Escape");
       await expect(search).toHaveValue("");
-      await expectHealthy(page, errors, "chats");
+      await expect(page.locator("[data-match]")).toHaveCount(3);
 
       // A chat: the thread and YOVLO's draft.
-      await page.getByText("Lea").first().click();
+      await page.locator('[data-match="m-chat"]').click();
       await expect(page.getByText("Lazy one, lots of coffee :)")).toBeVisible();
       const draft = page.getByRole("textbox", { name: l.suggested });
       await expect(draft).toBeVisible();
@@ -185,7 +189,7 @@ for (const [locale, l] of Object.entries(LOCALES))
         "Coffee sounds perfect, any favorite spot?",
       );
       await draft.fill("My unfinished reply");
-      await page.getByRole("button", { name: "How about Saturday?" }).click();
+      await page.getByRole("button", { name: l.another }).click();
       await expect(draft).toHaveValue("How about Saturday?");
       await page.getByRole("button", { name: l.undo }).click();
       await expect(draft).toHaveValue("My unfinished reply");
@@ -200,26 +204,56 @@ for (const [locale, l] of Object.entries(LOCALES))
       ).toBeVisible();
       await expectHealthy(page, errors, "plan");
 
-      await tab(dates);
+      const copy = { en, ar }[locale as "en" | "ar"];
+      const back = page.getByRole("button", {
+        name: copy.common.back,
+        exact: true,
+      });
+      await back.click();
+      await expect(draft).toHaveValue("My unfinished reply");
+      await back.click();
+      // The chat was opened from search.
+      await expect(search).toBeVisible();
+      await back.click();
+      await tab(l.dates);
       await expect(page.getByText(l.dateWithMia)).toBeVisible();
       await expectHealthy(page, errors, "dates");
 
-      await primary.first().click();
-      await tab(insights);
-      // The seeded activity shows up: exactly one send in the last 7 days.
+      await page.getByRole("button", { name: l.sent }).click();
+      // The seeded activity shows up: exactly five sends in the last 7 days.
       await expect(page.getByText(l.sent).locator("..")).toHaveText(
-        new RegExp(String.raw`^\s*1\s*${l.sent}\s*$`),
+        new RegExp(String.raw`^\s*5\s*${l.sent}\s*$`),
       );
-      await expectHealthy(page, errors, "insights");
+      await expectHealthy(page, errors, "this week");
 
-      // Settings: every tab, each scanned once it's open.
+      // Settings: the list, then every page behind it, each scanned.
+      await back.click();
+      await back.click();
       await page.getByRole("button", { name: l.settings }).click();
-      for (const name of l.settingsTabs) {
-        const settingsTab = page.getByRole("tab", { name });
-        await settingsTab.click();
-        await expect(settingsTab).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator("[data-page]")).toHaveCount(
+        SETTINGS_PAGES.length,
+      );
+      await expectHealthy(page, errors, "settings");
+      for (const name of SETTINGS_PAGES) {
+        await page.locator(`[data-page="${name}"]`).click();
+        const title = page.getByRole("heading", { level: 1 });
+        await expect(title).not.toHaveText(l.settings);
         await expectHealthy(page, errors, `settings/${name}`);
+        await back.click();
       }
+      await page.locator('[data-page="drafts"]').click();
+      for (const name of DRAFT_PAGES) {
+        await page.locator(`[data-page="${name}"]`).click();
+        await expectHealthy(page, errors, `settings/${name}`);
+        await back.click();
+      }
+      await back.click();
+      await page.locator('[data-page="ai"]').click();
+      await page.locator('[data-page="ownAi"]').click();
+      await expectHealthy(page, errors, "settings/ownAi");
+      await back.click();
+      await back.click();
+      await page.locator('[data-page="help"]').click();
 
       // Help: the web contact page, told the version and language only.
       const help = page.getByRole("link", { name: l.help });
@@ -257,9 +291,7 @@ test("checking an uncertain delivery unlocks Send without resending", async ({
   await page.reload();
   const check = page.getByRole("button", { name: "I checked the chat" });
   await expect(check).toBeVisible();
-  await page.getByRole("button", { name: "Chats", exact: true }).click();
-  await page.getByRole("searchbox").fill("Lea");
-  await page.getByText("Lea", { exact: true }).last().click();
+  await page.locator('[data-match="m-chat"]').click();
   const send = page.getByRole("button", { name: "Send", exact: true });
   await expect(send).toBeDisabled();
   await page
@@ -309,9 +341,8 @@ test("an option that went out is not sent twice from a reopened panel", async ({
     ],
   });
   await page.reload();
-  await page.getByRole("button", { name: "Chats", exact: true }).click();
   await page.locator('[data-match="m-chat"]').click();
-  await page.getByRole("button", { name: text }).click();
+  await page.getByRole("button", { name: "Try another" }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator("#state-m-chat")).toHaveText(/Sending/);
   // Tinder takes it, but YOVLO never reads the chat again.
@@ -338,14 +369,14 @@ test("an option that went out is not sent twice from a reopened panel", async ({
   await page.close();
 
   page = await open();
-  // Something to check on Today, in plain style, and no number on the icon.
+  // Something to check on Chats, in plain style, and no number on the icon.
   const row = page.getByRole("button", { name: /Lea.*It may have sent/ });
   await expect(row).toBeVisible();
   const [worker] = context.serviceWorkers();
   await expect
     .poll(() => worker?.evaluate(() => chrome.action.getBadgeText({})))
     .toBe("");
-  await expectNoA11yViolations(page, "a message to check on Today");
+  await expectNoA11yViolations(page, "a message to check on Chats");
   await row.click();
   const box = page.getByRole("textbox", { name: "Suggested reply" });
   const send = page.getByRole("button", { name: "Send", exact: true });
@@ -411,16 +442,22 @@ const paintedIn = (page: Page, token: string) =>
       );
   }, token);
 
-/** Controls that are whole on the screen, above the tabs. */
+/** Controls that are whole on the screen, above the dock. */
 const wholeControls = (page: Page) =>
   page.evaluate(() => {
-    const floor = document.querySelector("nav")!.getBoundingClientRect().top;
+    // The dock covers what is under it; only home has one.
+    const dock = document.querySelector("[data-dock]");
+    const floor = dock?.getBoundingClientRect().top ?? window.innerHeight;
     return [
-      ...document.querySelectorAll("button, a[href], textarea, input"),
+      ...document.querySelectorAll(
+        "button, a[href], textarea, input, [role=switch]",
+      ),
     ].filter((el) => {
       const box = el.getBoundingClientRect();
       return (
-        !el.closest("nav") &&
+        !el.closest("[data-dock]") &&
+        // Selects and switches keep a hidden input nobody sees.
+        !el.closest("[aria-hidden=true]") &&
         box.width > 0 &&
         box.top >= 0 &&
         box.bottom <= floor
@@ -429,7 +466,7 @@ const wholeControls = (page: Page) =>
   });
 
 // Peach is for what is yours and not final (docs/BRAND.md, "The peach rule").
-for (const [locale, l] of Object.entries({ en, ar, es }))
+for (const [locale, l] of Object.entries({ en, ar }))
   for (const mode of ["light", "dark"] as const)
     test(`peach marks only what is not final (${locale}, ${mode})`, async ({
       context,
@@ -464,16 +501,21 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         green: (string | RegExp)[],
         controls: number,
       ) => {
-        for (const [token, texts] of [
-          ["draft", peach],
-          ["success", green],
+        // A set date is calm green; the check on it has no words of its own.
+        const paintedGreen = async () => [
+          ...(await paintedIn(page, "confirmed")),
+          ...(await paintedIn(page, "success")).filter(Boolean),
+        ];
+        for (const [color, read, texts] of [
+          ["peach", () => paintedIn(page, "draft"), peach],
+          ["green", paintedGreen, green],
         ] as const) {
           await expect
-            .poll(async () => (await paintedIn(page, token)).length)
+            .poll(async () => (await read()).length)
             .toBe(texts.length);
-          const painted = await paintedIn(page, token);
+          const painted = await read();
           for (const [i, text] of texts.entries())
-            expect(painted[i], `${name}: ${token}`).toMatch(text);
+            expect(painted[i], `${name}: ${color}`).toMatch(text);
         }
         expect(await wholeControls(page), name).toBeGreaterThanOrEqual(
           controls,
@@ -482,13 +524,8 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       };
 
       await open(people);
-      await expect(page.getByText(l.plan.unconfirmed)).toBeVisible();
-      await expectScreen(
-        "today",
-        [l.plan.unconfirmed, DRAFT],
-        [],
-        locale === "en" ? 6 : 8,
-      );
+      await expect(page.getByText(l.date.proposed)).toBeVisible();
+      await expectScreen("chats", [l.date.proposed, l.chat.ready], [], 5);
       // No strip at the edge: nothing kept free for a scrollbar, and the page
       // color behind everything. (Headless Chrome hides the scrollbar itself.)
       expect(
@@ -502,38 +539,26 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         }),
       ).toEqual(["auto", true]);
 
-      // Two dates to confirm and a reply: Matches and Insights stay in view.
-      const zoe = { ...mia, matchId: "m-zoe", name: "Zoe" };
-      await open([lea, mia, zoe]);
-      await expect(page.getByText(l.date.proposed)).toBeVisible();
-      const floor = (await page.getByRole("navigation").boundingBox())?.y ?? 0;
-      for (const name of [l.tab.matches, l.tab.insights]) {
-        const button = await page
-          .getByRole("button", { name, exact: true })
-          .boundingBox();
-        expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThanOrEqual(
-          floor,
-        );
-      }
-
       await open([...people, sara, tom]);
-      await tab(l.tab.chats);
       await expectScreen(
-        "chats",
-        [l.chat.ready, l.date.proposed, l.date.agreed],
-        [l.date.confirmed],
-        11,
+        "chats with dates",
+        [l.date.proposed, l.chat.ready, l.date.agreed],
+        [/Sara/, l.date.confirmed],
+        5,
       );
 
-      await page.getByText("Lea", { exact: true }).click();
+      await page.locator('[data-match="m-chat"]').click();
       await expect(
         page.getByRole("heading", { name: l.chat.draftUnsent }),
       ).toBeVisible();
-      await expectScreen("chat", [DRAFT], [], 10);
+      // Every control there is: the rest moved into the menu.
+      await expectScreen("chat", [DRAFT], [], 7);
 
       await open([...people, sara]);
       await tab(l.tab.dates);
-      await expectScreen("dates", [l.date.proposed], ["Museum café"], 9);
+      // Every control there is: both dates, this week and Settings. Pause
+      // shows only while something runs by itself.
+      await expectScreen("dates", [l.date.proposed], ["Museum café"], 7);
 
       await open([noa, lea, jess], {
         id: "p1",
@@ -544,8 +569,7 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
         tried: true,
         plan: { when: evening(2), place: "Café Sol" },
       });
-      await tab(l.tab.chats);
-      await page.getByText("Lea", { exact: true }).click();
+      await page.locator('[data-match="m-chat"]').click();
       await page.getByRole("button", { name: l.plan.edit }).click();
       await expect(page.getByLabel(l.plan.invitationUnsent)).toHaveValue(
         INVITE,
@@ -555,7 +579,7 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       await page.close();
     });
 
-for (const [locale, l] of Object.entries({ en, ar, es }))
+for (const [locale, l] of Object.entries({ en, ar }))
   test(`marks survive a narrow panel and forced colors (${locale})`, async ({
     context,
     extensionId,
@@ -569,6 +593,13 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
       conversations: [
         { ...tom, draft: { text: DRAFT, at: now } },
         { ...mia, draft: { text: DRAFT, at: now } },
+        // Two dates to confirm: each says so.
+        {
+          ...mia,
+          matchId: "m-zoe",
+          name: "Zoe",
+          draft: { text: DRAFT, at: now },
+        },
         sara,
         lea,
       ],
@@ -580,10 +611,9 @@ for (const [locale, l] of Object.entries({ en, ar, es }))
     await expectTheme(page, "light");
 
     // 320 px: a date's label is whole, also beside "Ready".
-    await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
     for (const [id, label] of [
       ["m-tom", l.date.agreed],
-      ["m-date", l.date.proposed],
+      ["m-zoe", l.date.proposed],
       ["m-sara", l.date.confirmed],
     ] as const) {
       const row = page.locator(`[data-match="${id}"]`);
@@ -651,7 +681,7 @@ const NO_AI = {
   },
 } as const;
 
-for (const [locale, l] of Object.entries({ en, es, ar }))
+for (const [locale, l] of Object.entries({ en, ar }))
   for (const [state, { plan, consent }] of Object.entries(NO_AI))
     test(`without an AI the next step is right there (${state}, ${locale})`, async ({
       context,
@@ -687,8 +717,10 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
               : { text },
         });
       });
+      let isOllamaUp = true;
       await context.route("http://localhost:11434/**", (route) =>
-        route.abort("connectionrefused"),
+        // Up: it thinks until Stop, so the chat at rest can be compared.
+        isOllamaUp ? undefined : route.abort("connectionrefused"),
       );
 
       const page = await context.newPage();
@@ -700,6 +732,8 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       const mode =
         state === "planEnded" || state === "freeUsed" ? "dark" : "light";
       const errors = watchErrors(page);
+      // Open: a closed Tinder is the first notice, before a missing AI.
+      await openTinder(context);
       await page.setViewportSize({ width: 380, height: 760 });
       await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
       // Lea's turn: no draft yet.
@@ -715,12 +749,9 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         });
         await page.reload();
         await expectTheme(page, mode);
-        await expect(page.getByText(l.today.nextMove)).toBeVisible();
+        await expect(page.locator('[data-match="m-chat"]')).toBeVisible();
       };
       const openChat = async () => {
-        await page
-          .getByRole("button", { name: l.tab.chats, exact: true })
-          .click();
         await page.locator('[data-match="m-chat"]').click();
       };
       const write = page.getByRole("button", {
@@ -728,7 +759,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         exact: true,
       });
       const askOut = page.getByRole("button", {
-        name: new RegExp(`^${l.ask.date}`),
+        name: l.chat.askOut,
       });
       const says = {
         connect: l.ai.pick,
@@ -759,15 +790,13 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         signIn: { name: l.ai.signIn, href: /\/auth\/login$/ },
         freeUsed: { name: l.account.upgrade, href: /\/pricing$/ },
       }[state];
-      const floor = async () =>
-        (await page.getByRole("navigation").boundingBox())?.y ?? 0;
-      /** The words and the button, whole and above the tabs. */
+      /** The words and the button, whole on the screen. */
       const expectStep = async (name: string) => {
         await expect(page.getByText(says).first()).toBeVisible();
         const box = await step.boundingBox();
         expect(box, name).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
-          await floor(),
+          page.viewportSize()!.height,
         );
         await expect(page.getByText(l.ai.err.offline)).toHaveCount(0);
         if (isOff) await expect(cloud).not.toBeChecked();
@@ -784,15 +813,20 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
 
       // With an AI set up: what is in view, to compare with.
       await open({ ollamaModel: "llama3" });
-      const today = await wholeControls(page);
+      const inList = await wholeControls(page);
       await openChat();
+      // The row said Write, so it writes.
+      await page
+        .getByRole("button", { name: l.chat.stop, exact: true })
+        .click();
       await expect(write).toBeVisible();
       const inChat = await wholeControls(page);
 
+      isOllamaUp = false;
       await open();
       await expect
-        .poll(() => wholeControls(page), "today")
-        .toBeGreaterThanOrEqual(today);
+        .poll(() => wholeControls(page), "chats")
+        .toBeGreaterThanOrEqual(inList);
       await openChat();
       // Auto still tries an Ollama nobody tested, so Write stays too.
       await expect(step).toBeVisible();
@@ -807,18 +841,21 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       await expectStep("chat-failed");
       await expect(write).toBeEnabled();
 
-      // Asking for their number fails the same way, and Today then says it.
-      await page.getByRole("button", { name: l.ask.number }).click();
-      await expect(page.getByRole("alert").getByText(says)).toHaveCount(2);
-      await page.getByRole("navigation").getByRole("button").first().click();
+      // Asking for their number fails the same way, and Chats then says it.
+      await page.getByRole("button", { name: l.chat.more }).click();
+      await page.getByRole("menuitem", { name: l.ask.number }).click();
+      await expect(page.getByRole("alert").getByText(says)).toBeVisible();
+      await page
+        .getByRole("button", { name: l.common.back, exact: true })
+        .click();
       const banner = page.getByRole("button", {
         name: state === "connect" || state === "signIn" ? l.ai.banner : says,
       });
       await expect(banner).toBeInViewport();
-      await expectHealthy(page, errors, `today (${state})`);
+      await expectHealthy(page, errors, `chats (${state})`);
       await page.screenshot({
         animations: "disabled",
-        path: testInfo.outputPath(`today-${state}-${locale}.png`),
+        path: testInfo.outputPath(`chats-${state}-${locale}.png`),
       });
       await banner.click();
       if (isOff) await expect(cloud).not.toBeChecked();
@@ -828,11 +865,11 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         await expect(
           page.getByRole("link", { name: l.account.upgrade }),
         ).toBeInViewport();
-      else
-        await expect(
-          page.getByRole("button", { name: l.ai.add }),
-        ).toBeInViewport();
-      await page.getByRole("navigation").getByRole("button").first().click();
+      else await expect(page.locator('[data-page="ownAi"]')).toBeInViewport();
+      if (!opensHere)
+        await page
+          .getByRole("button", { name: l.common.back, exact: true })
+          .click();
 
       await openChat();
       await askOut.click();
@@ -858,7 +895,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
         if (state === "freeOff") {
           // One tap, one draft; and the count follows, here and in Settings.
           expect(drafts).toHaveLength(1);
-          const forms = { en: "other", es: "other", ar: "many" } as const;
+          const forms = { en: "other", ar: "many" } as const;
           const form = forms[locale as keyof typeof forms];
           const left = l.ai[`freeLeft_${form}`].replace("{{count}}", "19");
           const show = async (name: string) => {
@@ -886,7 +923,7 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
               name: LOCALES[locale as keyof typeof LOCALES].settings,
             })
             .click();
-          await page.getByRole("tab", { name: l.settings.tab.app }).click();
+          await page.locator('[data-page="account"]').click();
           await expect(page.getByText(l.ai.byHand)).toBeVisible();
           await show("left-account");
         }
@@ -898,11 +935,9 @@ for (const [locale, l] of Object.entries({ en, es, ar }))
       } else {
         await connect.click();
         await expect(
-          page.getByRole("tab", { name: l.settings.tab.app }),
-        ).toHaveAttribute("aria-selected", "true");
-        const add = page.getByRole("button", { name: l.ai.add });
-        if (state === "freeUsed") await expect(add).toBeVisible();
-        else await expect(add).toBeInViewport();
+          page.getByRole("heading", { name: l.settings.ai.title, level: 1 }),
+        ).toBeVisible();
+        await expect(page.locator('[data-page="ownAi"]')).toBeInViewport();
       }
       await page.close();
     });
@@ -953,7 +988,6 @@ test("a refusal by YOVLO Cloud is said as such, and Cloud is tried again", async
       async () => (await chrome.storage.local.get("cloudAi")).cloudAi,
     );
   await expect.poll(eligible).toBe(true);
-  await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
   await page.locator('[data-match="m-chat"]').click();
   const write = page.getByRole("button", { name: l.chat.write, exact: true });
   await write.click();
@@ -989,6 +1023,8 @@ test("an Ollama nobody tested can write, and that clears the notice", async ({
   );
   await page.setViewportSize({ width: 380, height: 760 });
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  await openTinder(context);
+  await page.bringToFront();
   const people: object[] = [noa, { ...chat, draft: null }, mia];
   await page.evaluate((data) => chrome.storage.local.set(data), {
     ...seed,
@@ -1001,7 +1037,6 @@ test("an Ollama nobody tested can write, and that clears the notice", async ({
   const banner = page.getByRole("button", { name: l.ai.banner });
   await expect(banner).toBeVisible();
 
-  await page.getByRole("button", { name: l.tab.chats, exact: true }).click();
   await page.locator('[data-match="m-chat"]').click();
   const connect = page.getByRole("button", { name: l.ai.connect });
   await expect(connect).toBeVisible();
@@ -1013,8 +1048,8 @@ test("an Ollama nobody tested can write, and that clears the notice", async ({
   await page.getByLabel(l.chat.suggested).fill("");
   await expect(connect).toHaveCount(0);
 
-  await page.getByRole("navigation").getByRole("button").first().click();
-  await expect(page.getByText(l.today.nextMove)).toBeVisible();
+  await page.getByRole("button", { name: l.common.back, exact: true }).click();
+  await expect(page.locator('[data-match="m-chat"]')).toBeVisible();
   await expect(banner).toHaveCount(0);
   await page.close();
 });

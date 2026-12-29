@@ -62,10 +62,14 @@ describe("waitlist router", () => {
     await join({ email: EMAIL, locale: "ar" });
     await join({ email: EMAIL }, { "accept-language": "es-ES,es;q=0.9" });
     await join({ email: EMAIL, locale: "xx" }, { cookie: "locale=zz" });
+    await join({ email: EMAIL, locale: "es" }, { cookie: "locale=es" });
+    await join({ email: EMAIL }, { "accept-language": "ar" });
     expect(mocks.add.mock.calls.map(([, locale]) => locale)).toEqual([
       "ar",
-      "es",
-      null,
+      "en",
+      "en",
+      "en",
+      "ar",
     ]);
   });
 

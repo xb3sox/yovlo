@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { aiNeed, canTryAnyway, freeDraftsShown } from "./ai-need";
+import {
+  aiNeed,
+  canTryAnyway,
+  canWriteOnOpen,
+  freeDraftsShown,
+} from "./ai-need";
 import { DEFAULT_SETTINGS } from "./storage";
 
 import type { AiNeedInput } from "./ai-need";
@@ -33,6 +38,12 @@ describe("what someone without a working AI has to do", () => {
         ...settings({ aiProvider: "openai" }),
       },
       "connect",
+    ],
+    ["a browser AI on its way", { builtin: "downloading" }, "downloading"],
+    [
+      "a browser AI on its way, and free drafts to turn on",
+      { builtin: "downloading", account: left(20) },
+      "cloudOff",
     ],
     ["a browser AI to download first", { builtin: "downloadable" }, "connect"],
     [
@@ -164,6 +175,28 @@ describe("how many free drafts are left, next to Write", () => {
     ["the browser's AI goes first", { ...on, builtin: "available" }, null],
   ])("%s", (_, more, expected) => {
     expect(freeDraftsShown({ ...nothing, ...more })).toBe(expected);
+  });
+});
+
+describe("opening a chat may start its draft", () => {
+  const loading = { ...free, userId: null, isPending: true };
+  it.each<[string, Partial<AiNeedInput>, boolean]>([
+    ["the browser's AI writes it", { builtin: "available" }, true],
+    ["nobody can write it", {}, false],
+    [
+      "it would take a free draft",
+      { account: left(7), freeConsent: "user-1" },
+      false,
+    ],
+    [
+      "it might, the account is still loading",
+      { account: loading, freeConsent: "user-1" },
+      false,
+    ],
+    ["still loading, Cloud never turned on", { account: loading }, true],
+    ["a plan pays", { account: plus, cloudAi: true, consent: "user-1" }, true],
+  ])("%s", (_, more, expected) => {
+    expect(canWriteOnOpen({ ...nothing, ...more })).toBe(expected);
   });
 });
 

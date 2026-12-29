@@ -68,16 +68,16 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick. With an account you also get 20 drafts from YOVLO's AI, once, no card. They send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to it."
+      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick. With an account you also get 20 drafts from YOVLO's AI, once, no card. They send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to it."
     },
     "premium": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to YOVLO's AI.",
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to YOVLO's AI.",
       "badge": "No setup needed"
     },
     "enterprise": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style to YOVLO's AI."
+      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to YOVLO's AI."
     }
   },
   "feature": {

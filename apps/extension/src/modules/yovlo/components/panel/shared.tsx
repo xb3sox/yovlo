@@ -1,7 +1,9 @@
 import { Message, sendMessage } from "~/lib/messaging";
 import { needsSwipePage } from "~/modules/yovlo/lib/lifecycle";
 import { activePlatform } from "~/modules/yovlo/lib/platforms";
+import { BUSY_MS } from "~/modules/yovlo/lib/sends";
 import { storage } from "~/modules/yovlo/lib/storage";
+import { isRecsPage } from "~/modules/yovlo/lib/tinder";
 
 /** The site the panel drives (one today; picked by the user later). */
 const platform = activePlatform();
@@ -47,8 +49,47 @@ export const openChat = (matchId?: string) => {
   );
 };
 
-/** Opens the swipe stack (where Tinder's own Boost button is). */
-export const openSwipe = () => void openTinder(platform.paths.recs);
+/** The Tinder tab in view beside this panel, if there is one. */
+const tabInView = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab && platform.matches(tab.url) ? tab : null;
+};
+
+/** The chat Tinder shows beside the panel ("" when none). */
+export const chatInView = async () =>
+  platform.matchId((await tabInView())?.url ?? "");
+
+/**
+ * A chat opened in the panel opens in Tinder beside it, where its messages
+ * are. In place only: no reload, no other tab or window. Not while a message
+ * is queued or on its way (it needs its own chat open), not while replies are
+ * automatic (a look at a draft must not start its countdown), and not off the
+ * swipe page while Like for me works there.
+ */
+export const showInTinder = async (matchId: string) => {
+  const tab = await tabInView();
+  if (!tab?.id || !tab.url || platform.matchId(tab.url) === matchId) return;
+  const [{ outbox }, { actions }, { paused }, isLoggedOut] = await Promise.all([
+    storage.getSendLog(),
+    storage.getSettings(),
+    storage.getAutomation(),
+    storage.getTinderLoggedOut(),
+  ]);
+  const worksAlone =
+    !paused &&
+    (actions.chat === "auto" ||
+      actions.followUp === "auto" ||
+      (actions.like === "auto" && isRecsPage(tab.url)));
+  // Queued counts too: Tinder may not have typed it yet.
+  const isSending =
+    outbox && !outbox.failed && Date.now() - outbox.at < BUSY_MS;
+  if (isLoggedOut || worksAlone || isSending) return;
+  await sendMessage(
+    Message.OPEN_PATH,
+    platform.paths.thread(matchId),
+    tab.id,
+  ).catch(() => false);
+};
 
 /** First run done: on to Tinder, off the profile page the import opened. */
 export const openAfterFirstRun = async () => {
@@ -66,21 +107,6 @@ export const openAfterFirstRun = async () => {
 
 /** Opens the user's own tinder profile; the content script imports it. */
 export const openTinderProfile = () => void openTinder(platform.paths.profile);
-
-/**
- * Opens an Explore hub: straight to its page once YOVLO has seen it, else
- * via the Explore grid (the tinder tab clicks the hub by name).
- */
-export const openHub = async (hub: string) => {
-  const path = (await storage.getHubPaths())[hub];
-  if (path) return openTinder(path);
-  await storage.setHubRequest({ hub, at: Date.now() });
-  await openTinder(platform.paths.explore);
-};
-
-/** Opens tinder's settings; the content script reads only the discovery fields. */
-export const openTinderSettings = () =>
-  void openTinder(platform.paths.settings);
 
 /** Reverse image search (Google Lens) of a match's photo: is it someone else's? */
 export const checkPhoto = (photo: string) =>

@@ -175,7 +175,7 @@ export async function generateMetadata({
   })({ params });
 }
 
-/** The post's path in its own locale ("/es/blog/x"), as the sitemap lists it. */
+/** The post's path in its own locale ("/ar/blog/x"), as the sitemap lists it. */
 const getPostPath = (slug: string, locale: string) =>
   getPathname({
     path: pathsConfig.marketing.blog.post(slug),

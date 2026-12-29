@@ -18,7 +18,7 @@ Do not launch until all of these are true:
 
 - Say it on every post or in the first comment: "YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation."
 - Never use the words in BRAND.md "Words we never use"; never promise matches or dates; no invented numbers (BRAND.md proof points are TBD until testers report).
-- Lead with Copilot (you press send). Mention Autopilot only with its safeguards (opt-in, 10-second cancel, one Pause).
+- Lead with "You press send". Mention Autopilot only with its safeguards (opt-in, 10-second cancel, one Pause).
 - No "Tinder" in titles or thumbnails (film SPEC rule); use "dating apps on the web" or "your chats".
 - No paid upvotes, vote rings, fake accounts or undisclosed creator posts.
 - Every link carries `?utm_source=<channel>&utm_medium=<organic|creator|paid>&utm_campaign=launch`.
@@ -37,7 +37,7 @@ Do not launch until all of these are true:
 | T-7       | Agent | Final pass on `copy/social.md` with the real store links and UTMs.                                                                                                                                        | All links resolve                                   |
 | T-5       | Owner | Creators get the build, the brief and their tracked link; they post on T to T+3, not before.                                                                                                              | 5 creators confirmed with dates                     |
 | T-3       | Owner | Teaser on X and TikTok (post 1 in `copy/social.md`), no link yet.                                                                                                                                         | Posted                                              |
-| T-1       | Owner | Dry run: install from the store on a clean profile, run Copilot once, check analytics events arrive.                                                                                                      | Clean install works                                 |
+| T-1       | Owner | Dry run: install from the store on a clean profile, send one draft, check analytics events arrive.                                                                                                        | Clean install works                                 |
 | T 00:01   | Owner | Product Hunt goes live; post the maker comment.                                                                                                                                                           | Live                                                |
 | T 07:00   | Owner | X launch thread (posts 2 to 4); TikTok/Shorts clip 1 in en and ar.                                                                                                                                        | Posted                                              |
 | T 09:00   | Owner | Reddit: one post in one subreddit whose rules allow it (r/SideProject first). Reply to every comment for 2 hours.                                                                                         | Posted, replies done                                |

@@ -185,9 +185,14 @@ const sample = (locale) => {
   const s = words(locale, "marketing").sample;
   const more = samples[locale];
   return [
-    thread("p1", s.others.scam, [["them", more.scam, 3 * h]], {
-      ago: 3 * h,
-      flags: ["money", "link"],
+    thread("p1", more.dated.name, [["me", more.dated.text, 30 * h]], {
+      ago: 30 * h,
+      date: {
+        stage: "confirmed",
+        at: now - 30 * h,
+        when: "2027-01-14T18:00:00.000Z",
+        place: s.place,
+      },
     }),
     thread(
       "p2",
@@ -218,7 +223,7 @@ const sample = (locale) => {
   ];
 };
 
-/** Saved state for the pictures: Copilot, as after a fresh setup. */
+/** Saved state for the pictures: nothing automatic, as after a fresh setup. */
 const pictureState = (locale) => ({
   settings: {
     onboarded: true,
@@ -242,7 +247,7 @@ const reviewState = (locale) => ({
     riskAccepted: true,
     disclosureAccepted: 1,
     intent: "serious",
-    actions: { swipe: "auto", chat: "auto", followUp: "auto", askOut: "ask" },
+    actions: { swipe: "off", chat: "auto", followUp: "auto", askOut: "ask" },
     locale,
   },
   automation: { paused: false },
@@ -339,7 +344,7 @@ const shoot = async (scheme, locale, shots, state = {}) => {
   await ctx.close();
 };
 
-// A week of made-up activity for Insights (matrix only).
+// A week of made-up activity for This week (matrix only).
 const ACTIVITY = [];
 const WEEK = [3, 0, 5, 2, 0, 4, 1];
 const fillActivity = () => {
@@ -355,7 +360,7 @@ const fillActivity = () => {
 };
 
 // The matrix needs six or more chats, so the search box shows; new matches
-// (no messages) for Matches; a pending and an undated date for Dates.
+// (no messages) for Chats; a pending and an undated date for Dates.
 const MORE = {
   en: [
     thread("m6", "José", [["them", "Tapas on Friday?", 30 * h]], {
@@ -448,18 +453,8 @@ const matrix = async () => {
         scheme,
         locale,
         [
-          [`today-${tag}`, async () => {}],
-          [
-            `matches-${tag}`,
-            (p) =>
-              p
-                .getByRole("button", {
-                  name: words(locale).tab.matches,
-                  exact: true,
-                })
-                .click(),
-          ],
-          [`dates-${tag}`, (p) => p.locator("nav button").nth(2).click()],
+          [`chats-first-${tag}`, async () => {}],
+          [`dates-${tag}`, (p) => p.locator("nav button").nth(1).click()],
           [
             // From Dates, "Set day" on the undated date opens the plan screen.
             `plan-${tag}`,
@@ -471,21 +466,18 @@ const matrix = async () => {
                 .click(),
           ],
           [
-            `insights-${tag}`,
+            `week-${tag}`,
             async (p) => {
-              await p.locator("nav button").first().click();
+              await p.locator("nav button").nth(1).click();
               await p
-                .getByRole("button", {
-                  name: words(locale).tab.insights,
-                  exact: true,
-                })
+                .getByRole("button", { name: words(locale).week.sent })
                 .click();
             },
           ],
           [
             `chats-${tag}`,
             async (p) => {
-              await p.locator("nav button").nth(1).click();
+              await p.locator("nav button").first().click();
               console.log("motion", tag, "tab", await running(p));
             },
           ],
@@ -509,8 +501,9 @@ const matrix = async () => {
           [
             `memory-${tag}`,
             async (p) => {
+              await p.locator("[aria-haspopup=menu]").first().click();
               await p
-                .getByText(memory[locale], { exact: true })
+                .getByRole("menuitem", { name: memory[locale], exact: true })
                 .first()
                 .click();
             },
@@ -522,8 +515,9 @@ const matrix = async () => {
               await p.waitForTimeout(400);
               await p.getByText(sara[locale]).first().click();
               await p.waitForTimeout(400);
+              await p.locator("[aria-haspopup=menu]").first().click();
               await p
-                .getByText(memory[locale], { exact: true })
+                .getByRole("menuitem", { name: memory[locale], exact: true })
                 .first()
                 .click();
             },
@@ -540,7 +534,7 @@ const matrix = async () => {
           [
             `search-${tag}`,
             async (p) => {
-              await p.locator("main button").first().click();
+              await p.locator("nav button").last().click();
               await p.locator('input[type="search"]').fill(find[locale][0]);
             },
           ],
@@ -557,27 +551,21 @@ const matrix = async () => {
             `nomatch-${tag}`,
             (p) => p.locator('input[type="search"]').fill("qqq"),
           ],
-          ...[0, 1, 2, 3].map((i) => [
-            `settings${i}-${tag}`,
-            async (p) => {
-              if (i === 0) {
-                await p.locator('input[type="search"]').fill("");
-                await p.locator("header button").last().click();
-              }
-              const tab = p.getByRole("tab").nth(i);
-              if (await tab.count()) await tab.click();
-            },
-          ]),
           [
-            `options-${tag}`,
+            `settings-${tag}`,
             async (p) => {
-              await p.goto(p.url().replace("sidepanel.html", "options.html"));
-              await p.setViewportSize({
-                width: Math.max(width, 360) * 2,
-                height,
-              });
+              await p.reload();
+              await p.locator("header button").last().click();
             },
           ],
+          ...["account", "drafts", "ai", "data", "help"].map((page) => [
+            `settings-${page}-${tag}`,
+            async (p) => {
+              await p.reload();
+              await p.locator("header button").last().click();
+              await p.locator(`[data-page="${page}"]`).click();
+            },
+          ]),
         ],
         reviewState(locale),
       );
@@ -603,7 +591,6 @@ const matrix = async () => {
               .last()
               .click(),
         ],
-        [`onb3-${tag}`, forward],
       ]);
     }
   console.log("ok", fs.readdirSync(out).length, "files");
@@ -632,6 +619,8 @@ const enlarge =
     const parts = find(page);
     await parts.at(-1).evaluate(
       (node, extra) => {
+        // Its place is read right away: no moving there.
+        node.style.transition = "none";
         if (extra) node.style.minHeight = `${node.offsetHeight + extra}px`;
         else node.style.marginBlock = "14px";
       },
@@ -649,9 +638,12 @@ const enlarge =
     const { x, y, width: wide, height: tall } = all.at(-1);
     if (!isDrawn) {
       const [scene, locale] = name.split("-");
+      const scrolled = await page.evaluate(() => window.scrollY);
       await parts
         .at(-1)
         .screenshot({ path: path.join(out, `${scene}-pop-${locale}.png`) });
+      // Taking it can scroll the page.
+      await page.evaluate((top) => window.scrollTo(0, top), scrolled);
     }
     return {
       y: top,
@@ -678,8 +670,8 @@ const build = () =>
   });
 
 /**
- * The website and the local AI, for this run only: signed out, no plan, country
- * unknown (so no Autopilot), and one invitation as the AI's answer.
+ * The website and the local AI, for this run only: signed out, no plan, a
+ * country where Autopilot may run, and one invitation as the AI's answer.
  */
 const answer = (req, res) => {
   res.setHeader("access-control-allow-origin", req.headers.origin ?? "*");
@@ -694,7 +686,11 @@ const answer = (req, res) => {
   const body = locale
     ? { message: { content: words(locale, "marketing").sample.invite } }
     : req.url.startsWith("/api/yovlo/flags")
-      ? { "yovlo-automation": true, "yovlo-photo-openers": true }
+      ? {
+          "yovlo-automation": true,
+          "yovlo-automation-region": true,
+          "yovlo-photo-openers": true,
+        }
       : req.url.startsWith("/api/auth/get-session")
         ? null
         : { status: "ok" };
@@ -721,11 +717,11 @@ const main = async () => {
   for (const locale of Object.keys(samples)) {
     const t = words(locale);
     const s = words(locale, "marketing").sample;
-    const settings = async (p, tab) => {
+    const settings = async (p, page) => {
       await p.reload();
       await hideScrollbar(p);
       await p.locator("header button").last().click();
-      await p.getByRole("tab").nth(tab).click();
+      await p.locator(`[data-page="${page}"]`).click();
     };
     await shoot(
       "light",
@@ -733,12 +729,21 @@ const main = async () => {
       [
         [
           `chats-${locale}`,
-          (p) => p.locator("nav button").nth(1).click(),
-          enlarge((p) => [text(p, t.flag.money).locator("xpath=ancestor::li")]),
+          // Home, as the panel opens.
+          async () => {},
+          enlarge((p) => [p.locator('[data-match="p2"]')]),
         ],
         [
           `draft-${locale}`,
-          (p) => text(p, s.name).click(),
+          async (p) => {
+            await p.locator('[data-match="p2"]').click();
+            // Room above for the larger draft, or it covers their message.
+            await text(p, s.last)
+              .locator("xpath=ancestor-or-self::p")
+              .evaluate((bubble) => {
+                bubble.style.marginBottom = "32px";
+              });
+          },
           enlarge((p) => [text(p, t.chat.draftUnsent), p.locator("textarea")], {
             isDrawn: true,
             room: 8,
@@ -748,7 +753,9 @@ const main = async () => {
           `plan-${locale}`,
           async (p) => {
             await p
-              .getByRole("button", { name: new RegExp(`^${t.ask.date}`) })
+              .getByRole("button", {
+                name: t.chat.askOut.replace("{{name}}", s.name),
+              })
               .click();
             await p.locator('input:not([type="search"])').fill(s.place);
             await p
@@ -768,31 +775,38 @@ const main = async () => {
         [
           `modes-${locale}`,
           async (p) => {
-            await settings(p, 2);
-            await scrollTo(text(p, t.settings.automation), 24);
+            await p.reload();
+            await hideScrollbar(p);
+            await p.locator("[data-dock] button").first().click();
+            // The real answer is timed by the real clock, not the pictures' one.
+            await p.evaluate(
+              (at) =>
+                chrome.storage.local.set({ autoRegion: { allowed: true, at } }),
+              now,
+            );
           },
           enlarge((p) => [
-            text(p, t.mode.copilotDesc).locator("xpath=ancestor::button"),
+            p.locator("#send-replies").locator("xpath=ancestor::*[2]"),
           ]),
         ],
         [
           `stored-${locale}`,
           async (p) => {
-            await settings(p, 3);
-            await scrollTo(text(p, t.settings.data.title), 40);
+            await settings(p, "data");
+            // White, as the box it is enlarged in.
+            await text(p, t.settings.privacyDesc).evaluate((line) => {
+              line.style.background = "var(--card)";
+            });
             // The cards after this one start under the bottom bar, whole.
-            await p
-              .locator("#usage-consent")
+            await text(p, t.settings.data.title)
               .locator(
-                "xpath=ancestor::div[contains(@class, 'rounded-2xl')][1]",
+                "xpath=ancestor::div[contains(@class, 'shadow-soft')][1]",
               )
               .evaluate((card) => {
-                card.style.marginBottom = "120px";
+                card.style.marginBottom = "240px";
               });
           },
-          enlarge((p) => [
-            text(p, t.settings.data.chats).locator("xpath=../.."),
-          ]),
+          enlarge((p) => [text(p, t.settings.privacyDesc)]),
         ],
       ],
       pictureState(locale),

@@ -12,12 +12,6 @@ const COPY = {
     description: "Something went wrong on our side. Try again in a minute.",
     retry: "Try again",
   },
-  es: {
-    title: "Algo salió mal",
-    description:
-      "Algo ha fallado por nuestra parte. Inténtalo otra vez en un minuto.",
-    retry: "Intentar de nuevo",
-  },
   ar: {
     title: "حدث خطأ ما",
     description: "حدث خطأ من جهتنا. حاول مرة أخرى بعد دقيقة.",
@@ -33,7 +27,7 @@ export default function GlobalError({
   retry: () => void;
 }) {
   const [, segment] = usePathname().split("/");
-  const locale = segment === "ar" || segment === "es" ? segment : "en";
+  const locale = segment === "ar" ? "ar" : "en";
   const copy = COPY[locale];
 
   useEffect(() => {

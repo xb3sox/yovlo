@@ -4,24 +4,23 @@ import { disallowedPaths } from "./crawl";
 
 describe("disallowedPaths", () => {
   it("blocks the demo routes bare and under every locale", () => {
-    const paths = disallowedPaths(["en", "ar", "es"]);
+    const paths = disallowedPaths(["en", "ar"]);
     for (const path of ["/waitlist", "/dashboard"]) {
       expect(paths).toContain(path);
       expect(paths).toContain(`/en${path}`);
       expect(paths).toContain(`/ar${path}`);
-      expect(paths).toContain(`/es${path}`);
     }
   });
 
   it("keeps public YOVLO pages crawlable", () => {
-    const paths = disallowedPaths(["en", "es"]);
+    const paths = disallowedPaths(["en", "ar"]);
     for (const path of [
       "/",
       "/pricing",
       "/contact",
-      "/es/pricing",
+      "/ar/pricing",
       "/blog",
-      "/es/blog",
+      "/ar/blog",
     ])
       expect(paths).not.toContain(path);
   });

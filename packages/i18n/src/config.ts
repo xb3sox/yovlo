@@ -17,7 +17,7 @@ const defaultLocaleEnv = process.env.NEXT_PUBLIC_DEFAULT_LOCALE;
 const defaultLocale = isLocale(defaultLocaleEnv) ? defaultLocaleEnv : Locale.EN;
 
 export const config = {
-  locales: ["en", "ar", "es"],
+  locales: ["en", "ar"],
   defaultLocale,
   namespaces: [
     "common",

@@ -32,6 +32,11 @@
   letter-spacing: 0;
 }
 
+/* Menus open outside the panel's own element. */
+body {
+  font-family: var(--font-sans);
+}
+
 /* YOVLO: while automation runs, light travels around the card's edge
    (a sharp line plus a soft halo) over a gentle glow. */
 @property --yovlo-angle {
@@ -117,6 +122,16 @@
   opacity: 0.8;
   /* The halo trails the line a little, then catches up. */
   animation-duration: 8.5s;
+}
+/* Setup only: soft blue and green behind the cards. */
+.yovlo-glow {
+  background:
+    radial-gradient(circle at 78% 35%, #bcd5ea, transparent 55%),
+    radial-gradient(circle at 22% 80%, #a9dcc2, transparent 52%);
+  filter: blur(44px);
+}
+.dark .yovlo-glow {
+  opacity: 0.18;
 }
 /* Panel motion: enter only, transform + opacity. The offset flips in RTL;
    "backwards" fill leaves no transform behind (it would trap fixed children). */

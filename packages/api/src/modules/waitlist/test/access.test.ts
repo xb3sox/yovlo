@@ -114,6 +114,13 @@ describe("waitlist export", () => {
         unsubscribeToken: "t-en",
         createdAt: new Date("2026-01-04T00:00:00Z"),
       },
+      // Signed up in Spanish, which was dropped: the link is the English page.
+      {
+        email: "old@example.test",
+        locale: "es",
+        unsubscribeToken: "t-es",
+        createdAt: new Date("2026-01-05T00:00:00Z"),
+      },
     ]);
     // Exported from a preview address: the links still open the real site.
     const response = await app.request(
@@ -129,6 +136,7 @@ describe("waitlist export", () => {
         `"'+sum@example.test","ar","2026-01-02T03:04:05.000Z","https://yovlo.test/ar/waitlist/unsubscribe?token=t-ar"`,
         `"'-a""b@example.test","","2026-01-03T00:00:00.000Z","https://yovlo.test/en/waitlist/unsubscribe?token=t-none"`,
         `"'=1@example.test","en","2026-01-04T00:00:00.000Z","https://yovlo.test/en/waitlist/unsubscribe?token=t-en"`,
+        `"old@example.test","es","2026-01-05T00:00:00.000Z","https://yovlo.test/en/waitlist/unsubscribe?token=t-es"`,
         "",
       ].join("\r\n"),
     );

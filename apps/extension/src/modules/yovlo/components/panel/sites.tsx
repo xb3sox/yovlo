@@ -4,20 +4,14 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { setSiteView, useSiteView, useT } from "~/modules/yovlo/lib/hooks";
 import { SITES } from "~/modules/yovlo/lib/platforms";
-import {
-  hasSiteAccess,
-  removeSiteAccess,
-  requestSiteAccess,
-} from "~/modules/yovlo/lib/platforms/access";
+import { hasSiteAccess } from "~/modules/yovlo/lib/platforms/access";
 
-import { Card, SwitchRow } from "./kit";
-
-import type { PlatformId, Site } from "~/modules/yovlo/lib/platforms";
+import type { PlatformId } from "~/modules/yovlo/lib/platforms";
 import type { SiteView } from "~/modules/yovlo/lib/storage";
 
 const siteList = Object.values(SITES);
 
-/** Header: which site the panel shows; "All sites" for Today and Insights. */
+/** Header: which site the panel shows; "All sites" for Chats and Dates. */
 export const SiteSwitcher = () => {
   const { t } = useT();
   const stored = useSiteView();
@@ -65,47 +59,6 @@ export const SiteSwitcher = () => {
         ))}
       </select>
     </label>
-  );
-};
-
-/** Settings: turn sites on or off; each new site asks for its own access. */
-export const SitesCard = () => {
-  const { t } = useT();
-  const access = useSiteAccess();
-  const [denied, setDenied] = useState<PlatformId | null>(null);
-
-  const toggle = async (site: Site, next: boolean) => {
-    setDenied(null);
-    // The browser asks for exactly this site's hosts, on this click.
-    const ok = next
-      ? await requestSiteAccess(site)
-      : await removeSiteAccess(site);
-    if (next && !ok) setDenied(site.id);
-  };
-
-  return (
-    <Card className="flex flex-col gap-3">
-      {siteList.map((site) => (
-        <SwitchRow
-          key={site.id}
-          id={`site-${site.id}`}
-          label={site.name}
-          desc={
-            site.optional
-              ? t("site.ask", { name: site.name })
-              : t("site.included")
-          }
-          disabled={!site.optional}
-          checked={!!access[site.id]}
-          onCheckedChange={(next) => void toggle(site, next)}
-        />
-      ))}
-      {denied ? (
-        <p role="status" className="text-destructive text-xs">
-          {t("site.denied", { name: SITES[denied].name })}
-        </p>
-      ) : null}
-    </Card>
   );
 };
 

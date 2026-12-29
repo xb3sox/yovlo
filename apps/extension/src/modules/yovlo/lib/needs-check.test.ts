@@ -71,7 +71,7 @@ const runs = async () => {
 const turnOn = () =>
   storage.setSettings({ actions: MODES.autopilot, usePhotos: true });
 const NOTHING = { chat: "ask", swipe: "off", usePhotos: false };
-const ALL = { chat: "auto", swipe: "auto", usePhotos: true };
+const ALL = { chat: "auto", swipe: "off", usePhotos: true };
 
 describe("turning something automatic on waits for a new answer", () => {
   beforeEach(async () => {
@@ -105,7 +105,7 @@ describe("turning something automatic on waits for a new answer", () => {
 
   it.each([
     ["Autopilot", { actions: MODES.autopilot }],
-    ["one action", { actions: { ...MODES.copilot, chat: "auto" as const } }],
+    ["one action", { actions: MODES.autopilot }],
     ["photo openers", { usePhotos: true }],
   ])("%s waits while the check hangs", async (_, on: Partial<Settings>) => {
     await idle();

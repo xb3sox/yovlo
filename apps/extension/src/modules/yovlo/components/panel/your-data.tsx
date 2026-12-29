@@ -1,6 +1,6 @@
 import { intlLocale } from "@workspace/shared/utils";
 
-import { Card, Pill, SettingRow } from "~/modules/yovlo/components/panel/kit";
+import { Card, Pill } from "~/modules/yovlo/components/panel/kit";
 import { summarizeData } from "~/modules/yovlo/lib/data-summary";
 import {
   useActivity,
@@ -39,17 +39,25 @@ export const YourData = ({ cloud }: { cloud: DataPlace }) => {
     <Card className="flex flex-col gap-3">
       <span className="text-sm font-medium">{t("settings.data.title")}</span>
       {rows.map((row) => (
-        <SettingRow
+        <div
           key={row.kind}
-          label={t(`settings.data.${row.kind}`)}
-          desc={t(`settings.data.${row.place}`)}
+          className="flex items-center justify-between gap-3 text-sm"
         >
+          <span className="flex min-w-0 flex-1 flex-col">
+            {t(`settings.data.${row.kind}`)}
+            {/* The line above the list says what is only in this browser. */}
+            {row.place === "device" ? null : (
+              <span className="text-muted-foreground text-xs">
+                {t(`settings.data.${row.place}`)}
+              </span>
+            )}
+          </span>
           <Pill tone={row.count > 0 ? "primary" : "muted"}>
             {row.count > 0
               ? row.count.toLocaleString(intlLocale(locale))
               : t("settings.data.none")}
           </Pill>
-        </SettingRow>
+        </div>
       ))}
     </Card>
   );

@@ -11,7 +11,6 @@ import {
   selectorHealth,
 } from "./canary";
 import { checkDone } from "./checked.fake";
-import { swipeAllowed } from "./engine";
 import { clearedKey } from "./meetup";
 import { MODES, storage } from "./storage";
 
@@ -205,14 +204,14 @@ describe("canaryTick", () => {
     expect(await storage.getTinderChanged()).toBeNull();
   });
 
-  it("with a mutated DOM: 0 sends, 0 swipes, drafts still allowed", async () => {
+  it("with a mutated DOM: 0 sends, drafts still allowed", async () => {
     await storage.setSettings({ actions: MODES.autopilot, autoTo: "both" });
     await checkDone();
     await storage.setAutoRegion(true);
-    // Readable Tinder: autopilot would send and swipe.
+    // Readable Tinder: autopilot would send, and nothing swipes.
     const before = await storage.getSettings();
     expect(nextAutoChat([chat], before, [])?.matchId).toBe(chat.matchId);
-    expect(swipeAllowed(before, false, false)).toBe(true);
+    expect(before.actions.swipe).toBe("off");
 
     let canary = NO_CANARY;
     for (let i = 0; i < CANARY_FAILS; i++)
@@ -220,7 +219,7 @@ describe("canaryTick", () => {
 
     const settings = await storage.getSettings();
     expect(nextAutoChat([chat], settings, [])).toBeNull();
-    expect(swipeAllowed(settings, false, false)).toBe(false);
+    expect(settings.actions.swipe).toBe("off");
     // Drafting still runs: auto becomes ask, never off.
     expect(settings.actions.chat).toBe("ask");
     // The user's own choice is kept for when Tinder is readable again.

@@ -18,17 +18,6 @@ const HOME = {
     madeUp: "names and chats on this page are made up",
     region: "not available in the EU, EEA and UK",
   },
-  es: {
-    path: "/es",
-    sample: "Chat de ejemplo",
-    draft: "Borrador, sin enviar",
-    send: "Enviar",
-    sent: "Enviado por ti",
-    again: "Probar otra vez",
-    nothingLeaves: "No sale nada de esta página",
-    madeUp: "nombres y los chats de esta página son inventados",
-    region: "no están disponibles en la UE, el EEE ni el Reino Unido",
-  },
   ar: {
     path: "/ar",
     sample: "محادثة للمثال",
@@ -38,7 +27,7 @@ const HOME = {
     again: "جرّب مرة أخرى",
     nothingLeaves: "لا يخرج شيء من هذه الصفحة",
     madeUp: "الأسماء والمحادثات في هذه الصفحة خيالية",
-    region: "غير متاحين في الاتحاد الأوروبي",
+    region: "غير متاح في الاتحاد الأوروبي",
   },
 } as const;
 

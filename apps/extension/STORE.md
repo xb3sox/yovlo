@@ -9,23 +9,23 @@ Copy these into the store dashboards. Keep them in step with `wxt.config.ts`,
 `SITE` below is the production site: the `URL` (`VITE_SITE_URL`) the store
 build is made with. Everything else is copy-paste.
 
-| Field                  | Chrome Web Store (Developer Dashboard)                                                                   | Edge Add-ons (Partner Center)                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Name, summary          | From the package (`_locales`, see [Listing text](#listing-text))                                         | From the package (`_locales`)                                                                     |
-| Homepage URL           | Store listing → Homepage URL: `SITE`                                                                     | Properties → Website URL: `SITE`                                                                  |
-| Support URL            | Store listing → Support URL: `SITE/contact`                                                              | Properties → Support contact details: `SITE/contact`                                              |
-| Privacy policy URL     | Privacy → Privacy policy: `SITE/legal/privacy-policy`                                                    | Properties → Privacy policy: Yes, `SITE/legal/privacy-policy`                                     |
-| Category               | Social & Communication                                                                                   | Social                                                                                            |
-| Mature content         | n/a (dating content; adults only, 18+ confirmed at first run)                                            | Properties → Mature content: Yes (18+)                                                            |
-| Single purpose         | Privacy → Single purpose: paste [Single purpose](#single-purpose)                                        | Put it at the top of the Description                                                              |
-| Permission reasons     | Privacy → one box per permission: paste its row from the table below                                     | Submission → Notes for certification: paste the table                                             |
-| Remote code            | Privacy → "No, I am not using remote code"                                                               | n/a                                                                                               |
-| Data use               | Privacy → tick the boxes in [Data use declarations](#data-use-declarations) and the three certifications | Covered by the privacy policy URL                                                                 |
-| Limited Use            | Covered by the three certifications and the privacy policy's Limited Use line                            | n/a                                                                                               |
-| Test instructions      | Test instructions → [Reviewer notes](#reviewer-notes)                                                    | Submission → Notes for certification: [Reviewer notes](#reviewer-notes)                           |
-| Screenshots (1280×800) | `store-assets/<en, es or ar>/screenshot-1..4-1280x800.png`, one set per listing language                 | Same files, per listing language                                                                  |
-| Promo tiles            | One set for all languages: `store-assets/en/promo-small-440x280.png`, `promo-marquee-1400x560.png`       | Per language: `store-assets/<en, es or ar>/promo-small-440x280.png`, `promo-marquee-1400x560.png` |
-| Icon                   | `store-assets/icon-1024.png` (the package carries 128px)                                                 | `store-assets/icon-1024.png` (300×300 minimum)                                                    |
+| Field                  | Chrome Web Store (Developer Dashboard)                                                                   | Edge Add-ons (Partner Center)                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Name, summary          | From the package (`_locales`, see [Listing text](#listing-text))                                         | From the package (`_locales`)                                                                 |
+| Homepage URL           | Store listing → Homepage URL: `SITE`                                                                     | Properties → Website URL: `SITE`                                                              |
+| Support URL            | Store listing → Support URL: `SITE/contact`                                                              | Properties → Support contact details: `SITE/contact`                                          |
+| Privacy policy URL     | Privacy → Privacy policy: `SITE/legal/privacy-policy`                                                    | Properties → Privacy policy: Yes, `SITE/legal/privacy-policy`                                 |
+| Category               | Social & Communication                                                                                   | Social                                                                                        |
+| Mature content         | n/a (dating content; adults only, 18+ confirmed at first run)                                            | Properties → Mature content: Yes (18+)                                                        |
+| Single purpose         | Privacy → Single purpose: paste [Single purpose](#single-purpose)                                        | Put it at the top of the Description                                                          |
+| Permission reasons     | Privacy → one box per permission: paste its row from the table below                                     | Submission → Notes for certification: paste the table                                         |
+| Remote code            | Privacy → "No, I am not using remote code"                                                               | n/a                                                                                           |
+| Data use               | Privacy → tick the boxes in [Data use declarations](#data-use-declarations) and the three certifications | Covered by the privacy policy URL                                                             |
+| Limited Use            | Covered by the three certifications and the privacy policy's Limited Use line                            | n/a                                                                                           |
+| Test instructions      | Test instructions → [Reviewer notes](#reviewer-notes)                                                    | Submission → Notes for certification: [Reviewer notes](#reviewer-notes)                       |
+| Screenshots (1280×800) | `store-assets/<en or ar>/screenshot-1..4-1280x800.png`, one set per listing language                     | Same files, per listing language                                                              |
+| Promo tiles            | One set for all languages: `store-assets/en/promo-small-440x280.png`, `promo-marquee-1400x560.png`       | Per language: `store-assets/<en or ar>/promo-small-440x280.png`, `promo-marquee-1400x560.png` |
+| Icon                   | `store-assets/icon-1024.png` (the package carries 128px)                                                 | `store-assets/icon-1024.png` (300×300 minimum)                                                |
 
 The panel links the same pages: Help opens `SITE/contact?source=extension`
 (build and language only), the data disclosure links the privacy policy.
@@ -37,16 +37,16 @@ replies in your voice, and helps you plan dates, from a side panel.
 
 ## Permission justifications
 
-| Permission                                                                 | Why                                                                                                                                                                                     |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                                                  | Keeps matches, chats, drafts and settings on the device (local-first).                                                                                                                  |
-| `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                                                 |
-| `alarms`                                                                   | Checks the remote safety switches every minute (a public, no-cookie request to the YOVLO site; no user data), even with the panel closed, so automatic actions can be stopped remotely. |
-| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and swipes there.                                                               |
-| Host `https://images-ssl.gotndr1.com/*`                                    | Reads a match's photo only when the user turns on photo-based openers, to describe it to their chosen AI.                                                                               |
-| Host: the YOVLO site                                                       | Sign-in, plan check, YOVLO Cloud AI, opt-in sync and the safety-switch check.                                                                                                           |
-| Optional hosts: other dating sites (none yet), with optional `scripting`   | Asked for one site's hosts only when the user turns that site on in Settings → Sites, to run the same panel there; given back when turned off. Never at install.                        |
-| Optional hosts (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Asked one site at a time, only when the user adds an AI provider (a hosted API, their own https endpoint, or a local server such as Ollama). Never at install.                          |
+| Permission                                                                 | Why                                                                                                                                                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                                                  | Keeps matches, chats, drafts and settings on the device (local-first).                                                                                                                      |
+| `sidePanel`                                                                | YOVLO's whole interface is a side panel next to Tinder.                                                                                                                                     |
+| `alarms`                                                                   | Checks the remote safety switches every minute (a public, no-cookie request to the YOVLO site; no user data), even with the panel closed, so automatic actions can be stopped remotely.     |
+| Host `https://tinder.com/*`, `https://*.tinder.com/*`                      | Reads the open Tinder page to list chats and, only when the user taps Send or turns Autopilot on, types and sends there. Likes or skips profiles only when the user turns Like people on.   |
+| Host `https://images-ssl.gotndr1.com/*`                                    | Reads a match's photo only when the user turns on photo-based openers, to describe it to their chosen AI.                                                                                   |
+| Host: the YOVLO site                                                       | Sign-in, plan check, YOVLO Cloud AI, opt-in sync and the safety-switch check.                                                                                                               |
+| Optional hosts: other dating sites (none yet), with optional `scripting`   | Asked for one site's hosts only when the user turns that site on (no such switch while Tinder is the only site), to run the same panel there; given back when turned off. Never at install. |
+| Optional hosts (`https://*/*`, `http://localhost/*`, `http://127.0.0.1/*`) | Asked one site at a time, only when the user adds an AI provider (a hosted API, their own https endpoint, or a local server such as Ollama). Never at install.                              |
 
 No `cookies`, `tabs`, `history` or `webRequest` permission. `scripting` is
 optional and appears only once a site beyond Tinder ships (to run on that site
@@ -63,7 +63,7 @@ Tick (and why):
 - [x] **Personally identifiable information** (email, name): only if the user signs in, to run their account.
 - [x] **Personal communications** (Tinder chat text): read from the open page to sort chats and write drafts. Stays on the device with built-in or local AI; goes to the online AI the user adds (their key) or, once a signed-in user turns it on (20 free drafts per account, or Plus), through YOVLO Cloud AI to our AI provider, only to write the reply. Not stored on our server.
 - [x] **Website content** (profile text; a match's photo only with "Use photos for openers" on): same path as chats.
-- [x] **User activity** (counts of swipes and sends): on the device; sent only with opt-in sync or opt-in usage stats.
+- [x] **User activity** (counts of sends): on the device; sent only with opt-in sync or opt-in usage stats.
 
 Leave unticked: health, financial and payment information (the payment provider handles cards), authentication information (no passwords for other sites; AI keys stay on the device), location (no device location is read; a planned date's place is never synced and reaches the chosen AI only inside a draft prompt, like chat text), web history.
 
@@ -84,27 +84,28 @@ owner fills the two `<…>` fields in the dashboard only, never in this repo.
 
 > YOVLO is a side panel for Tinder on the web (tinder.com). It needs a Tinder account to show anything.
 >
-> Test Tinder account: `<owner enters login in the dashboard>`. AI: sign in to YOVLO in the panel (Settings → App → Sign in) with `<owner enters the YOVLO Plus test login in the dashboard>` so drafts use YOVLO Cloud AI with no API key.
+> Test Tinder account: `<owner enters login in the dashboard>`. AI: sign in to YOVLO in the panel (Settings → Account → Sign in) with `<owner enters the YOVLO Plus test login in the dashboard>` so drafts use YOVLO Cloud AI with no API key.
 >
 > Demo video (full flow, if the account cannot sign in from your region): `<owner enters the unlisted video link>`
 >
 > 1. Install, open tinder.com and sign in, then click the YOVLO toolbar icon. The side panel opens.
-> 2. Confirm 18+, read "What YOVLO reads, and who gets it", tap "I understand, accept". Nothing is read before this.
-> 3. Finish the setup steps; pick **Copilot** mode.
+> 2. Confirm 18+, read "What YOVLO reads", tap "Accept". Nothing is read before this.
+> 3. Pick who writes your drafts: **YOVLO Cloud**.
 > 4. Chats → open a chat → review the suggested reply → **Send**. YOVLO opens that chat in Tinder and types and sends only this message.
-> 5. Autopilot (off by default; needs a second tap and a risk tick): Today → **Autopilot**. Before each message it sends, the panel shows "Autopilot sends to <name> in 10s" for 10 seconds with **Cancel, keep as draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all swipes and messages. Asking someone out waits for the user's OK by default (Settings → Control can change it), and YOVLO sends at most one message per chat every 10 minutes.
->    From the EU, EEA or UK, or when the country is unknown, the panel offers only **Copilot**: step 5 does not apply there, and a line under the mode says why.
+> 5. Autopilot (off by default; needs a second tap and a risk tick): on the first screen tap **Autopilot off** at the bottom → **Send replies**. Before each message it sends, the panel shows "Sending to <name> in 10s" with **Cancel, keep draft**. Nothing is typed until the 10 seconds are over; Cancel keeps the text as a draft; **Pause** stops all messages. A date invite always waits for the user to press Send, and YOVLO sends at most one message per chat every 10 minutes.
+>    From the EU, EEA or UK, or when the country is unknown, the Autopilot page has no switches and says why: steps 5 and 6 do not apply there.
 >
-> 6. Settings → App → **Delete all data** clears everything on the device.
+> 6. Like people (off by default; needs a second tap and a risk tick): the switch on the Autopilot page. On Tinder's main page it likes at most 25 people a day, one a minute, and skips the user's deal-breakers. **Pause** or the switch stops it. Not shown in the EU, EEA or UK, or when the country is unknown.
+> 7. Settings → Privacy and data → **Delete all data** clears everything on the device.
 >
 > No remote code. Optional hosts are asked only when the user adds an AI provider. Not affiliated with Tinder or Match Group.
 
 ## Listing text
 
 Name and short description come from the package: `src/config/listing.ts`
-writes `_locales/{en,es,ar}/messages.json` (name = product name + the tagline
-below; `listing.test.ts` holds the 75 and 132 character limits). Add Spanish and
-Arabic as listing languages in each dashboard and paste their description.
+writes `_locales/{en,ar}/messages.json` (name = product name + the tagline
+below; `listing.test.ts` holds the 75 and 132 character limits). Add Arabic
+as a listing language in each dashboard and paste its description.
 
 ### English (default)
 
@@ -118,37 +119,15 @@ Arabic as listing languages in each dashboard and paste their description.
 
 YOVLO sits in a side panel next to Tinder on the web and helps you turn matches into dates.
 
-- Today: who needs a reply, who went quiet, and what to do next
+- Chats: who needs a reply, who went quiet, and what to do next
 - Drafts in your voice, in English, Arabic or Spanish, ready to edit or send
 - Date planning when a chat is ready for it
-- Copilot (you send) or Autopilot (YOVLO sends safe replies for you), and Pause at any time. Autopilot and auto-swipe are not available in the EU, EEA and UK.
-- Your own AI: built-in browser AI, Ollama or LM Studio on your computer, or your own API key. Or YOVLO Cloud AI, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. It gets names, profile text, recent chat text, notes, date plans, and your own profile, handles and writing style, only to write the draft.
+- You press send. Autopilot (YOVLO sends safe replies for you) is off until you turn it on, and Pause stops it at any time. Like people (up to 25 likes a day) is a separate switch, also off. Neither is available in the EU, EEA and UK. Tinder may limit or ban accounts that use automation.
+- Two ways to get drafts: the AI built into your browser, or YOVLO Cloud, once you sign in and turn it on: 20 free drafts per account, no card, more on a paid plan. Or bring your own: Ollama, LM Studio or an API key. An online AI gets names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style, only to write the draft.
 
 Private by design: your chats are stored in your browser, and the AI you choose gets only what a draft needs. No account needed. Nothing sold, nothing used for ads.
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group. Tinder may restrict automation: what YOVLO does, what it never does and how to lower the risk are on the Safety page of the YOVLO website.
-
-### Español (es)
-
-**Name:** YOVLO: asistente de citas con IA
-
-**Short description (≤132 chars):** Ordena tus chats de Tinder, recibe respuestas con tu estilo y planea citas reales. Local y privado por diseño.
-
-**Screenshots:** `store-assets/es/screenshot-1..4-1280x800.png`
-
-**Description:**
-
-YOVLO vive en un panel lateral junto a Tinder en la web y te ayuda a convertir matches en citas.
-
-- Hoy: a quién le toca respuesta, quién se quedó en silencio y qué hacer después
-- Borradores con tu estilo, en inglés, árabe o español, listos para editar o enviar
-- Planificación de citas cuando el chat está listo
-- Copiloto (tú envías) o Piloto automático (YOVLO envía respuestas seguras por ti), y Pausa en cualquier momento. El Piloto automático y el deslizamiento automático no están disponibles en la UE, el EEE ni el Reino Unido.
-- Tu propia IA: la IA integrada del navegador, Ollama o LM Studio en tu ordenador, o tu propia clave de API. O YOVLO Cloud AI, si inicias sesión y lo activas: 20 borradores gratis por cuenta, sin tarjeta, y más con un plan de pago. Recibe nombres, texto de perfiles, el texto reciente del chat, notas, planes de citas y tu propio perfil, tus usuarios de contacto y tu estilo al escribir, solo para escribir el borrador.
-
-Privado por diseño: tus chats se guardan en tu navegador, y la IA que elijas recibe solo lo que un borrador necesita. No necesitas cuenta. No vendemos nada ni usamos nada para anuncios.
-
-YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede restringir la automatización: qué hace YOVLO, qué no hace nunca y cómo reducir el riesgo están en la página de Seguridad del sitio de YOVLO.
 
 ### العربية (ar)
 
@@ -162,11 +141,11 @@ YOVLO no está afiliado ni respaldado por Tinder ni Match Group. Tinder puede re
 
 يعمل YOVLO في لوحة جانبية بجانب تيندر على الويب، ويساعدك على تحويل المطابقات إلى مواعيد.
 
-- اليوم: من ينتظر ردك، ومن توقف عن الرد، وما الخطوة التالية
+- المحادثات: من ينتظر ردك، ومن توقف عن الرد، وما الخطوة التالية
 - مسودات بأسلوبك، بالعربية أو الإنجليزية أو الإسبانية، جاهزة للتعديل أو الإرسال
 - تخطيط الموعد عندما تكون المحادثة جاهزة له
-- وضع المساعد (أنت ترسل) أو الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك)، مع إيقاف مؤقت في أي وقت. الوضع التلقائي والسحب التلقائي غير متاحين في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة.
-- ذكاؤك الاصطناعي الخاص: ذكاء المتصفح المدمج، أو Ollama أو LM Studio على جهازك، أو مفتاح API الخاص بك. أو YOVLO Cloud AI إذا سجّلت دخولك وشغّلته: 20 مسودة مجانية لكل حساب بدون بطاقة، والمزيد في الخطة المدفوعة. تصله الأسماء ونصوص الملفات الشخصية ونص المحادثة الأخير والملاحظات وخطط المواعيد وملفك ومعرّفات حساباتك وأسلوبك في الكتابة، فقط لكتابة المسودة.
+- أنت من يضغط إرسال. الوضع التلقائي (يرسل YOVLO ردودًا آمنة عنك) متوقف إلى أن تشغّله، والإيقاف المؤقت يوقفه في أي وقت. و«إعجاب تلقائي» (حتى 25 إعجابًا في اليوم) مفتاح منفصل، متوقف أيضًا. كلاهما غير متاح في الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة. قد يقيّد تيندر الحسابات التي تستخدم الأتمتة أو يحظرها.
+- طريقتان للحصول على المسودات: الذكاء المدمج في متصفحك، أو YOVLO Cloud إذا سجّلت دخولك وشغّلته: 20 مسودة مجانية لكل حساب بدون بطاقة، والمزيد في الخطة المدفوعة. أو استخدم ذكاءك الخاص: Ollama أو LM Studio أو مفتاح API. الذكاء الاصطناعي عبر الإنترنت تصله الأسماء ونصوص الملفات الشخصية ونص المحادثة الأخير والملاحظات وخطط المواعيد وهدفك وخطوطك الحمراء وملفك ومعرّفات حساباتك وأسلوبك في الكتابة، فقط لكتابة المسودة.
 
 خصوصيتك أولًا: محادثاتك محفوظة في متصفحك، والذكاء الاصطناعي الذي تختاره يستلم فقط ما تحتاجه المسودة. لا حاجة لحساب. لا نبيع شيئًا ولا نستخدم شيئًا للإعلانات.
 

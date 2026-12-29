@@ -7,7 +7,7 @@ exports[`activation email (ar) > matches the snapshot 1`] = `
 
 أضف إضافة YOVLO إلى متصفحك، وافتح تيندر على الويب، ثم افتح لوحة YOVLO الجانبية.
 
-ابدأ بوضع المساعد: يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
+يقترح YOVLO ردًا وأنت تختار إرساله أو لا.
 
 أكمل الإعداد https://yovlo.test/dashboard
 
@@ -28,7 +28,7 @@ exports[`activation email (en) > matches the snapshot 1`] = `
 
 Add the YOVLO extension to your browser, open Tinder on the web, then open the YOVLO side panel.
 
-Start in Copilot: YOVLO suggests a reply and you choose whether to send it.
+YOVLO suggests a reply and you choose whether to send it.
 
 Finish setup https://yovlo.test/dashboard
 
@@ -37,27 +37,6 @@ Finish setup https://yovlo.test/dashboard
 You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group.
-
-YOVLO https://yovlo.test",
-}
-`;
-
-exports[`activation email (es) > matches the snapshot 1`] = `
-{
-  "subject": "Configura YOVLO en dos minutos",
-  "text": "DOS MINUTOS PARA TU PRIMERA SUGERENCIA
-
-Añade la extensión de YOVLO a tu navegador, abre Tinder en la web y luego abre el panel lateral de YOVLO.
-
-Empieza en Copilot: YOVLO sugiere una respuesta y tú eliges si la envías.
-
-Terminar la configuración https://yovlo.test/dashboard
-
-----------------------------------------
-
-Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
-
-YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
 
 YOVLO https://yovlo.test",
 }
@@ -105,27 +84,6 @@ YOVLO https://yovlo.test",
 }
 `;
 
-exports[`trial-ended email (es) > matches the snapshot 1`] = `
-{
-  "subject": "Tu prueba de YOVLO ha terminado",
-  "text": "TU PRUEBA HA TERMINADO
-
-Las funciones premium están desactivadas por ahora. Tus chats y notas siguen en tu navegador.
-
-Elige un plan cuando quieras volver a activarlas.
-
-Elegir un plan https://yovlo.test/dashboard
-
-----------------------------------------
-
-Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
-
-YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
-
-YOVLO https://yovlo.test",
-}
-`;
-
 exports[`trial-ending email (ar) > matches the snapshot 1`] = `
 {
   "subject": "تنتهي تجربتك لـ YOVLO بعد 3 أيام",
@@ -163,27 +121,6 @@ Choose a plan https://yovlo.test/dashboard
 You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group.
-
-YOVLO https://yovlo.test",
-}
-`;
-
-exports[`trial-ending email (es) > matches the snapshot 1`] = `
-{
-  "subject": "Tu prueba de YOVLO termina en 3 días",
-  "text": "TU PRUEBA TERMINA EN 3 DÍAS
-
-Elige un plan antes de que termine tu prueba para conservar las funciones premium sin interrupciones.
-
-Puedes cancelar cuando quieras desde la configuración de facturación.
-
-Elegir un plan https://yovlo.test/dashboard
-
-----------------------------------------
-
-Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
-
-YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
 
 YOVLO https://yovlo.test",
 }
@@ -231,27 +168,6 @@ YOVLO https://yovlo.test",
 }
 `;
 
-exports[`welcome email (es) > matches the snapshot 1`] = `
-{
-  "subject": "Te damos la bienvenida a YOVLO",
-  "text": "TE DAMOS LA BIENVENIDA A YOVLO
-
-YOVLO te ayuda a ordenar tus chats, responder con tu propia voz y llevar las buenas conversaciones hacia una cita real.
-
-Tus matches, chats y notas se guardan en tu navegador, no en nuestros servidores. La IA que elijas recibe solo lo que cada tarea necesita.
-
-Abrir tu panel https://yovlo.test/dashboard
-
-----------------------------------------
-
-Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
-
-YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
-
-YOVLO https://yovlo.test",
-}
-`;
-
 exports[`win-back email (ar) > matches the snapshot 1`] = `
 {
   "subject": "هل ما زلت تبحث عن موعد؟",
@@ -289,27 +205,6 @@ Back to YOVLO https://yovlo.test/dashboard
 You get this email because you have a YOVLO account. Unsubscribe https://yovlo.test/api/email/unsubscribe?token=abc
 
 YOVLO is not affiliated with or endorsed by Tinder or Match Group.
-
-YOVLO https://yovlo.test",
-}
-`;
-
-exports[`win-back email (es) > matches the snapshot 1`] = `
-{
-  "subject": "¿Sigues buscando cita?",
-  "text": "¿SIGUES BUSCANDO CITA?
-
-Ha pasado un tiempo. Tu configuración y tus notas están donde las dejaste.
-
-Abre YOVLO para ver qué chats esperan una respuesta.
-
-Volver a YOVLO https://yovlo.test/dashboard
-
-----------------------------------------
-
-Recibes este correo porque tienes una cuenta de YOVLO. Darse de baja https://yovlo.test/api/email/unsubscribe?token=abc
-
-YOVLO no está afiliado a Tinder ni a Match Group, ni cuenta con su respaldo.
 
 YOVLO https://yovlo.test",
 }

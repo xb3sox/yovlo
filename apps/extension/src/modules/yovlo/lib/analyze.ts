@@ -1,4 +1,4 @@
-import type { Conversation, Message, Triage, TriageCategory } from "./storage";
+import type { Conversation, Message, Triage } from "./storage";
 
 /**
  * Deterministic analysis — free, instant, offline. Scam detection and
@@ -135,15 +135,6 @@ export const triageConversation = (
 
   return { at, category: "awaiting", reason: `Waiting on ${name}` };
 };
-
-/** Safety first: flagged threads sit on top so they are never missed. */
-export const TRIAGE_ORDER: TriageCategory[] = [
-  "flagged",
-  "needs_reply",
-  "stale",
-  "awaiting",
-  "dead",
-];
 
 /** Recomputes flags (any inbound message: a scam ask stays flagged) + triage. */
 /** The off-app flag each contact ask is about; their answer to it isn't a scam. */

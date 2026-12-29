@@ -104,6 +104,24 @@ describe("YOVLO Cloud in the AI list", () => {
     expect(row?.textContent).not.toContain("settings.test");
   });
 
+  it("offers no Test before there is an AI to test", async () => {
+    cloud.mockResolvedValue(
+      Response.json({ plan: "free", cloudAi: false, plusOnSale: false }),
+    );
+    const text = await show();
+    expect(text).toContain("settings.notSetUp");
+    expect(text).not.toContain("settings.test");
+    expect(text).not.toContain("ai.testConfigured");
+  });
+
+  it("offers Test once the user's own AI is set up", async () => {
+    await storage.setSettings({ ollamaModel: "llama3" });
+    cloud.mockResolvedValue(
+      Response.json({ plan: "free", cloudAi: false, plusOnSale: false }),
+    );
+    expect(await show()).toContain("settings.test");
+  });
+
   it("stays listed for someone who already picked it", async () => {
     await fakeBrowser.storage.local.set({ settings: { aiProvider: "cloud" } });
     cloud.mockResolvedValue(

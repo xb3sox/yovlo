@@ -21,6 +21,7 @@ import type { Settings } from "./storage";
 
 /**
  * What someone without a working AI has to do before YOVLO can draft:
+ * - downloading: the browser is still getting its AI: only wait
  * - connect: nothing is set up
  * - signIn: the same, signed out: an account has free drafts
  * - cloudOff: YOVLO Cloud is there (a plan or free drafts), and not turned on
@@ -29,6 +30,7 @@ import type { Settings } from "./storage";
  * - planEnded: the plan is over
  */
 export type AiNeed =
+  | "downloading"
   | "connect"
   | "signIn"
   | "cloudOff"
@@ -64,6 +66,13 @@ const canUseFree = ({ account, consent, freeConsent }: AiNeedInput): boolean =>
   !!account.freeDrafts &&
   (consent ?? freeConsent) === account.userId;
 
+/** Autopilot can write: free drafts are only for the ones asked for. */
+export const canSendAlone = (input: AiNeedInput): boolean =>
+  input.builtin === null ||
+  input.account.isPending ||
+  readyAi({ ...input, account: { ...input.account, freeDrafts: null } }) !==
+    undefined;
+
 /** The AI a tap on Write would use, as far as anyone knows. */
 const readyAi = (input: AiNeedInput) => {
   const { settings, builtin, account, cloudAi, consent } = input;
@@ -87,10 +96,29 @@ export const freeDraftsShown = (input: AiNeedInput): number | null =>
     ? (input.account.freeDrafts ?? null)
     : null;
 
+/**
+ * Opening a chat may start its draft: somebody can write it, and it takes no
+ * free draft. With Cloud turned on, that is unknown until the account answers.
+ */
+export const canWriteOnOpen = (input: AiNeedInput): boolean =>
+  aiNeed(input) === null &&
+  freeDraftsShown(input) === null &&
+  !(input.account.isPending && (input.consent ?? input.freeConsent));
+
 /** The one place that decides it. null: an AI is set up, or nobody knows yet. */
 export const aiNeed = (input: AiNeedInput): AiNeed | null => {
   const { settings, builtin, account, consent } = input;
   if (readyAi(input) || builtin === null || account.isPending) return null;
+
+  // Unless Cloud is one tap away: then nobody has to wait.
+  const hasCloud =
+    account.cloudAi || !!account.freeDrafts || account.hasOpenSubscription;
+  if (
+    builtin === "downloading" &&
+    !hasCloud &&
+    chainOf(settings, false).includes("builtin")
+  )
+    return "downloading";
 
   // With one other AI picked, Cloud would not be tried.
   const usesCloud =
@@ -118,6 +146,10 @@ export interface AiNeedState {
   canTry: boolean;
   /** Free drafts left, when the next draft would take one. */
   freeDrafts: number | null;
+  /** An AI that may write without being asked is set up (or not known yet). */
+  canSendAlone: boolean;
+  /** Opening a chat may start its draft (`canWriteOnOpen`). */
+  writesOnOpen: boolean;
   plusOnSale: boolean;
 }
 
@@ -139,6 +171,8 @@ export const useAiNeedState = (
     queryKey: ["yovlo", "builtin", screen],
     queryFn: builtinStatus,
     networkMode: "always",
+    refetchInterval: ({ state }) =>
+      state.data === "downloading" ? 5000 : false,
     enabled: canBeAsked,
     placeholderData: keepPreviousData,
   });
@@ -154,10 +188,19 @@ export const useAiNeedState = (
   const need = aiNeed(input);
   const freeDrafts = freeDraftsShown(input);
   const { plusOnSale } = account;
+  const isAloneReady = canSendAlone(input);
+  const writesOnOpen = canWriteOnOpen(input);
   const canTry = canTryAnyway(settings, cloudAllowed(cloudAi, consent));
   return useMemo(
-    () => ({ need, canTry, freeDrafts, plusOnSale }),
-    [need, canTry, freeDrafts, plusOnSale],
+    () => ({
+      need,
+      canTry,
+      freeDrafts,
+      canSendAlone: isAloneReady,
+      writesOnOpen,
+      plusOnSale,
+    }),
+    [need, canTry, freeDrafts, isAloneReady, writesOnOpen, plusOnSale],
   );
 };
 
@@ -166,6 +209,8 @@ export const AiNeedContext = createContext<AiNeedState>({
   need: null,
   canTry: false,
   freeDrafts: null,
+  canSendAlone: true,
+  writesOnOpen: true,
   plusOnSale: false,
 });
 export const useAiNeed = () => useContext(AiNeedContext);

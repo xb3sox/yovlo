@@ -9,7 +9,7 @@ import manifest from "../../../store-assets/src/pictures.json";
 // The store and site pictures (store-assets/README.md): every one exists in
 // every language, at the size the stores take, with alt text.
 const root = resolve(__dirname, "../../../../..");
-const LANGUAGES = ["en", "es", "ar"] as const;
+const LANGUAGES = ["en", "ar"] as const;
 type Language = (typeof LANGUAGES)[number];
 
 /** Chrome Web Store and Edge Add-ons image rules; `share` is Open Graph's. */
@@ -98,14 +98,12 @@ describe("store and site pictures", () => {
 
   it("say that a draft is a sample and was not sent", () => {
     expect(words.en.sampleDraft).toBe("Sample draft, not sent");
-    expect(words.es.sampleDraft).toMatch(/ejemplo, sin enviar$/);
     expect(words.ar.sampleDraft).toMatch(/للمثال، لم تُرسل$/);
   });
 
   it("name the places without Autopilot wherever they name Autopilot", () => {
     const places = {
       en: /EU, EEA and UK/,
-      es: /UE, el EEE ni el Reino Unido/,
       ar: /الاتحاد الأوروبي والمنطقة الاقتصادية الأوروبية والمملكة المتحدة/,
     };
     for (const lang of LANGUAGES) {
@@ -118,7 +116,7 @@ describe("store and site pictures", () => {
       ))
         expect(text).toMatch(places[lang]);
       // The free drafts wait for legal approval.
-      expect(texts.join("\n")).not.toMatch(/\b20\b|free|gratis|مجان/i);
+      expect(texts.join("\n")).not.toMatch(/\b20\b|free|مجان/i);
     }
   });
 

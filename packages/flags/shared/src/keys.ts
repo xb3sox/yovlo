@@ -1,5 +1,5 @@
 export const Flag = {
-  /** YOVLO: anything that acts on its own (auto-swipe, auto-send). Kill switch. */
+  /** YOVLO: anything that acts on its own (auto-send). Kill switch. */
   YOVLO_AUTOMATION: "yovlo-automation",
   /** YOVLO: automatic actions are offered in the visitor's country. */
   YOVLO_AUTOMATION_REGION: "yovlo-automation-region",

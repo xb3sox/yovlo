@@ -8,8 +8,6 @@ import { appConfig } from "~/config/app";
 import { Providers } from "~/lib/providers/providers";
 import { StorageKey, useStorage } from "~/lib/storage";
 import { ErrorBoundary } from "~/modules/common/error-boundary";
-import { Footer } from "~/modules/common/layout/footer";
-import { Header } from "~/modules/common/layout/header";
 import { Suspense } from "~/modules/common/suspense";
 import { Toaster } from "~/modules/common/toast";
 
@@ -74,27 +72,6 @@ export const Shell = ({
         </div>
       </div>
     </Providers>
-  );
-};
-
-interface LayoutProps extends ShellProps {
-  readonly className?: string;
-}
-
-export const Layout = ({ children, className, ...props }: LayoutProps) => {
-  return (
-    <Shell {...props}>
-      <div
-        className={cn(
-          "mx-auto flex w-full max-w-7xl grow flex-col items-center justify-between gap-16 p-4",
-          className,
-        )}
-      >
-        <Header />
-        {children}
-        <Footer />
-      </div>
-    </Shell>
   );
 };
 

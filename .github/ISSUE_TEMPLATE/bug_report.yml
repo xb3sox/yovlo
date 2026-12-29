@@ -31,4 +31,4 @@ body:
     id: env
     attributes:
       label: Where
-      description: Extension version or URL, site (Tinder, …), locale (en/es/ar), browser, commit
+      description: Extension version or URL, site (Tinder, …), locale (en/ar), browser, commit

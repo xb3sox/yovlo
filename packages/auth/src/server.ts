@@ -165,7 +165,6 @@ export const auth = betterAuth({
         en: locales.en,
         // Arabic falls back to the English auth dictionary until upstream ships ar.
         ar: locales.en,
-        es: locales.es,
       } satisfies Record<Locale, TranslationDictionary>,
       localeCookie: config.cookie,
       defaultLocale: config.defaultLocale,

@@ -51,6 +51,9 @@ export const datesOf = (conversations: Conversation[], now = Date.now()) => {
 };
 
 /** Real numbers for the last 7 days (activity log) + what's working (threads). */
+/** Fewer than this says nothing yet: one answer to one message is not "100%". */
+export const ENOUGH = 5;
+
 export const insightsOf = (
   activity: Activity[],
   conversations: Conversation[],
@@ -60,20 +63,17 @@ export const insightsOf = (
   const count = (...kinds: Activity["kind"][]) =>
     recent.filter((a) => kinds.includes(a.kind)).length;
   const openers = learnOpeners(conversations);
-  // Oldest → newest, one bucket per day.
-  const perDay = Array.from({ length: 7 }, (_, i) => {
-    const end = now - (6 - i) * DAY;
-    return recent.filter((a) => a.at > end - DAY && a.at <= end).length;
-  });
+  const opened = learnOpeners(
+    conversations.filter(
+      (c) => Date.parse(c.messages[0]?.sentAt ?? "") > now - 7 * DAY,
+    ),
+  );
 
   return {
-    swiped: count("like", "superLike", "pass"),
-    liked: count("like", "superLike"),
     sent: count("sent", "followUp", "invite"),
     dates: count("date"),
-    perDay,
     openers,
-    /** Share of the user's openers that got any reply (null: none sent yet). */
-    replyRate: openers.sent ? openers.replied / openers.sent : null,
+    /** Share of this week's openers that got any reply (null: too few sent). */
+    replyRate: opened.sent >= ENOUGH ? opened.replied / opened.sent : null,
   };
 };

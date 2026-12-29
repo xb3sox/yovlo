@@ -41,7 +41,6 @@ export function dailyActivity(
         (a) =>
           a.kind === "sent" || a.kind === "followUp" || a.kind === "invite",
       ).length,
-      likes: entries.filter((a) => a.kind === "like").length,
       dates: entries.filter((a) => a.kind === "date").length,
     };
   });

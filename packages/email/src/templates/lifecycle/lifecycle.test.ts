@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getTemplate } from "..";
 import { EmailTemplate, LifecycleEmailTemplate } from "../../types";
 
-const LOCALES = ["en", "es", "ar"] as const;
+const LOCALES = ["en", "ar"] as const;
 const URL = "https://yovlo.test/dashboard";
 const UNSUBSCRIBE_URL = "https://yovlo.test/api/email/unsubscribe?token=abc";
 

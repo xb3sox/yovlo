@@ -11,7 +11,7 @@ import type { BrokenSelector } from "./storage";
 /**
  * Tinder DOM canary: when Tinder ships new markup, auto stops itself (every
  * settings read turns "auto" into "ask") and the panel says so, instead of
- * typing or swiping on the wrong target. Drafts keep working.
+ * typing into the wrong place. Drafts keep working.
  */
 
 /**

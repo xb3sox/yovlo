@@ -50,7 +50,7 @@ const TEXTS: [string, string][] = [
 /** A second word for the same thing, or the other set of digits. */
 const SECOND_WORDS = [
   /Tinder|تندر/,
-  /Autopilot|Copilot|الطيار|الوضع الآلي|الوضع المساعد/,
+  /Autopilot|Copilot|الطيار|الوضع الآلي|(?:ال)?وضع المساعد/,
   // "التلقائي" alone, as a name. "السحب التلقائي" (auto-swipe) is a normal use.
   /(?<!(?:ال|لل)وضع |السحب )التلقائي(?!ة)/,
   // Swipe is السحب, a match is مطابقة, Tinder's Explore is «استكشاف».
@@ -66,7 +66,6 @@ describe("Arabic panel and store texts", () => {
   it.each([
     ["Tinder", /Tinder/, /تيندر/],
     ["Autopilot", /Autopilot/, /(?:ال|لل)وضع التلقائي/],
-    ["Copilot", /Copilot/, /وضع المساعد/],
   ])("say %s wherever the English does", (_, english, word) => {
     const ar = new Map(arabic);
     const missing = flatten(strings("en"))
@@ -80,7 +79,7 @@ describe("Arabic panel and store texts", () => {
   });
 
   it("has a text in every language for each suggested deal-breaker", () => {
-    for (const locale of ["en", "es", "ar"]) {
+    for (const locale of ["en", "ar"]) {
       const texts = new Map(flatten(strings(locale)));
       for (const key of ["smoker", "married", "longDistance", "noKids"])
         expect(texts.get(`prefs.dealBreaker.${key}`)).toBeTruthy();

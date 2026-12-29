@@ -8,12 +8,10 @@ const PHONE = { width: 390, height: 844 };
 
 const TEXT = {
   en: { dir: "ltr", reject: "Reject all", accept: "Accept all" },
-  es: { dir: "ltr", reject: "Rechazar todo", accept: "Aceptar todo" },
   ar: { dir: "rtl", reject: "رفض الكل", accept: "قبول الكل" },
 } as const;
-const SETTINGS =
-  /^(Cookie preferences|Preferencias de cookies|تفضيلات ملفات تعريف الارتباط)$/;
-const LOCALES = ["en", "es", "ar"] as const;
+const SETTINGS = /^(Cookie preferences|تفضيلات ملفات تعريف الارتباط)$/;
+const LOCALES = ["en", "ar"] as const;
 
 const bannerOf = (page: Page) => page.getByTestId("consent-banner-card");
 const buttonOf = (page: Page, action: "accept" | "reject" | "customize") =>

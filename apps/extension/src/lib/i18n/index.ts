@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { browser } from "wxt/browser";
 import { storage } from "wxt/utils/storage";
 
-import { appConfig } from "~/config/app";
+import { toLocale } from "~/modules/yovlo/lib/i18n";
 
 const QUERY_KEY = "locale";
 
@@ -15,12 +15,12 @@ interface StoredSettings {
 
 export const getLocale = async () => {
   const picked = await storage.getItem<string>(LOCALE_KEY).catch(() => null);
-  if (picked) return picked;
+  if (picked) return toLocale(picked);
   // Before this key existed, YOVLO mirrored the choice into its settings.
   const settings = await storage
     .getItem<StoredSettings>("local:settings")
     .catch(() => null);
-  return settings?.locale ?? (browser.i18n.getUILanguage() || appConfig.locale);
+  return toLocale(settings?.locale ?? browser.i18n.getUILanguage());
 };
 
 export const useLocale = () => {

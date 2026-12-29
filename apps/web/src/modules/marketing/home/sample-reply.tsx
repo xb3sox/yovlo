@@ -16,6 +16,7 @@ export const SampleReply = ({
   text,
   words,
   tone,
+  options,
   extras,
 }: {
   text: string;
@@ -28,6 +29,7 @@ export const SampleReply = ({
   };
   /** What the panel shows around a draft; gone once it is sent. */
   tone: ReactNode;
+  options: ReactNode;
   extras: ReactNode;
 }) => {
   const [isSent, setIsSent] = useState(false);
@@ -66,6 +68,7 @@ export const SampleReply = ({
       >
         {text}
       </p>
+      {isSent ? null : options}
 
       <Button
         onClick={handleClick}

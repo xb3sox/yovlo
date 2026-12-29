@@ -2,12 +2,11 @@
 
 import { useTranslation } from "@workspace/i18n";
 
-import { I18nControls } from "~/modules/common/i18n/controls";
+import { LocaleToggle } from "~/modules/common/i18n/locale-toggle";
 import {
   SettingsCard,
   SettingsCardContent,
   SettingsCardDescription,
-  SettingsCardFooter,
   SettingsCardHeader,
   SettingsCardTitle,
 } from "~/modules/common/layout/dashboard/settings-card";
@@ -31,20 +30,14 @@ export const LanguageSwitcher = ({
     >
       <SettingsCardHeader>
         <SettingsCardTitle>{t("language.label")}</SettingsCardTitle>
-        <SettingsCardDescription>
-          {compact ? t("language.info") : t("language.description")}
-        </SettingsCardDescription>
+        <SettingsCardDescription>{t("language.info")}</SettingsCardDescription>
       </SettingsCardHeader>
 
       <SettingsCardContent className={compact ? "min-w-0" : undefined}>
         <div className="max-w-xs">
-          <I18nControls disabled={disabled} />
+          <LocaleToggle disabled={disabled} />
         </div>
       </SettingsCardContent>
-
-      {!compact && (
-        <SettingsCardFooter>{t("language.info")}</SettingsCardFooter>
-      )}
     </SettingsCard>
   );
 };

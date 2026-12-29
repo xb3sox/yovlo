@@ -111,6 +111,12 @@ export const useAccount = () => {
     if (user) void cloud.refetch();
   };
 
+  /** Try again: asks for what is missing, the plan or who is signed in. */
+  const retry = () => {
+    if (user) void cloud.refetch();
+    else void session.refetch();
+  };
+
   return {
     user,
     plan: cloud.data?.plan,
@@ -121,6 +127,7 @@ export const useAccount = () => {
     freeDrafts,
     isPending,
     watchCheckout,
+    retry,
   };
 };
 

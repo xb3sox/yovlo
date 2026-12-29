@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
     vi.fn<
       (options: {
         system: string;
+        prompt: string;
         maxOutputTokens?: number;
         maxRetries?: number;
         providerOptions?: unknown;
@@ -87,6 +88,7 @@ vi.mock("@ai-sdk/openai", () => ({ openai: { responses: mocks.responses } }));
 vi.mock("ai", () => ({ generateText: mocks.generateText }));
 
 const { yovloRouter } = await import("../router");
+const { LIMITS } = await import("../limits");
 
 const app = new Hono().route("/yovlo", yovloRouter).onError((error, c) =>
   c.json(
@@ -263,6 +265,26 @@ describe("yovlo router", () => {
     mocks.plan = "premium";
     await draft();
     expect(mocks.generateText.mock.calls[0]?.[0]?.maxOutputTokens).toBe(321);
+  });
+
+  it("keeps a full month of the longest drafts inside the budget", async () => {
+    mocks.plan = "premium";
+    const end = "Draft the next message.";
+    const res = await draft({
+      system: "s".repeat(8000),
+      prompt: "😀".repeat(11_000) + end,
+    });
+    expect(res.status).toBe(200);
+    const sent = mocks.generateText.mock.calls[0]?.[0];
+    const { system = "", prompt = "" } = sent ?? {};
+    // The rules stay whole, the oldest messages go, never half an emoji.
+    expect(system).toContain("s".repeat(8000));
+    expect(prompt.endsWith(end)).toBe(true);
+    expect(prompt.startsWith("😀")).toBe(true);
+    // docs/unit-economics.md: one token per character, $0.10 / $0.50 per 1M.
+    const month = Math.max(...LIMITS.map((limit) => limit.max));
+    const cost = (system.length + prompt.length) * 0.1 + 512 * 0.5;
+    expect((cost * month) / 1e6).toBeLessThanOrEqual(1.45);
   });
 
   it("asks OpenAI not to store drafts", async () => {

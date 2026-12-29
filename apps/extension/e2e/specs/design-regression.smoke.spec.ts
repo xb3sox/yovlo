@@ -43,7 +43,8 @@ for (const [locale, strings] of [
     );
     await page.reload();
     await page.getByRole("button", { name: strings.settings.title }).click();
-    await page.getByRole("tab", { name: strings.settings.tab.app }).click();
+    await page.locator('[data-page="ai"]').click();
+    await page.locator('[data-page="ownAi"]').click();
     await expect(
       page.getByText(strings.ai.browserReady, { exact: true }),
     ).toBeVisible();
@@ -90,9 +91,17 @@ for (const [locale, strings] of [
         { exact: true },
       ),
     ).toBeVisible();
-    await page.getByRole("navigation").getByRole("button").first().click();
-    await page.getByRole("button", { name: strings.settings.title }).click();
-    await page.getByRole("tab", { name: strings.settings.tab.app }).click();
+    const back = page.getByRole("button", {
+      name: strings.common.back,
+      exact: true,
+    });
+    const title = page.getByRole("heading", {
+      name: strings.settings.title,
+      exact: true,
+    });
+    while (!(await title.isVisible())) await back.click();
+    await page.locator('[data-page="ai"]').click();
+    await page.locator('[data-page="ownAi"]').click();
     await expect(
       page.getByText(strings.ai.browserReady, { exact: true }),
     ).toBeVisible();

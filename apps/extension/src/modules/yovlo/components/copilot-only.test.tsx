@@ -10,9 +10,9 @@ import en from "../../../../../../packages/i18n/src/translations/en/extension.js
 import { checkDone } from "../lib/checked.fake";
 import { useFlagGuards } from "../lib/flags";
 import { MODES, storage } from "../lib/storage";
-import { CopilotOnlyNotice } from "./panel/auto-paused";
-import { ModePicker, NavContext } from "./panel/kit";
-import { SettingsScreen } from "./screens/settings";
+import { NavContext } from "./panel/kit";
+import { Notices } from "./panel/notices";
+import { Autopilot } from "./screens/autopilot";
 
 import type { AutoRegion } from "../lib/storage";
 import type { Nav } from "./panel/kit";
@@ -43,9 +43,8 @@ vi.mock("../lib/account", async (original) => ({
 }));
 
 const nav: Nav = {
-  tab: "today",
   detail: null,
-  go: () => undefined,
+  home: () => undefined,
   open: () => undefined,
   back: () => undefined,
 };
@@ -70,7 +69,7 @@ const Panel = ({ children }: { children?: ReactNode }) => {
   useFlagGuards();
   return (
     <>
-      <CopilotOnlyNotice />
+      <Notices isHome={false} />
       {children}
     </>
   );
@@ -99,10 +98,7 @@ const show = async (region: AutoRegion | null, children?: ReactNode) => {
   await wait(500);
 };
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-const radios = (name: string) =>
-  [...host.querySelectorAll('[role="radio"]')].filter((el) =>
-    el.textContent?.includes(name),
-  );
+const switches = () => [...host.querySelectorAll('[role="switch"]')];
 const saved = async () => (await storage.getSavedSettings()).actions;
 
 const INSIDE = { allowed: false, at: NOW };
@@ -125,41 +121,37 @@ describe("where automatic actions are not offered", () => {
     vi.unstubAllGlobals();
   });
 
+  /** Are replies sent by themselves? Likes come first. undefined: not offered. */
+  const isRepliesAuto = () => switches()[1]?.getAttribute("aria-checked");
+
   it.each([
     ["the server said no", INSIDE],
     ["no answer yet", null],
     ["the last yes is too old", { allowed: true, at: NOW - 2 * HOUR }],
-  ])("offers only Copilot and says why: %s", async (_, region) => {
-    await show(region, <ModePicker />);
-    expect(radios("Autopilot")).toHaveLength(0);
-    expect(radios("Copilot")[0]?.getAttribute("aria-checked")).toBe("true");
-    expect(host.textContent).toContain(en.mode.region);
+  ])("offers no automatic action and says why: %s", async (_, region) => {
+    await show(region, <Autopilot />);
+    expect(switches()).toHaveLength(0);
+    expect((await storage.getSettings()).actions).toEqual(MODES.copilot);
+    expect(host.textContent).toContain(en.autopilot.regionTitle);
+    expect(host.textContent).toContain(en.autopilot.regionDesc);
+    expect(host.textContent).not.toMatch(/swip/i);
   });
 
-  it("claims no region and keeps the mode while a new check is awaited", async () => {
-    await show(OUTSIDE, <ModePicker />);
+  it("claims no region and keeps the levels while a new check is awaited", async () => {
+    await show(OUTSIDE, <Autopilot />);
     await wait(9000);
     expect((await storage.getSettings()).actions).toEqual(MODES.copilot);
     expect(await saved()).toEqual(MODES.autopilot);
-    expect(radios("Autopilot")[0]?.getAttribute("aria-checked")).toBe("true");
+    expect(isRepliesAuto()).toBe("true");
+    expect(host.textContent).not.toContain(en.autopilot.regionTitle);
     expect(host.textContent).not.toContain(en.mode.region);
   });
 
-  it("offers Autopilot elsewhere, without the line", async () => {
-    await show(OUTSIDE, <ModePicker />);
-    expect(radios("Autopilot")[0]?.getAttribute("aria-checked")).toBe("true");
+  it("offers both switches elsewhere, without the line", async () => {
+    await show(OUTSIDE, <Autopilot />);
+    expect(isRepliesAuto()).toBe("true");
+    expect(host.textContent).not.toContain(en.autopilot.regionTitle);
     expect(host.textContent).not.toContain(en.mode.region);
-  });
-
-  it("Settings has no Auto for any action, nor auto-swipe", async () => {
-    await show(INSIDE, <SettingsScreen initialTab="safety" />);
-    expect(radios(en.level.ask).length).toBeGreaterThan(0);
-    expect(radios(en.level.auto)).toHaveLength(0);
-    expect(
-      host.querySelector(
-        `[role="radiogroup"][aria-label="${en.action.swipe}"]`,
-      ),
-    ).toBeNull();
   });
 
   it("moves Autopilot back to Copilot for good and says why once", async () => {

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = resolve(import.meta.dirname, "../../../../..");
-const locales = ["en", "es", "ar"] as const;
+const locales = ["en", "ar"] as const;
 const emptyKeys = [
   "title",
   "description",
@@ -37,7 +37,6 @@ const pick = (source: Record<string, unknown>, path: string) =>
 describe("Nothing synced yet copy", () => {
   it.each([
     ["en", /not out yet/],
-    ["es", /aún no ha salido/],
     ["ar", /لم يصدر/],
   ] as const)(
     "says in one line that YOVLO is not out in %s",

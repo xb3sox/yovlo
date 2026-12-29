@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { test } from "../fixtures/extension";
 import {
   brandTheme,
@@ -16,17 +15,16 @@ import type { BrowserContext } from "@playwright/test";
 
 const LOCALES = {
   en: {
-    title: "Your AI dating assistant",
+    title: "YOVLO writes. You press send.",
     start: "Get started",
-    accept: "I understand, accept",
-    next: "Next",
+    accept: en.disclosure.accept,
+    exact: true,
     adult: "I am 18 or older",
   },
   ar: {
     title: null,
     start: "ابدأ",
-    accept: "فهمت، أوافق",
-    next: "التالي",
+    accept: ar.disclosure.accept,
     adult: "عمري 18 سنة أو أكثر",
   },
 } as const;
@@ -41,7 +39,7 @@ test("side panel opens YOVLO's first run", async ({ context, extensionId }) => {
   const page = await context.newPage();
 
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
-  await expect(page.getByText("Your AI dating assistant")).toBeVisible({
+  await expect(page.getByText("YOVLO writes. You press send.")).toBeVisible({
     timeout: 15_000,
   });
 
@@ -56,17 +54,15 @@ test("first run needs 18+ before it starts, and remembers it", async ({
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
   const start = page.getByRole("button", { name: "Get started" });
   await expect(start).toBeDisabled({ timeout: 15_000 });
-  // The reason sits next to the greyed-out button, and leaves once met.
-  const reason = page.getByText("Confirm you are 18 or older to get started.");
+  // A screen reader hears why the button is greyed out, until it is met.
+  const reason = page.getByText(en.onb.adultNeeded);
   await expect(reason).toBeVisible();
-  await expect(start).toHaveAccessibleDescription(
-    "Confirm you are 18 or older to get started.",
-  );
+  await expect(start).toHaveAccessibleDescription(en.onb.adultNeeded);
 
   await page.getByRole("checkbox", { name: "I am 18 or older" }).click();
   await expect(reason).toHaveCount(0);
   await start.click();
-  await expect(page.getByText(/^2\D+4$/)).toBeVisible();
+  await expect(page.getByRole("img", { name: "2 of 3" })).toBeVisible();
   const { settings } = await page.evaluate(() =>
     chrome.storage.local.get("settings"),
   );
@@ -75,10 +71,11 @@ test("first run needs 18+ before it starts, and remembers it", async ({
   await page.close();
 });
 
-test("auto-swipe asks once for the Tinder risk checkbox", async ({
+test("an action on Auto asks once for the Tinder risk checkbox", async ({
   context,
   extensionId,
 }) => {
+  await browserAi(context, "available");
   const page = await context.newPage();
   const errors = watchErrors(page);
   await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
@@ -89,19 +86,14 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
   );
   await answerRegion(context, page, true);
   await page.reload();
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("tab", { name: "Control" }).click();
-  await page
-    .getByRole("radiogroup", { name: "Swipe" })
-    .getByRole("radio", { name: "Auto" })
-    .click();
+  await page.locator("[data-dock] button").first().click();
+  await page.getByRole("switch", { name: en.autopilot.send }).click();
 
   const turnOn = page.getByRole("button", { name: "Turn on", exact: true });
   await expect(turnOn).toBeDisabled();
   await expectNoA11yViolations(page, "risk checkbox");
-  await page
-    .getByRole("checkbox", { name: /may break Tinder's terms/ })
-    .click();
+  await expect(page.getByText(en.autopilot.riskDesc)).toBeVisible();
+  await page.getByRole("checkbox", { name: en.mode.riskAck }).click();
   await turnOn.click();
 
   await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -113,74 +105,181 @@ test("auto-swipe asks once for the Tinder risk checkbox", async ({
       );
       return settings as Record<string, unknown>;
     })
-    .toMatchObject({ riskAccepted: true, actions: { swipe: "auto" } });
+    .toMatchObject({
+      riskAccepted: true,
+      actions: { chat: "auto", followUp: "auto", swipe: "off" },
+    });
   expect(errors).toEqual([]);
 
   await page.close();
 });
 
 // Real strings, so the panel and the test can't drift apart.
-const COPY = { en, es, ar };
+const COPY = { en, ar };
+
+/** What the browser says about its own AI, before the panel asks. */
+const browserAi = (context: BrowserContext, status: string) =>
+  context.addInitScript((answer) => {
+    let now = answer;
+    Object.defineProperty(globalThis, "LanguageModel", {
+      value: {
+        availability: () => Promise.resolve(now),
+        create: () => {
+          now = "available";
+          return Promise.resolve({ destroy: () => undefined });
+        },
+      },
+    });
+  }, status);
 
 for (const [locale, copy] of Object.entries(COPY))
-  for (const isOffered of [false, true])
-    test(`first run tells the truth, start to finish (${locale}, automatic actions ${isOffered ? "offered" : "not offered"})`, async ({
+  for (const mode of ["light", "dark"] as const)
+    test(`first run tells the truth, start to finish (${locale}, ${mode})`, async ({
       context,
       extensionId,
     }, testInfo) => {
-      test.slow(); // four steps, then Finish opens a (fake) Tinder tab in front
+      test.slow(); // three steps, then Finish opens a (fake) Tinder tab in front
       await fakeTinder(context);
+      await browserAi(context, "downloadable");
       const page = await context.newPage();
       const errors = watchErrors(page);
-      const shot = (step: number) =>
-        page.screenshot({
-          path: testInfo.outputPath(
-            `first-run-${step}-${locale}-${isOffered ? "out" : "in"}.png`,
-          ),
+      const check = async (step: string) => {
+        await expectNoA11yViolations(page, `setup ${step}`);
+        await page.screenshot({
+          path: testInfo.outputPath(`first-run-${step}-${locale}-${mode}.png`),
           fullPage: true,
         });
+      };
       await page.setViewportSize({ width: 380, height: 760 });
       await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
       await page.evaluate((data) => chrome.storage.local.set(data), {
         settings: { locale },
         uiLocale: locale,
+        theme: brandTheme(mode),
       });
-      await answerRegion(context, page, isOffered);
       await page.reload();
+      await expectTheme(page, mode);
 
-      // Step 1, before any mode: the ban risk, and the 18+ checkbox.
+      // Step 1: the ban risk, and the 18+ checkbox.
       await expect(page.getByText(copy.onb.tinderDesc)).toBeVisible();
-      await expect(
-        page.getByText(isOffered ? copy.onb.controlDesc : copy.onb.controlAsk),
-      ).toBeVisible();
-      const modes = page.getByRole("radiogroup", { name: copy.mode.label });
-      await expect(modes).toHaveCount(0);
       const start = page.getByRole("button", { name: copy.onb.start });
       await expect(start).toBeDisabled();
-      await shot(1);
+      await check("welcome");
       await page.getByRole("checkbox", { name: copy.onb.adult }).click();
       await start.click();
-      await page.getByRole("button", { name: copy.disclosure.accept }).click();
-      await page.getByRole("button", { name: copy.onb.next }).click();
 
-      // Step 4: the mode, and a usage switch that is off and not "anonymous".
-      await expect(modes).toBeVisible();
-      await expect(modes.getByRole("radio")).toHaveCount(isOffered ? 2 : 1);
-      await expect(page.getByText(copy.mode.region)).toHaveCount(
-        isOffered ? 0 : 1,
-      );
-      await expect(page.getByText(copy.settings.usageDesc)).toBeVisible();
+      // Step 2: what is read, and a usage switch that is off, not "anonymous".
+      for (const text of [
+        ...Object.values(copy.disclosure.read),
+        ...Object.values(copy.disclosure.share),
+        copy.disclosure.local,
+        copy.settings.usageDesc,
+      ])
+        await expect(page.getByText(text)).toBeVisible();
       await expect(
         page.getByRole("switch", { name: copy.settings.usage }),
       ).not.toBeChecked();
-      await shot(4);
-      await page.getByRole("button", { name: copy.onb.finish }).click();
+      await check("reads");
+      await page.getByRole("button", { name: copy.disclosure.accept }).click();
+
+      // Step 3: nobody picks for them, and closing halfway starts here again.
+      const computer = page.getByRole("button", { name: copy.onb.ai.computer });
+      await expect(computer).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: copy.settings.ai.cloud }),
+      ).toHaveAttribute("href", /\/auth\/login$/);
+      await check("ai");
+      await page.reload();
+      await computer.click();
       await expect(
         page.getByRole("button", { name: copy.settings.title }),
       ).toBeVisible({ timeout: 15_000 });
+      const { settings } = await page.evaluate(() =>
+        chrome.storage.local.get("settings"),
+      );
+      expect(settings).toMatchObject({
+        onboarded: true,
+        actions: { chat: "ask", followUp: "ask", askOut: "ask", swipe: "off" },
+      });
       expect(errors).toEqual([]);
       await page.close();
     });
+
+for (const [locale, copy] of Object.entries(COPY))
+  test(`first run turns YOVLO Cloud on only with its own yes (${locale})`, async ({
+    context,
+    extensionId,
+  }, testInfo) => {
+    test.slow();
+    await fakeTinder(context);
+    await browserAi(context, "unavailable");
+    let isSignedIn = false;
+    await context.route("**/api/auth/get-session", (route) =>
+      route.fulfill({
+        json: isSignedIn
+          ? {
+              session: { id: "s1", userId: "user-1" },
+              user: { id: "user-1", name: "Test", email: "t@example.com" },
+            }
+          : null,
+      }),
+    );
+    await context.route("**/api/yovlo/cloud", (route) =>
+      route.fulfill({
+        json: {
+          plan: "free",
+          cloudAi: false,
+          plusOnSale: false,
+          freeDrafts: 20,
+        },
+      }),
+    );
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+    await page.evaluate((data) => chrome.storage.local.set(data), {
+      settings: { locale, adult: true, disclosureAccepted: 1 },
+      uiLocale: locale,
+    });
+    await page.reload();
+
+    // This browser has no AI of its own: it is not offered.
+    const cloud = page.getByRole("link", { name: copy.settings.ai.cloud });
+    await expect(cloud).toBeVisible();
+    await expect(page.getByText(copy.onb.ai.computer)).toHaveCount(0);
+    await cloud.click();
+    await expect(page.getByText(copy.onb.ai.otherTab)).toBeVisible();
+    await expectNoA11yViolations(page, "setup waiting for sign-in");
+    isSignedIn = true;
+    await page.getByRole("button", { name: copy.onb.ai.back }).click();
+
+    for (const text of [
+      copy.onb.cloud.chats,
+      copy.onb.cloud.notes,
+      copy.onb.cloud.handles,
+      copy.onb.cloud.stored,
+    ])
+      await expect(page.getByText(text)).toBeVisible();
+    await expectNoA11yViolations(page, "setup cloud");
+    await page.screenshot({
+      path: testInfo.outputPath(`first-run-cloud-${locale}.png`),
+      fullPage: true,
+    });
+    const consent = () =>
+      page.evaluate(
+        async () =>
+          (await chrome.storage.local.get("freeConsent")).freeConsent ?? null,
+      );
+    expect(await consent()).toBeNull();
+    await page
+      .getByRole("button", { name: copy.onb.cloud.on, exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: copy.settings.title }),
+    ).toBeVisible({ timeout: 15_000 });
+    expect(await consent()).toBe("user-1");
+    await page.close();
+  });
 
 for (const [locale, copy] of Object.entries(COPY))
   test(`Autopilot goes back to Copilot where it is not offered (${locale})`, async ({
@@ -188,6 +287,7 @@ for (const [locale, copy] of Object.entries(COPY))
     extensionId,
   }, testInfo) => {
     test.slow();
+    await browserAi(context, "available");
     const page = await context.newPage();
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 380, height: 760 });
@@ -204,17 +304,17 @@ for (const [locale, copy] of Object.entries(COPY))
     });
     await answerRegion(context, page, true);
     await page.reload();
-    await page.getByRole("button", { name: copy.settings.title }).click();
-    await page.getByRole("tab", { name: copy.settings.tab.safety }).click();
-    const modes = page.getByRole("radiogroup", { name: copy.mode.label });
-    await modes.getByRole("radio").nth(1).click();
-    await page.getByRole("button", { name: copy.mode.autopilotOn }).click();
+    await page.locator("[data-dock] button").first().click();
+    await page.getByRole("switch", { name: copy.autopilot.send }).click();
+    await page
+      .getByRole("button", { name: copy.mode.autoOn, exact: true })
+      .click();
     const saved = () =>
       page.evaluate(async () => {
         const { settings } = await chrome.storage.local.get("settings");
         return (settings as { actions?: unknown }).actions;
       });
-    await expect.poll(saved).toMatchObject({ swipe: "auto", chat: "auto" });
+    await expect.poll(saved).toMatchObject({ swipe: "off", chat: "auto" });
     // It runs only once a check that started after the tap is done: at once.
     await expect
       .poll(() =>
@@ -236,21 +336,22 @@ for (const [locale, copy] of Object.entries(COPY))
     await expect
       .poll(saved)
       .toEqual({ swipe: "off", chat: "ask", followUp: "ask", askOut: "ask" });
-    await expect(modes.getByRole("radio")).toHaveCount(1);
-    await expect(
-      page.getByRole("radiogroup", { name: copy.action.swipe, exact: true }),
-    ).toHaveCount(0);
-    // Once with the mode, and once on top of the screen.
-    await expect(page.getByText(copy.mode.region)).toHaveCount(2, {
-      timeout: 15_000,
-    });
+    // Both switches are gone, and the page says why.
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByText(copy.autopilot.regionTitle)).toBeVisible();
     await expectNoA11yViolations(page, `copilot only ${locale}`);
     await page.screenshot({
       path: testInfo.outputPath(`copilot-only-${locale}.png`),
       fullPage: true,
     });
+    // The other pages say it too, until it is closed.
+    await page.getByRole("button", { name: copy.common.back }).click();
+    await page.getByRole("button", { name: copy.settings.title }).click();
+    await expect(page.getByText(copy.mode.region)).toHaveCount(1, {
+      timeout: 15_000,
+    });
     await page.getByRole("button", { name: copy.account.dismiss }).click();
-    await expect(page.getByText(copy.mode.region)).toHaveCount(1);
+    await expect(page.getByText(copy.mode.region)).toHaveCount(0);
     expect(errors).toEqual([]);
     await page.close();
   });
@@ -276,20 +377,20 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expectTheme(page, mode);
       if (l.title) await expect(page.getByText(l.title)).toBeVisible();
 
-      // Four steps: welcome, data disclosure (Accept), connect, mode.
+      // Three steps: welcome, data disclosure (Accept), who writes.
       const names = [l.start, l.accept];
-      for (let step = 1; step <= 4; step += 1) {
+      for (let step = 1; step <= 3; step += 1) {
         await expect(
-          page.getByText(new RegExp(String.raw`^${step}\D+4$`)),
+          page.getByRole("img", {
+            name: new RegExp(String.raw`^${step}\D+3$`),
+          }),
         ).toBeVisible();
         await expectNoA11yViolations(page, `first run ${step}`);
         expect(errors).toEqual([]);
         if (step === 1)
           await page.getByRole("checkbox", { name: l.adult }).click();
-        if (step < 4)
-          await page
-            .getByRole("button", { name: names[step - 1] ?? l.next })
-            .click();
+        if (step < 3)
+          await page.getByRole("button", { name: names[step - 1] }).click();
       }
 
       await page.close();
@@ -306,10 +407,13 @@ test("a data-practice change asks an onboarded user to accept again", async ({
     settings: { onboarded: true, disclosureAccepted: 0, locale: "en" },
   });
   await page.reload();
-  const accept = page.getByRole("button", { name: "I understand, accept" });
+  const accept = page.getByRole("button", {
+    name: en.disclosure.accept,
+    exact: true,
+  });
   await expect(accept).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Read the privacy policy" }),
+    page.getByRole("link", { name: en.disclosure.policy }),
   ).toBeVisible();
   await expectNoA11yViolations(page, "data disclosure");
   await accept.click();
@@ -328,11 +432,46 @@ test("finishing the first run takes Tinder off the profile page", async ({
   await tinder.goto("https://tinder.com/app/profile");
 
   await page.getByRole("checkbox", { name: LOCALES.en.adult }).click();
-  for (const name of [LOCALES.en.start, LOCALES.en.accept, "Next", "Finish"])
+  for (const name of [LOCALES.en.start, LOCALES.en.accept, en.onb.ai.skip])
     await page.getByRole("button", { name, exact: true }).click();
 
   await expect(tinder).toHaveURL("https://tinder.com/app/recs", {
     timeout: 15_000, // waits for a profile import first
   });
   await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+});
+
+test("one tap switches the language, at the start and in Settings", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  // Spanish was a panel language once: whoever picked it reads English now.
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    settings: { locale: "es" },
+    uiLocale: "es",
+  });
+  await page.reload();
+  const root = page.locator("html");
+  const pick = (name: string) => page.getByRole("radio", { name, exact: true });
+  await expect(root).toHaveAttribute("lang", "en");
+  await expect(pick("English")).toBeChecked();
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await pick("العربية").click();
+  await expect(root).toHaveAttribute("lang", "ar");
+  await expect(root).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("button", { name: ar.onb.start })).toBeVisible();
+
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    settings: { onboarded: true, disclosureAccepted: 1, adult: true },
+  });
+  await page.reload();
+  await page.getByRole("button", { name: ar.settings.title }).click();
+  await pick("English").click();
+  await expect(
+    page.getByRole("heading", { name: en.settings.title, exact: true }),
+  ).toBeVisible();
+  await expect(root).toHaveAttribute("dir", "ltr");
+  await page.close();
 });

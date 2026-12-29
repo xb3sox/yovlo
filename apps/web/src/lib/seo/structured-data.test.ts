@@ -19,13 +19,12 @@ describe("getAlternateLanguages", () => {
       getAlternateLanguages({
         path: "/pricing",
         url: site.url,
-        locales: ["en", "ar", "es"],
+        locales: ["en", "ar"],
         defaultLocale: "en",
       }),
     ).toEqual({
       en: "https://yovlo.app/pricing",
       ar: "https://yovlo.app/ar/pricing",
-      es: "https://yovlo.app/es/pricing",
       "x-default": "https://yovlo.app/pricing",
     });
   });
@@ -34,11 +33,11 @@ describe("getAlternateLanguages", () => {
     const languages = getAlternateLanguages({
       path: "/",
       url: site.url,
-      locales: ["en", "es"],
+      locales: ["en", "ar"],
       defaultLocale: "en",
     });
     expect(languages["x-default"]).toBe("https://yovlo.app/");
-    expect(languages.es).toBe("https://yovlo.app/es");
+    expect(languages.ar).toBe("https://yovlo.app/ar");
   });
 });
 

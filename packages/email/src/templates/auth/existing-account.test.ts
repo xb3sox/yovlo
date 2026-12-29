@@ -9,7 +9,7 @@ const variables = {
 };
 
 describe("existing account email", () => {
-  it.each(["en", "es", "ar"])("links to sign in and reset in %s", async (l) => {
+  it.each(["en", "ar"])("links to sign in and reset in %s", async (l) => {
     const { subject, html } = await getTemplate({
       id: EmailTemplate.EXISTING_ACCOUNT,
       locale: l,

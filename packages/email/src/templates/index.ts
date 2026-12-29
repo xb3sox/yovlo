@@ -1,5 +1,7 @@
 import { render } from "@react-email/render";
 
+import { config, isLocale } from "@workspace/i18n/config";
+
 import { EmailTemplate } from "../types";
 import { ChangeEmail } from "./auth/change-email";
 import { ConfirmEmail } from "./auth/confirm-email";
@@ -54,13 +56,16 @@ export const templates: {
 
 export const getTemplate = async <T extends EmailTemplate>({
   id,
-  locale,
+  locale: requested,
   variables,
 }: {
   id: T;
   variables: EmailVariables[T];
   locale?: string;
 }) => {
+  // A retired language ("es") is written, and marked, as the default one.
+  const locale =
+    !requested || isLocale(requested) ? requested : config.defaultLocale;
   const template = templates[id];
   const subject =
     typeof template.subject === "function"

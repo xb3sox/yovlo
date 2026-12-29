@@ -290,7 +290,7 @@ const PlanForm = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <ScreenHeader title={t("plan.title", { name: c.name })} />
+      <ScreenHeader title={t("plan.title", { name: c.name })} hasResume />
 
       {c.date ? (
         removing ? (
@@ -468,7 +468,7 @@ const PlanForm = ({
             className={cn(
               "flex flex-col gap-1 border-transparent",
               isSettled
-                ? "bg-success text-success-foreground"
+                ? "bg-confirmed text-confirmed-foreground"
                 : "bg-draft text-draft-foreground",
             )}
           >
@@ -580,7 +580,7 @@ const PlanForm = ({
           )}
         </Card>
       ) : (
-        <div className="bg-background sticky bottom-20 z-[5] border-t pt-2 pb-1">
+        <div className="bg-background sticky bottom-0 z-[5] border-t pt-2 pb-3">
           {needsAi && !busy ? (
             <AiNotice
               isAnswer

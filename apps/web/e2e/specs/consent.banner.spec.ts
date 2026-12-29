@@ -78,7 +78,7 @@ const focusedIsClear = (page: Page) =>
     };
   });
 
-for (const locale of ["en", "es", "ar"] as const) {
+for (const locale of ["en", "ar"] as const) {
   for (const [name, path] of Object.entries(PAGES)) {
     for (const size of SIZES) {
       test(`cookie banner covers nothing on ${name} in ${locale} at ${size.width}x${size.height}`, async ({
@@ -265,7 +265,7 @@ for (const size of [
   { width: 195, height: 422 },
   { width: 320, height: 256 },
 ]) {
-  for (const locale of ["en", "es", "ar"]) {
+  for (const locale of ["en", "ar"]) {
     test(`the banner leaves half of a ${size.width}x${size.height} screen in ${locale}`, async ({
       page,
     }) => {

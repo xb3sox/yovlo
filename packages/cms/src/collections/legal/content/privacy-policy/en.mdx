@@ -12,18 +12,18 @@ YOVLO is a browser extension and website that helps you with dating apps: it sor
 
 The extension keeps these in your browser's extension storage only:
 
-- Your match list, chat history, drafts and the notes YOVLO writes about matches
+- Your match list with the web address of each main photo, chat history, drafts and the notes YOVLO writes about matches
 - Your goal, preferences, boundaries and writing style
-- Your swipe and send activity log
+- Your activity log, and how many profiles the Like people switch liked or skipped today (numbers only)
 - Your AI settings, including any API keys you add
 
 To read your chats, YOVLO reads the Tinder web page you have open. It does not log in for you and never sees your Tinder password. It does not read your email or phone number.
 
-You can delete all of it at any time: **Settings → App → Delete all data**, or uninstall the extension.
+You can delete all of it at any time: **Settings → Privacy and data → Delete all data**, or uninstall the extension.
 
 ## What leaves your device, and only when
 
-**AI drafts.** Whenever YOVLO uses the AI you picked (drafts, chat summaries and profile checks), it sends what that task needs: names, profile text, chat messages, notes, date plans, and your own profile, handles and writing style. Where it goes depends on the AI. If the AI you picked can't be used (it fails, or Cloud AI is off), YOVLO may use another AI you set up:
+**AI drafts.** Whenever YOVLO uses the AI you picked (drafts, chat summaries and profile checks), it sends what that task needs: names, profile text, chat messages, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style. Where it goes depends on the AI. If the AI you picked can't be used (it fails, or Cloud AI is off), YOVLO may use another AI you set up:
 
 - **Built-in browser AI or a local server (Ollama, LM Studio):** nothing leaves your computer.
 - **An online AI you add (for example OpenAI, Google Gemini, Groq):** the text goes to that company under your own key and their privacy terms. YOVLO asks your browser for access to that one site when you add it.
@@ -34,6 +34,8 @@ You can delete all of it at any time: **Settings → App → Delete all data**, 
 - **Built-in browser AI or a local server:** the photo stays on your computer.
 - **An online AI you add:** the photo itself goes to that company to describe it, under your key and their terms.
 - **YOVLO Cloud AI:** never receives photos.
+
+**Photo check.** If you tap **Check photo with Google** in a chat, YOVLO opens Google Lens with the web address of that match's photo. Google gets it under its own privacy terms. Nothing is sent before you tap.
 
 **Your account (optional).** YOVLO works without an account. If you sign in, we store your email, name and sign-in details to run your account and subscription.
 
@@ -103,7 +105,7 @@ Data on your device stays until you delete it or uninstall YOVLO. Synced data is
 
 ## Your rights
 
-Depending on where you live, you can ask to access, correct, export or delete your data, or object to how we use it. You can also limit how we use your data, take back a consent, get your data in a common format, and complain to the data protection authority where you live. Most of this you can do yourself in the extension or your account settings. For anything else, email privacy@yovlo.co. We answer every data request within 30 days. If the law lets us take longer and we need to, we tell you why within those 30 days. We may first ask you to confirm it is you, for example from the email on your account. Data that stays on your device never reaches us, so delete it yourself in **Settings → App → Delete all data**.
+Depending on where you live, you can ask to access, correct, export or delete your data, or object to how we use it. You can also limit how we use your data, take back a consent, get your data in a common format, and complain to the data protection authority where you live. Most of this you can do yourself in the extension or your account settings. For anything else, email privacy@yovlo.co. We answer every data request within 30 days. If the law lets us take longer and we need to, we tell you why within those 30 days. We may first ask you to confirm it is you, for example from the email on your account. Data that stays on your device never reaches us, so delete it yourself in **Settings → Privacy and data → Delete all data**.
 
 **We do not sell your personal information**, and we do not share it for cross-context behavioral advertising, as the California Consumer Privacy Act (CCPA, as amended by the CPRA) defines those terms. Using your rights never changes the service or price you get.
 

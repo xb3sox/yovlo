@@ -258,10 +258,10 @@ First real backup, 2026-12-25: production (Supabase, Postgres 17), 18 tables, 59
 
 ## Kill switches
 
-| Flag                  | Off means                                                                               |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `yovlo-automation`    | Every **Auto** action becomes **Ask** (swipe becomes **Off**). Nothing runs on its own. |
-| `yovlo-photo-openers` | Photo-aware openers off; no photo is sent to an AI.                                     |
+| Flag                  | Off means                                                 |
+| --------------------- | --------------------------------------------------------- |
+| `yovlo-automation`    | Every **Auto** action becomes **Ask**, Like people stops. |
+| `yovlo-photo-openers` | Photo-aware openers off; no photo is sent to an AI.       |
 
 - The background re-reads both flags every minute while an action is saved on **Auto** or photo openers are on, else every 15 minutes, and at once when a setting changes that (`chrome.alarms`, also with the panel closed) from `GET /api/yovlo/flags` (no cookies, no user data), and stores them. Every settings read, including the Tinder tab's next tick, applies them. The user's own settings are kept and come back when the flag is on again.
 - A failed fetch, or a flag missing from the answer, keeps its last value, so an Off stays off.
@@ -277,9 +277,9 @@ First real backup, 2026-12-25: production (Supabase, Postgres 17), 18 tables, 59
 
 ### Autopilot in the EU, EEA and UK
 
-Off by default: there, and where the country is unknown, the panel offers only Copilot (#367, waiting for counsel in #183). The same answer carries it as `yovlo-automation-region`; `yovlo-automation` is off there too, so versions without the region answer stop as well.
+Off by default: there, and where the country is unknown, the panel offers no Autopilot (#367, waiting for counsel in #183). The same answer carries it as `yovlo-automation-region`; `yovlo-automation` is off there too, so versions without the region answer stop as well.
 
-- **Lift it:** set `YOVLO_AUTOMATION_EU_UK=on` in Vercel → Production and publish as above. No store version is needed. People moved to Copilot turn Autopilot on again themselves.
+- **Lift it:** set `YOVLO_AUTOMATION_EU_UK=on` in Vercel → Production and publish as above. No store version is needed. People whose Autopilot was switched off turn Autopilot on again themselves.
 - **Restrict again:** set it to `off` (or remove it) and publish.
 - `YOVLO_AUTOMATION=off` still stops everyone, lifted or not.
 - Never make this answer cacheable: one country's answer would reach another. Every check therefore runs a function (one a minute for each open browser with something automatic or photo openers on, else one every 15 minutes); watch the usage as installs grow.
@@ -443,7 +443,7 @@ the provider's code. Links in emails always lead to `NEXT_PUBLIC_URL`.
 
 Signs: the panel banner "Tinder changed. Auto is paused. Drafts still work." (the DOM canary in `apps/extension/src/modules/yovlo/lib/canary.ts` paused auto after 3 failed checks in a row), `yovlo_selector_broken` events (`which` names the first failed selector), sync stops (empty Matches/Chats), sends not confirmed, swipes not landing, e2e or tester reports.
 
-1. Flip `yovlo-automation` off (stops auto-swipe and auto-send for everyone, and shows the same banner) so users whose canary has not fired yet stop too.
+1. Flip `yovlo-automation` off (stops auto-send for everyone, and shows the same banner) so users whose canary has not fired yet stop too.
 2. Reproduce on tinder.com; fix the readers in `apps/extension/src/modules/yovlo/lib/tinder.ts` / `tinder-sync.ts`, with a test for the new markup.
 3. Release the extension; flip the flag back on once the new version is live.
 

@@ -25,12 +25,11 @@ import type { ChartConfig } from "@workspace/ui-web/chart";
 interface PlotPoint {
   end: number;
   sent?: number;
-  likes?: number;
   dates?: number;
   count?: number;
 }
 interface Series {
-  key: "sent" | "likes" | "dates" | "count";
+  key: "sent" | "dates" | "count";
   label: string;
   color: string;
 }

@@ -3,7 +3,7 @@ import { Icons } from "@workspace/ui-web/icons";
 
 import { getTranslation } from "~/lib/i18n";
 import { HomeSection, HomeTitle } from "~/modules/marketing/home/layout";
-import { PanelAvatar, PanelTabs } from "~/modules/marketing/home/panel";
+import { PanelAvatar } from "~/modules/marketing/home/panel";
 
 const matches = ["w-[82%]", "w-[58%]", "w-[74%]", "w-[66%]", "w-[80%]"];
 const messages = [
@@ -19,7 +19,7 @@ export const Beside = async () => {
   const { t } = await getTranslation({ ns: "marketing" });
 
   return (
-    <HomeSection className="pt-16 md:pt-20 lg:pt-32">
+    <HomeSection className="pt-16 md:pt-20 lg:pt-28">
       <div className="grid items-end gap-x-[72px] gap-y-5 lg:grid-cols-2">
         <HomeTitle>{t("band.title")}</HomeTitle>
         <p className="text-muted-foreground max-w-[32em] text-[17px] leading-[1.55] text-pretty md:text-lg">
@@ -63,90 +63,78 @@ export const Beside = async () => {
   );
 };
 
+/** The panel's home: who needs an answer, and what runs by itself. */
 const ChatList = async () => {
   const { t } = await getTranslation({ ns: ["marketing", "extension"] });
-  const row = "flex min-h-16 items-center gap-2.5 px-2.5 py-2.5";
-  const more = (
-    <Icons.ChevronRight className="text-muted-foreground size-5 shrink-0 rtl:rotate-180" />
-  );
-  const waiting =
-    "bg-draft text-draft-foreground inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold [&>svg]:size-3.5";
+  const card = "bg-card shadow-soft rounded-3xl";
+  const row = "flex min-h-16 items-center gap-3 py-2.5";
+  const pill =
+    "bg-draft text-draft-foreground inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-semibold";
 
   return (
-    <div className="flex min-w-0 flex-col text-sm md:h-[560px] md:border-s">
-      <div className="flex min-h-[60px] items-center gap-3 ps-4 pe-4 pt-2.5">
-        <Icons.LogoText className="h-9 w-[76px]" />
-        <span className="border-input ms-auto flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 font-semibold">
+    <div className="bg-background flex min-w-0 flex-col text-sm md:h-[520px] md:border-s">
+      <div className="flex min-h-[60px] items-center gap-4 ps-4 pe-5 pt-2.5">
+        <Icons.LogoText className="me-auto h-9 w-[76px]" />
+        <Icons.Search className="size-5" />
+        <Icons.CalendarHeart className="size-5" />
+        <Icons.Settings className="size-5" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 px-4 pb-2">
+        <p className="pt-1 text-[28px] leading-[34px] font-extrabold tracking-[-0.03em] text-balance rtl:leading-[42px] rtl:tracking-normal">
+          {t("extension:chats.toAnswer", { count: 2 })}
+        </p>
+        <div className={cn(card, "divide-y px-3.5 py-1")}>
+          <div className={row}>
+            <PanelAvatar>{t("marketing:sample.name").slice(0, 1)}</PanelAvatar>
+            <div className="min-w-0 flex-1">
+              <p className="font-bold">{t("marketing:sample.name")}</p>
+              <p className="text-muted-foreground truncate text-[13px] leading-[18px]">
+                {t("marketing:sample.last")}
+              </p>
+            </div>
+            <span className={pill}>
+              <Icons.Pencil className="size-3.5" />
+              {t("extension:chat.ready")}
+            </span>
+          </div>
+          <div className={row}>
+            <PanelAvatar>
+              {t("marketing:sample.others.pending").slice(0, 1)}
+            </PanelAvatar>
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2.5 font-bold">
+                {t("marketing:sample.others.pending")}
+                <span className={pill}>
+                  <Icons.Clock className="size-3.5" />
+                  {t("extension:date.proposed")}
+                </span>
+              </p>
+              <p className="text-muted-foreground truncate text-[13px] leading-[18px]">
+                {t("marketing:sample.others.reply")}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={cn(card, "mx-4 mt-auto mb-4 flex items-center gap-3 p-3")}
+      >
+        <span className="bg-muted grid size-10 shrink-0 place-items-center rounded-2xl">
+          <Icons.Zap className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t("extension:autopilot.off")}</p>
+          <p className="text-muted-foreground text-xs">
+            {t("extension:autopilot.draftsOnly")}
+          </p>
+        </div>
+        <span className="border-input flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 font-semibold">
           <Icons.Pause className="size-4" />
           {t("extension:status.pause")}
         </span>
-        <Icons.Settings className="size-5" />
       </div>
-      <p className="px-4 pt-0.5 text-[28px] leading-[34px] font-extrabold tracking-[-0.03em] rtl:leading-[42px] rtl:tracking-normal">
-        {t("extension:tab.chats")}
-      </p>
-      <span className="border-input bg-muted text-muted-foreground mx-4 mt-2 flex min-h-[46px] items-center gap-2.5 rounded-full border px-3.5 text-[15px]">
-        <Icons.Search className="size-5" />
-        {t("extension:chats.search")}
-      </span>
-      <div className="flex flex-wrap gap-2 px-4 pt-3 pb-1 text-[13px] [&>span]:flex [&>span]:min-h-9 [&>span]:items-center [&>span]:gap-1.5 [&>span]:rounded-full [&>span]:border [&>span]:px-3">
-        <span className="bg-primary text-primary-foreground border-primary font-semibold">
-          {t("extension:chats.all")}
-        </span>
-        <span>{t("extension:chats.yourTurn")} 2</span>
-        <span className="border-destructive text-destructive">
-          <Icons.ShieldAlert className="size-4" />
-          {t("extension:chats.scam")} 1
-        </span>
-      </div>
-
-      <div className="px-4 pt-2 pb-6">
-        <div className={cn(row, "border-destructive rounded-[18px] border")}>
-          <span className="border-destructive text-destructive grid size-10 shrink-0 place-items-center rounded-full border">
-            <Icons.ShieldAlert className="size-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-bold">{t("marketing:sample.others.scam")}</p>
-            <p className="text-destructive text-[13px] leading-[18px]">
-              {t("extension:flag.phone")} · {t("extension:flag.whatsapp")}
-            </p>
-          </div>
-          {more}
-        </div>
-        <div className={row}>
-          <PanelAvatar>{t("marketing:sample.name").slice(0, 1)}</PanelAvatar>
-          <div className="min-w-0 flex-1">
-            <p className="font-bold">{t("marketing:sample.name")}</p>
-            <p className="text-muted-foreground truncate text-[13px] leading-[18px]">
-              {t("marketing:sample.last")}
-            </p>
-          </div>
-          <span className={waiting}>
-            <Icons.Pencil />
-            {t("extension:chat.ready")}
-          </span>
-          {more}
-        </div>
-        <div className={cn(row, "border-t")}>
-          <PanelAvatar>
-            {t("marketing:sample.others.pending").slice(0, 1)}
-          </PanelAvatar>
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2.5 font-bold">
-              {t("marketing:sample.others.pending")}
-              <span className={waiting}>
-                <Icons.Clock />
-                {t("extension:date.proposed")}
-              </span>
-            </p>
-            <p className="text-muted-foreground truncate text-[13px] leading-[18px]">
-              {t("marketing:sample.others.reply")}
-            </p>
-          </div>
-          {more}
-        </div>
-      </div>
-      <PanelTabs on="chats" />
     </div>
   );
 };

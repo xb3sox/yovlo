@@ -8,7 +8,7 @@ import * as z from "zod";
 
 import { logger } from "@workspace/shared/logger";
 
-import { config, getInitOptions } from "../config";
+import { config, getInitOptions, isLocale } from "../config";
 import { env } from "../env";
 import { loadTranslation } from "../utils";
 import { getValidationLocale } from "../validation";
@@ -118,7 +118,8 @@ export const initializeServerI18n = async ({
 export const getLocaleFromCookies = async () => {
   try {
     const { cookies } = await import("next/headers");
-    return (await cookies()).get(config.cookie)?.value;
+    const value = (await cookies()).get(config.cookie)?.value;
+    return isLocale(value) ? value : undefined;
   } catch {
     return undefined;
   }
@@ -135,7 +136,8 @@ export const getLocaleFromRequest = (request?: Request) => {
     ?.trim()
     .replace(/[.,]/g, "");
 
-  if (localeCookie) {
+  // A cookie can outlive the language it names: then the headers decide.
+  if (isLocale(localeCookie)) {
     return localeCookie;
   }
 

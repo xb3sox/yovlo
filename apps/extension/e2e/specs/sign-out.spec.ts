@@ -2,15 +2,14 @@ import { expect, type BrowserContext, type Page } from "@playwright/test";
 
 import ar from "../../../../packages/i18n/src/translations/ar/extension.json" with { type: "json" };
 import en from "../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
-import es from "../../../../packages/i18n/src/translations/es/extension.json" with { type: "json" };
 import { BETA_EXTENSION_ID } from "../../src/config/beta";
 import { e2eUser, webBaseUrl } from "../constants";
 import { test } from "../fixtures/extension";
 import { expectNoA11yViolations } from "../helpers/a11y";
+import { AccountPage } from "../pages/account.page";
 import { LoginPage } from "../pages/login.page";
-import { OptionsPage } from "../pages/options.page";
 
-const LOCALES = { en, es, ar } as const;
+const LOCALES = { en, ar } as const;
 
 /** Its own session: signing out must not end the one other specs share. */
 test.beforeEach(async ({ context, extensionId }) => {
@@ -25,10 +24,11 @@ test.beforeEach(async ({ context, extensionId }) => {
   await page.close();
 });
 
-const openAppSettings = async (
+const openSettings = async (
   page: Page,
   extensionId: string,
   locale: keyof typeof LOCALES,
+  settingsPage = "account",
 ) => {
   const l = LOCALES[locale];
   await page.setViewportSize({ width: 380, height: 760 });
@@ -39,7 +39,7 @@ const openAppSettings = async (
   });
   await page.reload();
   await page.getByRole("button", { name: l.settings.title }).click();
-  await page.getByRole("tab", { name: l.settings.tab.app }).click();
+  await page.locator(`[data-page="${settingsPage}"]`).click();
 };
 
 const errorToast = (page: Page) =>
@@ -54,7 +54,7 @@ const fromServer = async (context: BrowserContext, path: string) => {
 
 test("signs out from the panel", async ({ context, extensionId }) => {
   const page = await context.newPage();
-  await openAppSettings(page, extensionId, "en");
+  await openSettings(page, extensionId, "en");
   expect(await fromServer(context, "/api/auth/get-session")).toMatchObject({
     user: { email: e2eUser.email },
   });
@@ -73,7 +73,7 @@ test("turning sync off deletes the synced data", async ({
   extensionId,
 }) => {
   const page = await context.newPage();
-  await openAppSettings(page, extensionId, "en");
+  await openSettings(page, extensionId, "en", "data");
   const sync = page.getByRole("switch", { name: en.settings.sync });
 
   await sync.click();
@@ -94,10 +94,10 @@ test("a failed sign-out says so in every language", async ({
   await context.route("**/api/auth/sign-out", (route) =>
     route.fulfill({ status: 403, json: { message: "Invalid origin" } }),
   );
-  for (const locale of ["en", "es", "ar"] as const) {
+  for (const locale of ["en", "ar"] as const) {
     const l = LOCALES[locale];
     const page = await context.newPage();
-    await openAppSettings(page, extensionId, locale);
+    await openSettings(page, extensionId, locale);
     const signOut = page.getByRole("button", { name: l.account.signOut });
     await signOut.click();
 
@@ -119,22 +119,17 @@ test("a failed sign-out says so in every language", async ({
     await page.close();
   }
 
-  // The account menu on the options page says it too, offline included.
+  // Offline says it too, and the same button works once back online.
   await context.unroute("**/api/auth/sign-out");
   await context.route("**/api/auth/sign-out", (route) => route.abort());
   const page = await context.newPage();
-  const options = new OptionsPage(page, extensionId);
-  await options.open();
-  await page.evaluate(() => chrome.storage.local.set({ uiLocale: "en" }));
-  await page.reload();
-  await options.userMenu().click();
-  await page.getByRole("menuitem", { name: "Log out" }).click();
+  const account = new AccountPage(page, extensionId);
+  await account.open();
+  await account.signOutButton().click();
   await expect(errorToast(page)).toHaveText(en.account.signOutFailed);
   expect(await fromServer(context, "/api/auth/get-session")).not.toBeNull();
 
-  // Back online, the same menu item signs out.
   await context.unroute("**/api/auth/sign-out");
-  await options.userMenu().click();
-  await page.getByRole("menuitem", { name: "Log out" }).click();
-  await expect(options.signInLink()).toBeVisible({ timeout: 15_000 });
+  await account.signOutButton().click();
+  await expect(account.signInLink()).toBeVisible({ timeout: 15_000 });
 });

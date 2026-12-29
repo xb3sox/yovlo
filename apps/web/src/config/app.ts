@@ -16,7 +16,7 @@ export const appConfig = {
   theme: {
     mode: env.NEXT_PUBLIC_THEME_MODE,
     color: env.NEXT_PUBLIC_THEME_COLOR,
-    radius: ThemeRadius.MEDIUM,
+    radius: ThemeRadius.LARGE,
     font: ThemeFont.SANS,
   },
 } as const;

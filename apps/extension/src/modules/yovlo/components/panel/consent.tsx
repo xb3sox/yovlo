@@ -10,6 +10,20 @@ import {
 } from "~/modules/yovlo/lib/hooks";
 import { CONSENT_KEY, storage } from "~/modules/yovlo/lib/storage";
 
+/** Saves the opt-in for this account; null turns Cloud drafts off. */
+export const setCloudDrafts = async (
+  userId: string | null,
+  /** A plan pays, not the free drafts. */
+  hasPlan: boolean,
+) => {
+  await Promise.all([
+    storage.setFreeConsent(hasPlan ? null : userId),
+    hasPlan || !userId ? storage.setCloudConsent(userId) : undefined,
+    // The last failure was without Cloud: it says nothing now.
+    userId ? storage.setAiOk(null) : undefined,
+  ]);
+};
+
 /**
  * Opt-in: YOVLO Cloud drafts, for the signed-in account with a paid plan or
  * free drafts left. Off until turned on, and again when a plan starts: free
@@ -49,13 +63,8 @@ export const CloudConsent = ({ onTurnedOn }: { onTurnedOn?: () => void }) => {
       disabled={!isOffered}
       checked={isOffered && isOn}
       onCheckedChange={(on) => {
-        const account = on && user ? user.id : null;
-        void storage.setFreeConsent(cloudAi ? null : account);
-        if (cloudAi || !on) void storage.setCloudConsent(account);
-        if (!on) return;
-        // The last failure was without Cloud: it says nothing now.
-        void storage.setAiOk(null);
-        onTurnedOn?.();
+        void setCloudDrafts(on && user ? user.id : null, cloudAi);
+        if (on) onTurnedOn?.();
       }}
     />
   );

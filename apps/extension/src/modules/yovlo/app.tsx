@@ -6,29 +6,30 @@ import {
   useRef,
   useState,
 } from "react";
+import { storage as browserStorage } from "wxt/utils/storage";
 
 import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { AutoHoldBar } from "~/modules/yovlo/components/panel/auto-hold";
-import {
-  AutoPausedBanner,
-  CopilotOnlyNotice,
-} from "~/modules/yovlo/components/panel/auto-paused";
+import { Message, onMessage } from "~/lib/messaging";
 import { Disclosure } from "~/modules/yovlo/components/panel/disclosure";
 import { HIT, NavContext } from "~/modules/yovlo/components/panel/kit";
-import { openChat } from "~/modules/yovlo/components/panel/shared";
+import { Notices } from "~/modules/yovlo/components/panel/notices";
+import {
+  chatInView,
+  showInTinder,
+} from "~/modules/yovlo/components/panel/shared";
 import { SiteSwitcher } from "~/modules/yovlo/components/panel/sites";
+import { Autopilot } from "~/modules/yovlo/components/screens/autopilot";
 import { ChatScreen } from "~/modules/yovlo/components/screens/chat";
 import { Chats } from "~/modules/yovlo/components/screens/chats";
 import { Dates } from "~/modules/yovlo/components/screens/dates";
 import { FirstRun } from "~/modules/yovlo/components/screens/first-run";
-import { Insights } from "~/modules/yovlo/components/screens/insights";
-import { Matches } from "~/modules/yovlo/components/screens/matches";
 import { PlanDate } from "~/modules/yovlo/components/screens/plan-date";
+import { Search } from "~/modules/yovlo/components/screens/search";
 import { SettingsScreen } from "~/modules/yovlo/components/screens/settings";
-import { Today } from "~/modules/yovlo/components/screens/today";
+import { Week } from "~/modules/yovlo/components/screens/week";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import { AiNeedContext, useAiNeedState } from "~/modules/yovlo/lib/ai-need";
 import { chatListStore } from "~/modules/yovlo/lib/chat-list";
@@ -36,86 +37,26 @@ import { needsDisclosure } from "~/modules/yovlo/lib/disclosure";
 import { useFlagGuards } from "~/modules/yovlo/lib/flags";
 import {
   useAiOk,
-  useAutomation,
-  useConversations,
   useLocaleMirror,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
 import { BRAND } from "~/modules/yovlo/lib/i18n";
-import { outboxOp } from "~/modules/yovlo/lib/outbox";
-import { useSendStates } from "~/modules/yovlo/lib/send-state";
-import { isSlotUnsure } from "~/modules/yovlo/lib/sends";
+import { KEYS, storage } from "~/modules/yovlo/lib/storage";
 import { useCloudSync } from "~/modules/yovlo/lib/sync";
 import {
-  setPaused,
   useActivityTracking,
   useSelectorBrokenTracking,
 } from "~/modules/yovlo/lib/telemetry";
 import { forgetUnsent } from "~/modules/yovlo/lib/unsent";
 
-import type { Detail, Nav, Tab } from "~/modules/yovlo/components/panel/kit";
-
-/** A message that may be out: the open chat's, else the one holding up Send. */
-const DeliveryCheck = ({ matchId }: { matchId?: string }) => {
-  const { t } = useT();
-  const { log, out } = useSendStates();
-  const conversations = useConversations();
-  const find = (id?: string) => conversations.find((c) => c.matchId === id);
-  const open = find(matchId);
-  const mine = open && out(open);
-  const slot = log.outbox;
-  const entry =
-    open && mine?.state === "unsure"
-      ? { matchId: open.matchId, text: mine.record.text }
-      : slot && isSlotUnsure(log, find(slot.matchId))
-        ? slot
-        : null;
-  if (!entry) return null;
-  const chat = find(entry.matchId);
-  return (
-    <section className="bg-muted mb-4 grid gap-2 rounded-xl p-3 text-sm">
-      <p role="status" className="break-words">
-        {chat && (
-          <strong>
-            <bdi>{chat.name}</bdi>
-            {" · "}
-          </strong>
-        )}
-        {t("chat.status.unsure")}
-      </p>
-      <Button className="min-h-11" onClick={() => openChat(entry.matchId)}>
-        <Icons.ExternalLink /> {t("common.openInTinder")}
-      </Button>
-      <Button
-        className="min-h-11"
-        variant="outline"
-        onClick={() => {
-          // This card goes away: keep the keyboard on the screen under it.
-          document.querySelector<HTMLElement>(".yovlo-screen")?.focus();
-          void outboxOp({
-            kind: "checked",
-            matchId: entry.matchId,
-            text: entry.text,
-          });
-        }}
-      >
-        {t("chat.checked")}
-      </Button>
-    </section>
-  );
-};
+import type { Detail, Nav } from "~/modules/yovlo/components/panel/kit";
+import type { Conversation } from "~/modules/yovlo/lib/storage";
 
 /** How the screen on show arrived: picks its enter animation. */
 type Arrival = "none" | "tab" | "forward" | "back";
 
-const TABS = [
-  ["today", Icons.Home],
-  ["chats", Icons.MessagesSquare],
-  ["dates", Icons.CalendarHeart],
-] as const;
-
-/** The shell: first run, or header + one screen + bottom navigation. */
+/** The shell: first run, or home, or one screen with Back. */
 export const App = () => {
   const { t, locale, rtl } = useT();
   useLocaleMirror();
@@ -126,36 +67,40 @@ export const App = () => {
   useSelectorBrokenTracking();
   const settings = useSettings();
   const aiOk = useAiOk();
-  const [tab, setTab] = useState<Tab>("today");
   const [stack, setStack] = useState<Detail[]>([]);
   const [arrival, setArrival] = useState<Arrival>("none");
   const detail = stack.at(-1) ?? null;
+  // A chat keeps its reply at the bottom; home fills the panel too.
+  const isFull = !detail || detail.screen === "chat";
   // Scroll offsets of the screens under the open detail, and the one to restore.
   const scrolls = useRef<number[]>([]);
   const restore = useRef<number | null>(null);
   const retry = useRef(0);
   /** The match just left with Back: its row gets the keyboard focus again. */
   const cameFrom = useRef<string | null>(null);
+  /** Clicked in Tinder before YOVLO has read it: shown once it is there. */
+  const [awaited, setAwaited] = useState<string | null>(null);
 
   const nav = useMemo<Nav>(
     () => ({
-      tab,
       detail,
-      go: (next) => {
+      home: () => {
+        setAwaited(null);
         scrolls.current = [];
         restore.current = null;
         cameFrom.current = null;
         cancelAnimationFrame(retry.current);
         setArrival("tab");
         setStack([]);
-        setTab(next);
         window.scrollTo(0, 0);
       },
       open: (next) => {
+        setAwaited(null);
         cancelAnimationFrame(retry.current);
         cameFrom.current = null;
         scrolls.current.push(window.scrollY);
         setArrival("forward");
+        if (next.screen === "chat") void showInTinder(next.matchId);
         // Coming back to a chat is not a new "Write a reply" tap.
         setStack((s) => [
           ...s.map((d) => (d.screen === "chat" ? { ...d, write: false } : d)),
@@ -164,6 +109,7 @@ export const App = () => {
         window.scrollTo(0, 0);
       },
       back: () => {
+        setAwaited(null);
         restore.current = scrolls.current.pop() ?? null;
         cameFrom.current =
           detail && "matchId" in detail ? detail.matchId : null;
@@ -171,8 +117,64 @@ export const App = () => {
         setStack((s) => s.slice(0, -1));
       },
     }),
-    [tab, detail],
+    [detail],
   );
+
+  // The panel shows the reply for the chat open in Tinder. Only from home or
+  // another chat: a plan, a setting or a search is never taken away.
+  const canFollow = !detail || detail.screen === "chat";
+  const shown = detail?.screen === "chat" ? detail.matchId : null;
+  /** Where the panel is now: a slow look must not undo a tap made since. */
+  const place = useRef({ canFollow, shown });
+  useLayoutEffect(() => {
+    place.current = { canFollow, shown };
+  }, [canFollow, shown]);
+  const follow = useCallback(
+    async (matchId: string) => {
+      if (!canFollow || !matchId) return;
+      const isKnown =
+        matchId === shown ||
+        (await storage.getConversations()).some((c) => c.matchId === matchId);
+      const now = place.current;
+      if (!now.canFollow || now.shown !== shown) return;
+      setAwaited(isKnown ? null : matchId);
+      if (!isKnown || matchId === shown) return;
+      if (!shown) scrolls.current.push(window.scrollY);
+      setArrival("tab");
+      setStack((s) => [
+        ...(shown ? s.slice(0, -1) : s),
+        { screen: "chat", matchId },
+      ]);
+      window.scrollTo(0, 0);
+    },
+    [canFollow, shown],
+  );
+  useEffect(
+    () =>
+      onMessage(Message.CHAT_OPENED, async ({ data: matchId, sender }) => {
+        if (sender.id !== chrome.runtime.id) return;
+        const { id } = await chrome.windows.getCurrent();
+        if (sender.tab?.windowId === id) await follow(matchId);
+      }),
+    [follow],
+  );
+
+  useEffect(() => {
+    if (!awaited) return;
+    const look = async (list: Conversation[] | null) => {
+      if (!list?.some((c) => c.matchId === awaited)) return;
+      // Still the chat on show in Tinder, or they have moved on.
+      if ((await chatInView()) === awaited) await follow(awaited);
+      else setAwaited((now) => (now === awaited ? null : now));
+    };
+    const stop = browserStorage.watch<Conversation[]>(
+      `local:${KEYS.conversations}`,
+      (list) => void look(list),
+    );
+    // It may have arrived just before the watch began.
+    void storage.getConversations().then(look);
+    return stop;
+  }, [awaited, follow]);
 
   // After the revealed screen has rendered, put it back where it was.
   // The list loads a moment after it mounts, so keep trying for a few frames.
@@ -213,23 +215,34 @@ export const App = () => {
     forgetUnsent();
   }, [onboarded]);
 
+  // Opened beside a chat: start on its reply. Once, and only from home.
+  const hasLooked = useRef(false);
+  const isReady = onboarded && !needsDisclosure(settings);
+  useEffect(() => {
+    if (!isReady || hasLooked.current) return;
+    hasLooked.current = true;
+    void chatInView().then(follow);
+  }, [isReady, follow]);
+
   const screenKey = `${stack.length}:${
     detail
-      ? `${detail.screen}${"matchId" in detail ? detail.matchId : ""}`
-      : tab
+      ? `${detail.screen}${"matchId" in detail ? detail.matchId : ""}${"page" in detail ? detail.page : ""}`
+      : "home"
   }`;
 
   const need = useAiNeedState(
     account,
     screenKey,
-    // Today shows it once a draft has failed.
-    detail !== null || tab === "matches" || (tab === "today" && aiOk === false),
+    // Chats shows it once a draft has failed.
+    detail !== null || aiOk === false,
   );
 
   // Each keyed screen mounts once per navigation, including consecutive pushes.
   const focusScreen = useCallback(
     (node: HTMLDivElement | null) => {
-      if (arrival !== "none") node?.focus({ preventScroll: true });
+      // Search puts the keyboard in its own field.
+      if (arrival !== "none" && !node?.contains(document.activeElement))
+        node?.focus({ preventScroll: true });
     },
     [arrival],
   );
@@ -238,7 +251,7 @@ export const App = () => {
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={locale}
-      className="bg-background text-foreground min-h-screen font-sans"
+      className="bg-background text-foreground flex min-h-screen flex-col font-sans"
     >
       {!settings.onboarded ? (
         <FirstRun />
@@ -254,7 +267,30 @@ export const App = () => {
               <Icons.LogoText aria-hidden className="h-9 w-20 shrink-0" />
               <span className="sr-only">{BRAND}</span>
               <SiteSwitcher />
-              <HeaderControls />
+              <span className="ms-auto" />
+              <Button
+                size="icon"
+                variant="ghost"
+                className={cn(HIT, "size-10")}
+                onClick={() => {
+                  chatListStore.reset();
+                  nav.open({ screen: "search" });
+                }}
+                aria-label={t("chats.search")}
+                title={t("chats.search")}
+              >
+                <Icons.Search />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className={cn(HIT, "size-10")}
+                onClick={() => nav.open({ screen: "dates" })}
+                aria-label={t("tab.dates")}
+                title={t("tab.dates")}
+              >
+                <Icons.CalendarHeart />
+              </Button>
               <Button
                 size="icon"
                 variant="ghost"
@@ -268,29 +304,37 @@ export const App = () => {
             </header>
           )}
 
-          <main className={cn("px-4 pb-24", detail && "pt-3")}>
-            {/* Today has its own title; other destinations use their localized names. */}
-            {!detail && tab !== "today" ? (
-              <h1 className="mb-4 text-3xl leading-tight font-extrabold tracking-tight rtl:tracking-normal">
-                {t(`tab.${tab}`)}
-              </h1>
-            ) : null}
-            <AutoPausedBanner />
-            <CopilotOnlyNotice />
-            <DeliveryCheck
-              matchId={
-                detail && "matchId" in detail ? detail.matchId : undefined
-              }
-            />
-            <AutoHoldBar />
-            <div
-              ref={focusScreen}
-              tabIndex={-1}
-              key={screenKey}
-              data-arrival={arrival}
-              className="yovlo-screen outline-none"
-            >
-              <AiNeedContext.Provider value={need}>
+          <main
+            className={cn(
+              "px-4",
+              detail && "pt-3",
+              isFull && "flex flex-1 flex-col",
+              // These two end in their own button.
+              detail &&
+                detail.screen !== "chat" &&
+                detail.screen !== "plan" &&
+                "pb-6",
+            )}
+          >
+            <AiNeedContext.Provider value={need}>
+              <Notices
+                matchId={
+                  detail && "matchId" in detail ? detail.matchId : undefined
+                }
+                isPlan={detail?.screen === "plan"}
+                isHome={!detail}
+                isAutopilot={detail?.screen === "autopilot"}
+              />
+              <div
+                ref={focusScreen}
+                tabIndex={-1}
+                key={screenKey}
+                data-arrival={arrival}
+                className={cn(
+                  "yovlo-screen outline-none",
+                  isFull && "flex flex-1 flex-col",
+                )}
+              >
                 {detail?.screen === "chat" ? (
                   <ChatScreen
                     key={detail.matchId}
@@ -300,82 +344,23 @@ export const App = () => {
                 ) : detail?.screen === "plan" ? (
                   <PlanDate matchId={detail.matchId} retry={detail.retry} />
                 ) : detail?.screen === "settings" ? (
-                  <SettingsScreen initialTab={detail.tab} />
-                ) : tab === "today" ? (
-                  <Today />
-                ) : tab === "matches" ? (
-                  <Matches />
-                ) : tab === "chats" ? (
-                  <Chats />
-                ) : tab === "dates" ? (
+                  <SettingsScreen page={detail.page} />
+                ) : detail?.screen === "search" ? (
+                  <Search />
+                ) : detail?.screen === "week" ? (
+                  <Week />
+                ) : detail?.screen === "autopilot" ? (
+                  <Autopilot />
+                ) : detail?.screen === "dates" ? (
                   <Dates />
                 ) : (
-                  <Insights />
+                  <Chats />
                 )}
-              </AiNeedContext.Provider>
-            </div>
+              </div>
+            </AiNeedContext.Provider>
           </main>
-
-          <nav
-            aria-label={BRAND}
-            className="bg-background/95 fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 gap-1 border-t p-2 backdrop-blur"
-          >
-            {TABS.map(([value, Icon]) => {
-              const on =
-                !detail &&
-                (tab === value ||
-                  (value === "today" &&
-                    (tab === "matches" || tab === "insights")));
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-current={on ? "page" : undefined}
-                  onClick={() => nav.go(value)}
-                  className={cn(
-                    "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-xs wrap-anywhere transition-colors",
-                    // The bar hangs from the line above the tabs.
-                    on
-                      ? "text-foreground before:bg-foreground font-extrabold before:absolute before:-top-2 before:h-[3px] before:w-10 before:rounded-b-[3px]"
-                      : "text-muted-foreground hover:text-foreground font-semibold",
-                  )}
-                >
-                  <Icon aria-hidden className="size-5" />
-                  {t(`tab.${value}`)}
-                </button>
-              );
-            })}
-          </nav>
         </NavContext.Provider>
       )}
-    </div>
-  );
-};
-
-/** Pause / resume, shown while YOVLO acts by itself or is paused (Pause holds Send too). */
-const HeaderControls = () => {
-  const { t } = useT();
-  const { actions } = useSettings();
-  const { paused } = useAutomation();
-  const automated = Object.values(actions).some((a) => a !== "off");
-  const pauseLabel = paused ? t("status.resume") : t("status.pause");
-
-  return (
-    <div className="ms-auto flex items-center gap-1.5">
-      {automated || paused ? (
-        // Labelled, not a bare icon: the stop control for automation must be
-        // obvious at a glance (visible system state, one tap to stop).
-        <Button
-          size="sm"
-          variant={paused ? "default" : "outline"}
-          className={cn(HIT, "h-9 gap-1.5 rounded-full px-3")}
-          title={pauseLabel}
-          onClick={() => void setPaused(!paused, "header")}
-        >
-          {paused ? <Icons.Play /> : <Icons.Pause />}
-          {pauseLabel}
-        </Button>
-      ) : null}
     </div>
   );
 };

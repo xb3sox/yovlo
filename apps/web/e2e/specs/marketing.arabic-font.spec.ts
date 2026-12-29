@@ -80,7 +80,7 @@ test.describe("Arabic font on a first visit", () => {
     });
   }
 
-  for (const path of ["/", "/es"]) {
+  for (const path of ["/"]) {
     test(`${path} does not fetch the Arabic font`, async ({ page }) => {
       const fonts: string[] = [];
       page.on("request", (request) => {

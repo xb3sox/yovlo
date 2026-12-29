@@ -1,8 +1,6 @@
 import { cn } from "@workspace/ui";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { getTranslation } from "~/lib/i18n";
-
 import type { ReactNode } from "react";
 
 /**
@@ -10,44 +8,6 @@ import type { ReactNode } from "react";
  * `components/panel/kit.tsx`), drawn for the home page. Nothing here is a
  * control: every place that shows them says so in words.
  */
-const tabs = [
-  ["today", Icons.Home],
-  ["chats", Icons.MessagesSquare],
-  ["dates", Icons.CalendarHeart],
-] as const;
-
-export const PanelTabs = async ({
-  on,
-  className,
-}: {
-  on?: (typeof tabs)[number][0];
-  className?: string;
-}) => {
-  const { t } = await getTranslation({ ns: "extension" });
-  return (
-    <div
-      className={cn(
-        "text-muted-foreground mt-auto grid min-h-16 shrink-0 grid-cols-3 border-t text-[13px] leading-[18px] font-medium",
-        className,
-      )}
-    >
-      {tabs.map(([tab, Icon]) => (
-        <span
-          key={tab}
-          className={cn(
-            "relative grid place-content-center justify-items-center gap-1",
-            tab === on &&
-              "text-foreground before:bg-primary font-bold before:absolute before:-top-px before:left-1/2 before:h-[3px] before:w-10 before:-translate-x-1/2 before:rounded-b-[3px]",
-          )}
-        >
-          <Icon className="size-5" />
-          {t(`tab.${tab}`)}
-        </span>
-      ))}
-    </div>
-  );
-};
-
 export const PanelAvatar = ({ children }: { children: ReactNode }) => (
   <span className="bg-theirs text-theirs-foreground grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold">
     {children}
