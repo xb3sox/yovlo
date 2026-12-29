@@ -47,7 +47,14 @@ const render = async (
   subscriptions: { status: SubscriptionStatus; store: string }[],
 ) => {
   const client = new QueryClient();
-  client.setQueryData(["summary"], [{ subscriptions }]);
+  // As the server stores them: an app store's come through RevenueCat.
+  client.setQueryData(
+    ["summary"],
+    subscriptions.map((subscription) => ({
+      provider: subscription.store === "stripe" ? "stripe" : "revenuecat",
+      subscriptions: [subscription],
+    })),
+  );
   client.setQueryData(["organizations"], []);
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(
@@ -88,15 +95,18 @@ describe("deleting an account", () => {
     });
   });
 
-  it("waits for a plan that only an app store can end", async () => {
-    const { text, canDelete } = await render("en", [
-      active("stripe"),
-      active(MobileStore.APP_STORE),
-    ]);
-    expect(text).toContain("Cancel it where you bought it.");
-    expect(text).not.toContain("Your plan ends right away");
-    expect(canDelete).toBe(false);
-  });
+  it.each([MobileStore.APP_STORE, "mac_app_store"])(
+    "waits for a plan that only an app store can end (%s)",
+    async (store) => {
+      const { text, canDelete } = await render("en", [
+        active("stripe"),
+        active(store),
+      ]);
+      expect(text).toContain("Cancel it where you bought it.");
+      expect(text).not.toContain("Your plan ends right away");
+      expect(canDelete).toBe(false);
+    },
+  );
 
   it("says nothing about a plan when there is none left", async () => {
     const { text, canDelete } = await render("en", [

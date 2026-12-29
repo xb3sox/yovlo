@@ -26,11 +26,21 @@ const assertNoOrganization = async (userId: string) => {
  * plan: whoever asks may still be stopped by something else.
  */
 export const assertAccountCanBeDeleted = async (userId: string) => {
+  await askForDeletion(userId);
+};
+
+const askForDeletion = async (userId: string): Promise<Deletion> => {
   await assertNoOrganization(userId);
-  deletions.delete(userId);
+  // Another request may be ending the plan now: Stripe's answer comes after.
+  await deletions.get(userId)?.ending?.catch(() => undefined);
   const toEnd = await findSubscriptionsToEnd(userId);
-  if (!toEnd) throw openSubscription();
-  deletions.set(userId, { askedAt: Date.now(), toEnd });
+  if (!toEnd) {
+    deletions.delete(userId);
+    throw openSubscription();
+  }
+  const deletion = { askedAt: Date.now(), toEnd };
+  deletions.set(userId, deletion);
+  return deletion;
 };
 
 /**
@@ -39,7 +49,14 @@ export const assertAccountCanBeDeleted = async (userId: string) => {
  * is paid in between ends after the deletion (`endLateSubscriptions`).
  */
 const DELETION_MS = 30_000;
-const deletions = new Map<string, { askedAt: number; toEnd: string[] }>();
+const deletions = new Map<string, Deletion>();
+
+interface Deletion {
+  readonly askedAt: number;
+  readonly toEnd: readonly string[];
+  /** Shared by every request for this account: none goes on before it. */
+  ending?: Promise<void>;
+}
 
 const openSubscription = () =>
   new APIError("BAD_REQUEST", {
@@ -58,20 +75,28 @@ export const assertDeletionMayGoOn = async (
   userId: string,
   ctx: GenericEndpointContext | null = null,
 ) => {
-  const askedAt = deletions.get(userId)?.askedAt ?? 0;
-  if (Date.now() - askedAt < DELETION_MS) {
+  // Kept in hand: another request may replace what the map holds meanwhile.
+  let deletion = deletions.get(userId);
+  if (deletion && Date.now() - deletion.askedAt < DELETION_MS) {
     await assertNoOrganization(userId);
   } else {
-    await assertAccountCanBeDeleted(userId);
+    deletion = await askForDeletion(userId);
   }
 
-  const toEnd = deletions.get(userId)?.toEnd ?? [];
-  if (toEnd.length === 0) return;
+  if (deletion.toEnd.length === 0) return;
   if (isGuestRemoval(userId, ctx)) throw openSubscription();
-  // Asked anew after a failure: Stripe may have ended some of them.
-  deletions.delete(userId);
-  for (const id of toEnd) await endSubscription(id);
-  deletions.set(userId, { askedAt: Date.now(), toEnd: [] });
+  deletion.ending ??= endSubscriptions(deletion.toEnd);
+  try {
+    await deletion.ending;
+  } catch (error) {
+    // Asked anew next time: Stripe may have ended some of them.
+    if (deletions.get(userId) === deletion) deletions.delete(userId);
+    throw error;
+  }
+};
+
+const endSubscriptions = async (ids: readonly string[]) => {
+  for (const id of ids) await endSubscription(id);
 };
 
 export const endDeletion = (userId: string) => {

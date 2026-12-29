@@ -1,4 +1,5 @@
 import { reportFailure } from "@workspace/monitoring-web/server";
+import { logger } from "@workspace/shared/logger";
 import { getAvatarPath } from "@workspace/shared/utils";
 
 const TIMEOUT_MS = 5_000;
@@ -24,6 +25,8 @@ export const deletePicture = async (
     });
     if (!ok) throw new Error(`Storage answered ${status}`);
   } catch (error) {
+    // The alert carries no address, and the account that knew it is gone.
+    logger.error(`Delete this picture by hand: ${path}`);
     reportFailure(error, { area: "server", code: "picture_not_deleted" });
   }
 };

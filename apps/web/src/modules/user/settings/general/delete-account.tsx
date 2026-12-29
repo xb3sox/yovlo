@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
-import { canStillCharge, MobileStore } from "@workspace/billing";
+import { canStillCharge } from "@workspace/billing";
 import { useTranslation } from "@workspace/i18n";
 import { Alert, AlertTitle, AlertDescription } from "@workspace/ui-web/alert";
 import { Button } from "@workspace/ui-web/button";
@@ -33,8 +33,6 @@ import { SettingsDetails } from "../rows";
 
 import type { User } from "@workspace/auth";
 
-const STORES = new Set<string>(Object.values(MobileStore));
-
 interface DeleteAccountProps {
   readonly user: User;
 }
@@ -51,15 +49,16 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
   const openSubscriptions = useMemo(
     () =>
       summary.data?.flatMap((customer) =>
-        customer.subscriptions.filter(canStillCharge),
+        customer.subscriptions.filter(canStillCharge).map(({ store }) => ({
+          // The same rule as the server: bought from us, not in an app store.
+          isOurs: store === customer.provider,
+        })),
       ),
     [summary.data],
   );
 
   // Ours end with the account. One from an app store only ends there.
-  const storeSubscriptions = openSubscriptions?.filter(({ store }) =>
-    STORES.has(store),
-  );
+  const storeSubscriptions = openSubscriptions?.filter(({ isOurs }) => !isOurs);
 
   const canDelete = useMemo(
     () =>
