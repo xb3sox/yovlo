@@ -150,6 +150,91 @@ describe("who gets a like", () => {
     expect(decideCard(text, { ...ANYONE, boundaries: [word] })).toBe(choice);
   });
 
+  // Made-up profile lines in the languages the suggested chips are read in.
+  it.each([
+    ["smoker", "I'm a smoker, sorry", "skip"],
+    ["smoker", "Fumador y amante del café", "skip"],
+    ["smoker", "Somos fumadoras y nos encanta bailar", "skip"],
+    ["smoker", "رياضي ومدخن", "skip"],
+    ["smoker", "أنا المدخن الوحيد في البيت", "skip"],
+    ["smoker", "مدخنه وأحب القهوة", "skip"],
+    ["smoker", "نحن مدخنين", "skip"],
+    ["smoker", "إحنا مدخنين", "skip"],
+    ["smoker", "لا شي يهمني، مدخن", "skip"],
+    ["married", "Soy casada y busco amistad", "skip"],
+    ["married", "Estoy casado", "skip"],
+    ["married", "Somos casados", "skip"],
+    ["married", "متزوجه", "skip"],
+    ["married", "أنا متجوز", "skip"],
+    ["married", "أب ومتزوج", "skip"],
+    ["married", "نحن متزوجين", "skip"],
+    ["long distance", "Abierta a una relación a distancia", "skip"],
+    ["no kids", "No quiero niños", "skip"],
+    ["no kids", "لا أريد أولاد", "skip"],
+    ["no kids", "ما ابغى عيال", "skip"],
+    ["no kids", "مش عايزة أطفال", "skip"],
+    ["no kids", "ولا أريد الإنجاب", "skip"],
+    ["smoker", "I never been a smoker", "like"],
+    ["smoker", "No soy fumadora", "like"],
+    ["smoker", "Ni fumador ni bebedor", "like"],
+    ["smoker", "Vivo sin ser fumador", "like"],
+    ["smoker", "Nunca he sido fumadora", "like"],
+    ["smoker", "Ex fumador", "like"],
+    ["smoker", "Si eres fumador, desliza a la izquierda", "like"],
+    ["smoker", "No me gusta el fumador", "like"],
+    ["smoker", "No quiero un fumador", "like"],
+    ["smoker", "Odio al fumador", "like"],
+    ["smoker", "Abstenerse fumadores", "like"],
+    ["smoker", "Fumadores abstenerse", "like"],
+    ["smoker", "Fumador no, gracias", "like"],
+    ["smoker", "No somos fumadores", "like"],
+    ["smoker", "Mis amigos son fumadores", "like"],
+    ["smoker", "رياضية وغير مدخنة", "like"],
+    ["smoker", "لست متزوج ولا مدخن", "like"],
+    ["smoker", "ماني مدخن", "like"],
+    ["smoker", "أنا مو من المدخنين", "like"],
+    ["smoker", "لست من المدخنين", "like"],
+    ["smoker", "ما أنا مدخن", "like"],
+    ["smoker", "ما أحب المدخن", "like"],
+    ["smoker", "أكره المدخنين", "like"],
+    ["smoker", "ممنوع المدخنين", "like"],
+    ["smoker", "أصحابي مدخنين", "like"],
+    ["smoker", "إذا كنت مدخن لا تعجبني", "like"],
+    ["smoker", "لو أنت مدخن مرر يسار", "like"],
+    ["smoker", "مدخن؟ لا شكرا", "like"],
+    ["smoker", "نحن لسنا مدخنين", "like"],
+    ["married", "No estoy casada", "like"],
+    ["married", "Nunca he estado casado", "like"],
+    ["married", "Never been married", "like"],
+    ["married", "Si estás casado, ni lo intentes", "like"],
+    ["married", "Nada de casados", "like"],
+    ["married", "Mis padres están casados hace 30 años", "like"],
+    ["married", "Casado con mi trabajo", "like"],
+    ["married", "ولست متزوجة", "like"],
+    ["married", "عمري ما كنت متزوج", "like"],
+    ["married", "كل صديقاتي متزوجين", "like"],
+    ["married", "المتزوجين لا يراسلوني", "like"],
+    ["long distance", "Trabajo a distancia desde casa", "like"],
+    ["long distance", "Estudio a distancia", "like"],
+    ["long distance", "أعمل عن بعد", "like"],
+    ["long distance", "دوامي عن بعد", "like"],
+    ["long distance", "Nada de relaciones a distancia", "like"],
+    ["long distance", "ما أبي علاقة، ولا عن بعد", "like"],
+    ["no kids", "No quiero hijos todavía", "like"],
+    ["no kids", "لا أريد أطفال الآن", "like"],
+    ["no kids", "Quiero niños", "like"],
+  ])("suggested deal-breaker %j on %j: %s", (chip, text, choice) => {
+    expect(decideCard(text, { ...ANYONE, boundaries: [chip] })).toBe(choice);
+  });
+
+  it.each([
+    ["مدخن", "المدخن", "like"],
+    ["قهوة", "قهوه", "like"],
+    ["fumador", "No soy fumador", "skip"],
+  ])("a typed word %j is matched as before on %j: %s", (word, text, choice) => {
+    expect(decideCard(text, { ...ANYONE, boundaries: [word] })).toBe(choice);
+  });
+
   it("says which of the user's rules skipped them", () => {
     expect(why("Social smoker")).toBe("smoker");
     expect(why("Looking for\nNew friends")).toBe(SKIP_GOAL);

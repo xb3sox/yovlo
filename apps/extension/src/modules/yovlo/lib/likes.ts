@@ -66,11 +66,40 @@ export const likesToday = (
 /**
  * The one-tap deal-breakers in Tinder's own words: they are stored in English
  * (`deal-breakers.ts`). English lines were checked on Tinder (2026-11);
- * Spanish and Arabic are best-effort.
+ * Spanish and Arabic are best-effort. Plurals count only after "we": a bare
+ * "fumadores" or "متزوجين" is nearly always about other people.
  */
 const SAID_AS: ReadonlyMap<string, string[]> = new Map([
-  ["smoker", ["fumador", "fumadora", "مدخن", "مدخنة"]],
-  ["married", ["casado", "casada", "متزوج", "متزوجة"]],
+  [
+    "smoker",
+    [
+      "fumador",
+      "fumadora",
+      "somos fumadores",
+      "somos fumadoras",
+      "مدخن",
+      "مدخنة",
+      "نحن مدخنين",
+      "احنا مدخنين",
+    ],
+  ],
+  [
+    "married",
+    [
+      "casado",
+      "casada",
+      "somos casados",
+      "somos casadas",
+      "estamos casados",
+      "estamos casadas",
+      "متزوج",
+      "متزوجة",
+      "متجوز",
+      "متجوزة",
+      "نحن متزوجين",
+      "احنا متزوجين",
+    ],
+  ],
   ["long distance", ["a distancia", "larga distancia", "عن بعد"]],
   [
     "no kids",
@@ -81,8 +110,25 @@ const SAID_AS: ReadonlyMap<string, string[]> = new Map([
       "child free",
       "no quiero hijos",
       "no quiero tener hijos",
+      "no quiero niños",
+      "no quiero tener niños",
       "لا أريد أطفال",
       "لا أريد أطفالا",
+      "لا أريد الأطفال",
+      "لا أريد أولاد",
+      "ما أريد أطفال",
+      "لا أريد الإنجاب",
+      "لا أرغب في الإنجاب",
+      "ما أبي أطفال",
+      "ما أبي عيال",
+      "ما أبغى أطفال",
+      "ما أبغى عيال",
+      "ما بدي أطفال",
+      "ما بدي أولاد",
+      "مش عايز أطفال",
+      "مش عايزة أطفال",
+      "مش عاوز أطفال",
+      "مش عاوزة أطفال",
     ],
   ],
 ]);
@@ -93,6 +139,10 @@ const plain = (text: string) =>
     // Accents and Arabic vowel marks: "عن بُعد" is "عن بعد".
     .replace(/\p{M}/gu, "")
     .replace(/[’‘]/g, "'");
+
+/** For the one-tap ones only: "مدخنه" is "مدخنة". Typed words stay exact. */
+const folded = (text: string) =>
+  plain(text).replace(/ـ/g, "").replace(/ة/g, "ه").replace(/ى/g, "ي");
 
 const pattern = (words: string) =>
   plain(words)
@@ -113,6 +163,58 @@ const BETWEEN =
   "(?:a|an|any|into|in|looking|for|interested|up|open|to|here|do|date|dating|be|want|longer|ابحث|اريد|احب|عن|مهتم|مهتمة|في|اي)";
 const NOT_SAID = `(?<!\\p{L})${DENIED}[ \\t-]+(?:${BETWEEN}[ \\t-]+){0,3}`;
 
+/**
+ * More ways to deny a one-tap deal-breaker, in all three languages. Written
+ * without accents and hamza, as the text is read; Arabic glues "و" on.
+ */
+const MORE_DENIED =
+  "(?:ni|sin|nunca|jamas|tampoco|nada de|ex|odio|detesto|abstenerse|si (?:eres|estas|sos)|ما|ماني|مب|لو|اذا|ممنوع|اكره)";
+const MORE_BETWEEN =
+  "(?:been|soy|estoy|eres|estas|he|sido|estado|ser|sea|un|una|el|la|al|los|las|a|de|que|me|te|amor|relacion|relaciones|gusta|gustan|quiero|busco|من|انا|انت|انتي|كنت|اني|انني|احد|شخص|واحد)";
+const NOT_SAID_ONE_TAP = `(?<!\\p{L})و?(?:${DENIED}|${MORE_DENIED})[ \\t-]+(?:(?:${BETWEEN}|${MORE_BETWEEN})[ \\t-]+){0,3}`;
+
+/** Turned down after the word: "Fumadores abstenerse", "مدخن؟ لا شكرا". */
+const TURNED_DOWN =
+  "[ \\t]*(?:[:,?؟][ \\t]*)?(?:abstener|abstengan|no,? gracias|لا شكرا|ممنوع)|[ \\t]*:[ \\t]*no(?!\\p{L})";
+
+/** Words around a one-tap deal-breaker that give it another meaning. */
+const OTHER_MEANING: ReadonlyMap<string, { before?: string; after?: string }> =
+  new Map([
+    // "Married to my job".
+    ["married", { after: "\\s+con\\s+(?:mi|el|la)(?!\\p{L})" }],
+    // Remote work or study, not a relationship.
+    [
+      "long distance",
+      {
+        before:
+          "(?:trabajo|trabajando|estudio|estudiando|clases|اعمل|عمل|العمل|دوامي|شغلي|ادرس|دراستي|الدراسه)[ \\t]+",
+      },
+    ],
+    // Not yet is not never.
+    [
+      "no kids",
+      {
+        after:
+          "[ \\t]+(?:todavia|aun|ahora|por ahora|de momento|الان|حاليا|بعد)(?!\\p{L})",
+      },
+    ],
+  ]);
+
+/** The regex for one word or phrase as a profile would say it. */
+const saying = (key: string, words: string) => {
+  if (!SAID_AS.has(key))
+    return `(?<!\\p{L}|\\p{N}|${NOT_SAID})${pattern(words)}(?!\\p{L}|\\p{N})`;
+  const said = folded(words);
+  // Arabic glues "and" and "the" on: "والمدخن".
+  const glued = /^\p{Script=Arabic}/u.test(said) ? "و?(?:ال)?" : "";
+  const { before, after } = OTHER_MEANING.get(key) ?? {};
+  const not = [
+    `(?<!\\p{L}|\\p{N}|${NOT_SAID_ONE_TAP}${before ? `|${before}` : ""})`,
+    `(?!\\p{L}|\\p{N}|${TURNED_DOWN}${after ? `|${after}` : ""})`,
+  ] as const;
+  return `${not[0]}${glued}${pattern(said)}${not[1]}`;
+};
+
 /** Tinder's own headings: on every profile that answers them, yes or no. */
 const HEADING = /^(?:smoking|drinking|pets|workout|التدخين|الشرب)$/i;
 const ANSWERS_NO =
@@ -125,7 +227,7 @@ const answerTo = (lines: string[], at: number) =>
 /** The profile says this about them: "Non-smoker" is no smoker. */
 const says = (text: string, word: string) => {
   const key = word.toLowerCase();
-  const lines = linesOf(plain(text));
+  const lines = linesOf((SAID_AS.has(key) ? folded : plain)(text));
   const whole = lines.join("\n");
   const isDeniedHeading = (index: number) => {
     const at = whole.slice(0, index).split("\n").length - 1;
@@ -137,14 +239,9 @@ const says = (text: string, word: string) => {
     ...(NOT_LITERAL.has(key) ? [] : [word]),
     ...(SAID_AS.get(key) ?? []),
   ].some((words) =>
-    [
-      ...whole.matchAll(
-        new RegExp(
-          `(?<!\\p{L}|\\p{N}|${NOT_SAID})${pattern(words)}(?!\\p{L}|\\p{N})`,
-          "giu",
-        ),
-      ),
-    ].some(({ index }) => !isDeniedHeading(index)),
+    [...whole.matchAll(new RegExp(saying(key, words), "giu"))].some(
+      ({ index }) => !isDeniedHeading(index),
+    ),
   );
 };
 
