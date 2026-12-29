@@ -13,6 +13,7 @@ import { safetySections } from "~/modules/marketing/safety/content";
 export const generateMetadata = getMetadata({
   title: "marketing:safety.title",
   description: "marketing:safety.description",
+  path: pathsConfig.marketing.safety,
 });
 
 export default async function SafetyPage() {

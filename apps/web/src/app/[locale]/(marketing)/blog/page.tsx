@@ -37,7 +37,7 @@ dayjs.extend(duration);
 export const generateMetadata = getMetadata({
   title: "marketing:blog.label",
   description: "marketing:blog.description",
-  canonical: pathsConfig.marketing.blog.index,
+  path: pathsConfig.marketing.blog.index,
 });
 
 export default async function BlogPage({
