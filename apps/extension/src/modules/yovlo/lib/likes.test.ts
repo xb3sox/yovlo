@@ -89,6 +89,9 @@ describe("who gets a like", () => {
     "Guaranteed help: invest with me, profit weekly",
     "Send me a gift card first",
     "أرباح يومية مضمونة",
+    "أرسل لي فلوس",
+    "محتاجة تحويل بسيط",
+    "سلفني لآخر الشهر",
   ])("skips a money scam: %j", (text) => {
     expect(decideCard(text, ANYONE)).toBe("skip");
   });
@@ -105,6 +108,7 @@ describe("who gets a like", () => {
     "Not in a hurry",
     "أعمل في الاستثمار",
     "الفلوس مو كل شي",
+    "ما أحتاج فلوس أحد",
     "أحب السلفي",
   ])("a normal bio is no reason to skip: %j", (text) => {
     expect(decideCard(text, ANYONE)).toBe("like");
@@ -119,7 +123,14 @@ describe("who gets a like", () => {
     ["married", "If you're married, swipe left", "like"],
     ["married", "No longer married", "like"],
     ["married", "No drama, married", "skip"],
+    ["married", "Not single\nMarried", "skip"],
+    ["smoker", "Not your average smoker", "skip"],
+    ["smoker", "Not just a smoker", "skip"],
+    ["smoker", "Please don't be a smoker", "like"],
+    ["no kids", "I don't want\nchildren", "skip"],
     ["married", "لا زلت متزوجة", "skip"],
+    ["long distance", "لا أبحث عن علاقة عن بعد", "skip"],
+    ["smoker", "لا أحب أي مدخن", "like"],
     ["smoker", "Drinking\nNot for me\nSmoking\nSmoker", "skip"],
     // They have none, which says nothing about wanting them.
     ["no kids", "28, no kids", "like"],

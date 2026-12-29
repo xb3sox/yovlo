@@ -103,14 +103,15 @@ const pattern = (words: string) =>
 const NOT_LITERAL = new Set(["no kids"]);
 
 /**
- * Said about someone else, or denied, up to two words before: "Non-smoker",
- * "Not into long distance", "If you're married". "Don't mind" denies nothing.
+ * Denied, or said about someone else: "Non-smoker", "Not into long distance",
+ * "If you're married". Only these words may sit in between: "Don't mind long
+ * distance" and "Not your average smoker" deny nothing.
  */
 const DENIED =
   "(?:non|not|no|never|without|don't|dont|doesn't|isn't|if you(?:'re| are)?|غير|لا|ليس|ليست|لست|مو|مش|بدون|بلا)";
-const DENIES_NOTHING =
-  "(?:mind|against|opposed|but|only|just|مانع|زلت|زال|زالت)";
-const NOT_SAID = `(?<!\\p{L})${DENIED}[ \\t-]+(?:(?!${DENIES_NOTHING}(?!\\p{L}))[\\p{L}']+[ \\t-]+){0,2}`;
+const BETWEEN =
+  "(?:a|an|any|into|in|looking|for|interested|up|open|to|here|do|date|dating|be|want|longer|ابحث|اريد|احب|عن|مهتم|مهتمة|في|اي)";
+const NOT_SAID = `(?<!\\p{L})${DENIED}[ \\t-]+(?:${BETWEEN}[ \\t-]+){0,3}`;
 
 /** Tinder's own headings: on every profile that answers them, yes or no. */
 const HEADING = /^(?:smoking|drinking|pets|workout|التدخين|الشرب)$/i;
@@ -125,26 +126,32 @@ const answerTo = (lines: string[], at: number) =>
 const says = (text: string, word: string) => {
   const key = word.toLowerCase();
   const lines = linesOf(plain(text));
+  const whole = lines.join("\n");
+  const isDeniedHeading = (index: number) => {
+    const at = whole.slice(0, index).split("\n").length - 1;
+    return (
+      HEADING.test(lines[at] ?? "") && ANSWERS_NO.test(answerTo(lines, at))
+    );
+  };
   return [
     ...(NOT_LITERAL.has(key) ? [] : [word]),
     ...(SAID_AS.get(key) ?? []),
-  ].some((words) => {
-    const said = new RegExp(
-      `(?<!\\p{L}|\\p{N}|${NOT_SAID})${pattern(words)}(?!\\p{L}|\\p{N})`,
-      "iu",
-    );
-    return lines.some(
-      (line, at) =>
-        said.test(line) &&
-        !(HEADING.test(line) && ANSWERS_NO.test(answerTo(lines, at))),
-    );
-  });
+  ].some((words) =>
+    [
+      ...whole.matchAll(
+        new RegExp(
+          `(?<!\\p{L}|\\p{N}|${NOT_SAID})${pattern(words)}(?!\\p{L}|\\p{N})`,
+          "giu",
+        ),
+      ),
+    ].some(({ index }) => !isDeniedHeading(index)),
+  );
 };
 
 /**
  * Scam signs in a bio: money only. The chat rules (`detectFlags`) also flag a
  * handle or a number, which half of all bios have. In Arabic they flag bare
- * words like "money", so there it takes a promise with it.
+ * words like "money", so there it takes a request or a promise with it.
  */
 const MONEY_FLAGS: ReadonlySet<FlagCode> = new Set<FlagCode>([
   "crypto",
@@ -155,8 +162,12 @@ const BARE_WORDS = /استثمار|أرباح|فلوس|سلف[ةه]?|تحويل/
 const PROMISE =
   /(?:استثمار|أرباح)[^.\n]{0,40}(?:يومي|أسبوعي|مضمون)|(?:يومي|أسبوعي|مضمون)[^.\n]{0,40}(?:استثمار|أرباح)/;
 
+const REQUEST =
+  /سلفني|سلفيني|(?<!(?:ما|لا|مو|مش)\s)(?:[أا]رسل|حو[ّ]?ل|[أا]حتاج|محتاج)[^.\n]{0,24}(?:فلوس|سلف|تحويل|مبلغ)/;
+
 const isMoneyScam = (text: string) =>
   PROMISE.test(text) ||
+  REQUEST.test(text) ||
   detectFlags(text.replace(BARE_WORDS, " ")).some((f) => MONEY_FLAGS.has(f));
 
 /** Tinder's "Looking for" answers that clash with a goal the user picked. */
