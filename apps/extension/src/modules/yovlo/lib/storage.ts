@@ -13,7 +13,7 @@ import {
   isPreset,
   migrateLegacyKey,
 } from "./providers";
-import { versionsOf } from "./reply-box";
+import { versionsOf, withoutVersion } from "./reply-box";
 import {
   clearKeys,
   getGuarded,
@@ -983,7 +983,7 @@ export const storage = {
     });
     await storage.updateConversation(matchId, (c) => ({
       ...c,
-      draft: undefined,
+      draft: withoutVersion(c.draft, text),
     }));
   },
   /** Learns from a send: which option the user picked, and how they edited

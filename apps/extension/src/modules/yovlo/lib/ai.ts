@@ -702,8 +702,12 @@ export const draftFor = async (
   };
   // Off-app or risky words, except the one app the user chose to ask for.
   const risks = (t: string) => detectFlags(t).filter((f) => f !== allowed);
+  // "Not like me" is never offered again, whatever the AI repeats.
+  const { disliked } = await storage.getStats();
+  const isRejected = (t: string) => disliked.includes(t);
   const bad = (t: string) =>
     !t ||
+    isRejected(t) ||
     isSlop(t) ||
     wrongLanguage(t, language) ||
     risks(t).length > 0 ||
@@ -713,11 +717,13 @@ export const draftFor = async (
   const whyNot = (t: string) =>
     wrongLanguage(t, language)
       ? "it is in the wrong language"
-      : unaskedOffApp(t, contact)
-        ? "it leaves Tinder"
-        : isSlop(t)
-          ? "it reads like AI, or talks about looks or photos"
-          : "it is generic and would fit any chat";
+      : isRejected(t)
+        ? "the user already rejected it"
+        : unaskedOffApp(t, contact)
+          ? "it leaves Tinder"
+          : isSlop(t)
+            ? "it reads like AI, or talks about looks or photos"
+            : "it is generic and would fit any chat";
 
   // Options: one call for three angles; anything off is dropped, never shown.
   const found = many
@@ -739,7 +745,11 @@ export const draftFor = async (
       // Dropped here, so a usable first draft isn't lost with it.
       return risks(second).length ? "" : second;
     },
-    (t) => isSlop(t) || wrongLanguage(t, language) || unaskedOffApp(t, contact),
+    (t) =>
+      isRejected(t) ||
+      isSlop(t) ||
+      wrongLanguage(t, language) ||
+      unaskedOffApp(t, contact),
     weak,
   );
   // In the order asked for: a send teaches YOVLO which angle the user likes.

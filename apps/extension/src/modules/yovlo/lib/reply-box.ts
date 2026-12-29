@@ -1,5 +1,7 @@
 import { isGif } from "./gif";
 
+import type { Conversation } from "./storage";
+
 /** What the reply box holds: the text shown and the option it started from. */
 export interface ReplyBox {
   text: string;
@@ -23,6 +25,22 @@ export const versionsOf = (draft?: Versions): string[] =>
         ]),
       ]
     : [];
+
+/**
+ * One version rejected: the others stay to pick from, even if no new draft
+ * comes. Never cleared for Autopilot: the user hasn't picked any of them.
+ */
+export const withoutVersion = (
+  draft: Conversation["draft"],
+  rejected: string,
+): Conversation["draft"] => {
+  if (!draft) return undefined;
+  const past = versionsOf(draft).filter((text) => text !== rejected);
+  const text = past.pop();
+  return text === undefined
+    ? undefined
+    : { ...draft, text, options: undefined, cleared: undefined, past };
+};
 
 /** Plenty to choose from; older ones go. */
 const MAX_PAST = 9;
