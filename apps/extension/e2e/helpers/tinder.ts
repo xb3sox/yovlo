@@ -34,7 +34,7 @@ const list = () => document.querySelector("aside").replaceChildren(
     const last = chats[id].at(-1);
     const who = last && (last[0] === "sent" ? "Your last message was: " : name + "\\u2019s last message was: ");
     return el("a", { href: "/app/messages/" + id, "aria-label": last ? name : name + ". Start chat." },
-      ...(last ? [el("div", {}, name + " " + last[1] + " " + who + last[1])] : [name]));
+      ...(last ? [el("div", { id: "link-description-" + id }, name + " " + last[1] + " " + who + last[1])] : [name]));
   }),
 );
 const history_ = ({ id, name }) => chats[id].length

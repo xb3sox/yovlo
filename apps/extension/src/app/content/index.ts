@@ -119,6 +119,9 @@ export default defineContentScript({
     // A region answer also runs out with no storage change.
     every(60_000, "glow", () => Promise.resolve(syncGlow()));
 
+    // Panel → "are you there?": no answer means this tab needs a refresh.
+    onMessage(Message.PING, () => true);
+
     // Panel → "show this page": switch like a click in Tinder, no reload.
     // A chat opened this way sends a queued panel message at once.
     onMessage(Message.OPEN_PATH, async ({ data: path, sender }) => {
@@ -250,6 +253,9 @@ export default defineContentScript({
       el.remove();
     every(2000, "list", async () => {
       await followOpening(document);
+      // The open thread first: the list leaves its messages alone.
+      if (platform.isConversationPage(location.href))
+        await syncOpenThread(document, location.href);
       await syncMatchList(document);
     });
 
