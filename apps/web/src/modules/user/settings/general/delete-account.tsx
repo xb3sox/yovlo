@@ -25,18 +25,11 @@ import { toast } from "@workspace/ui-web/toast";
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
 import { billing } from "~/modules/billing/lib/api";
-import {
-  SettingsCard,
-  SettingsCardHeader,
-  SettingsCardTitle,
-  SettingsCardDescription,
-  SettingsCardFooter,
-  SettingsCardContent,
-} from "~/modules/common/layout/dashboard/settings-card";
 import { TurboLink } from "~/modules/common/turbo-link";
 import { organization } from "~/modules/organization/lib/api";
 
 import { user } from "../../lib/api";
+import { SettingsDetails } from "../rows";
 
 import type { User } from "@workspace/auth";
 
@@ -76,16 +69,13 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
   );
 
   return (
-    <SettingsCard variant="destructive">
-      <SettingsCardHeader>
-        <SettingsCardTitle>{t("account.delete.title")}</SettingsCardTitle>
-        <SettingsCardDescription>
-          {t("account.delete.description")}
-        </SettingsCardDescription>
-      </SettingsCardHeader>
-
+    <SettingsDetails
+      title={t("account.delete.title")}
+      description={t("account.delete.description")}
+      isDanger
+    >
       {!canDelete && (
-        <SettingsCardContent className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {openSubscriptions && openSubscriptions.length > 0 && (
             <>
               <TurboLink
@@ -142,25 +132,23 @@ export const DeleteAccount = ({ user }: DeleteAccountProps) => {
               </Alert>
             </TurboLink>
           )}
-        </SettingsCardContent>
+        </div>
       )}
 
-      <SettingsCardFooter>
-        <ConfirmModal
-          isAnonymous={user.isAnonymous ?? false}
-          render={
-            <Button
-              size="sm"
-              className="ml-auto"
-              variant="destructive"
-              disabled={!canDelete}
-            >
-              {t("account.delete.cta")}
-            </Button>
-          }
-        />
-      </SettingsCardFooter>
-    </SettingsCard>
+      <ConfirmModal
+        isAnonymous={user.isAnonymous ?? false}
+        render={
+          <Button
+            size="sm"
+            className="justify-self-start"
+            variant="destructive"
+            disabled={!canDelete}
+          >
+            {t("account.delete.cta")}
+          </Button>
+        }
+      />
+    </SettingsDetails>
   );
 };
 

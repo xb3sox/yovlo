@@ -19,6 +19,8 @@ export const generateMetadata = getMetadata({
   description: "billing:settings.yourPlan.description",
 });
 
+const columnClass = "mx-auto grid w-full max-w-[640px] gap-6";
+
 export default async function BillingPage() {
   const session = await getSession();
 
@@ -42,15 +44,15 @@ export default async function BillingPage() {
     )
   ) {
     return (
-      <>
+      <div className={columnClass}>
         <PageHeader title="common:billing" />
-        <BillingEmpty comparePlans />
-      </>
+        <BillingEmpty />
+      </div>
     );
   }
 
   return (
-    <>
+    <div className={columnClass}>
       <PageHeader title="common:billing" />
       <SubscriptionsList
         referenceId={user.id}
@@ -61,6 +63,6 @@ export default async function BillingPage() {
         referenceId={user.id}
         referenceType={BillingReference.USER}
       />
-    </>
+    </div>
   );
 }

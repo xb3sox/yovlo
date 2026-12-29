@@ -5,7 +5,7 @@
       "description": "Overview of your personal account's activity across all your projects."
     },
     "yovlo": {
-      "overview": "Overview",
+      "overview": "Home",
       "goal": {
         "title": "Your date goal",
         "total": "Confirmed dates",
@@ -13,15 +13,14 @@
         "noGoal": "Every date you confirm in YOVLO is counted here."
       },
       "settingsSections": {
+        "profile": "Profile",
+        "signIn": "Sign-in",
+        "account": "Account",
         "unsaved": "Discard unsaved changes?",
         "keepEditing": "Keep editing",
         "discard": "Discard",
         "saving": "Saving. Please wait.",
-        "languageLocked": "Save or discard changes before switching languages.",
-        "section": "Account preferences",
-        "danger": "Account management",
-        "securityTitle": "Sign-in & devices",
-        "other": "Security methods"
+        "languageLocked": "Save or discard changes before switching languages."
       },
       "session": {
         "device": "Browser session",
@@ -30,17 +29,13 @@
         "unknown": "Not available"
       },
       "activity": {
-        "all": "All",
-        "title": "Recent activity",
-        "period": "Last 7 days",
-        "chart": "Activity over time",
-        "description": "Daily totals from your latest synced activity."
+        "period": "Last 7 days"
       },
       "title": "YOVLO",
-      "description": "Your dating goal, dates and last 7 days, synced from the YOVLO extension.",
+      "description": "Your dating goal, next dates and last 7 days, synced from the YOVLO extension.",
       "empty": {
-        "title": "Nothing synced yet",
-        "description": "Once sync is on, your dates goal and your last 7 days will show up here.",
+        "title": "Not linked yet",
+        "description": "Open YOVLO on this page and turn on sync. Your goal, dates and last 7 days then show up here.",
         "notOut": "YOVLO is not out yet. When it is, your dating goal, your dates and your last 7 days will show up here.",
         "tester": "Already testing it? In the extension, turn on Settings → Account → Sync to my account.",
         "steps": {
@@ -52,38 +47,31 @@
       },
       "stats": {
         "goal": {
-          "title": "Dates",
           "description": "Confirmed toward your goal"
         },
         "sent": {
-          "title": "Messages",
-          "description": "Sent in the last 7 days"
+          "title": "Messages"
         },
         "dates": {
-          "title": "Confirmed dates",
-          "description": "Confirmed in the last 7 days"
+          "title": "Confirmed dates"
         }
       },
       "upcoming": {
         "proposed": "Proposed",
         "title": "Upcoming dates",
-        "description": "Planned in YOVLO, soonest first.",
         "empty": "No upcoming dates planned.",
         "confirmed": "Confirmed"
       },
       "trend": {
-        "weeksLabel": "weeks",
         "title": "Weekly dates",
         "description": "Confirmed dates per week, last {{weeks}} weeks.",
-        "empty": "No confirmed dates in the last {{weeks}} weeks yet.",
-        "week": "{{start}} – {{end}}: {{value}} confirmed",
-        "latest": "This week: {{value}}",
-        "premium": "See your confirmed dates week by week with YOVLO Plus.",
-        "upgrade": "Upgrade"
+        "empty": "No confirmed dates in the last {{weeks}} weeks yet."
       },
       "syncedAt": "Last synced {{date}}",
-      "syncHint": "Open YOVLO from your browser toolbar to sync. Data may be out of date when sync is off.",
-      "openTinder": "Open Tinder"
+      "syncHint": "Updates when YOVLO is open. Data may be out of date when sync is off.",
+      "openTinder": "Open Tinder",
+      "linked": "Linked to the extension",
+      "freeDrafts": "Free drafts left: {{value}}"
     }
   },
   "organization": {

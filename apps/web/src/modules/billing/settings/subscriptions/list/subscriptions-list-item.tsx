@@ -19,6 +19,7 @@ import { Spinner } from "@workspace/ui-web/spinner";
 
 import { FeaturesList } from "~/modules/billing/features-list";
 import { billing } from "~/modules/billing/lib/api";
+import { PlanData } from "~/modules/billing/plan-data";
 import { PortalLink } from "~/modules/billing/settings/portal/portal-link";
 import { BillingPeriodProgress } from "~/modules/billing/subscriptions/billing-period-progress";
 
@@ -91,7 +92,6 @@ export const SubscriptionsListItem = ({
     !Object.values<string>(MobileStore).includes(subscription.store);
 
   const name = plan?.name;
-  const description = plan?.description;
   const statusKey = `subscription.status.${subscription.status
     .toLowerCase()
     .replaceAll(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())}`;
@@ -122,14 +122,14 @@ export const SubscriptionsListItem = ({
             {isKey(statusKey, i18n, "billing") ? t(statusKey) : statusKey}
           </Badge>
         </div>
-        {description && (
-          <p className="text-muted-foreground text-sm">
-            {isKey(description, i18n, "billing") ? t(description) : description}
-          </p>
-        )}
       </div>
       <div className="flex flex-col gap-4">
-        {plan?.id && <FeaturesList planId={plan.id} />}
+        {plan && (
+          <>
+            <FeaturesList planId={plan.id} className="grid-cols-1" />
+            <PlanData planId={plan.id} />
+          </>
+        )}
 
         {subscription.status === SubscriptionStatus.INCOMPLETE && (
           <p className="text-sm">{t("subscription.incomplete")}</p>

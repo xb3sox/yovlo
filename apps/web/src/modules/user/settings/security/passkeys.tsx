@@ -23,14 +23,8 @@ import { toast } from "@workspace/ui-web/toast";
 import { authClient } from "~/lib/auth/client";
 import { auth } from "~/modules/auth/lib/api";
 import { isPasskeyCancelled } from "~/modules/auth/lib/error";
-import {
-  SettingsCard,
-  SettingsCardContent,
-  SettingsCardDescription,
-  SettingsCardFooter,
-  SettingsCardHeader,
-  SettingsCardTitle,
-} from "~/modules/common/layout/dashboard/settings-card";
+
+import { SettingsDetails } from "../rows";
 
 export const Passkeys = () => {
   const { t, i18n } = useTranslation(["auth", "common"]);
@@ -71,93 +65,82 @@ export const Passkeys = () => {
   });
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader>
-        <SettingsCardTitle>{t("account.passkeys.title")}</SettingsCardTitle>
-        <SettingsCardDescription>
-          {t("account.passkeys.description")}
-        </SettingsCardDescription>
-      </SettingsCardHeader>
+    <SettingsDetails
+      title={t("account.passkeys.title")}
+      description={t("account.passkeys.description")}
+    >
+      {isLoading && <Skeleton className="h-24" />}
 
-      <SettingsCardContent className="space-y-4">
-        {isLoading && <Skeleton className="h-24" />}
+      {passkeys.length > 0 && (
+        <ul className="overflow-hidden rounded-md border">
+          {passkeys.map((passkey) => {
+            return (
+              <li
+                key={passkey.id}
+                className="flex min-w-0 items-center gap-3 border-b px-4 py-3 last:border-b-0"
+              >
+                <Icons.Key className="size-6 shrink-0" />
 
-        {passkeys.length > 0 && (
-          <ul className="overflow-hidden rounded-md border">
-            {passkeys.map((passkey) => {
-              return (
-                <li
-                  key={passkey.id}
-                  className="flex min-w-0 items-center gap-3 border-b px-4 py-3 last:border-b-0"
-                >
-                  <Icons.Key className="size-6 shrink-0" />
+                <div className="mr-auto grid grid-cols-1">
+                  <span className="truncate text-sm font-medium capitalize">
+                    {isKey(`account.passkeys.type.${passkey.deviceType}`, i18n)
+                      ? t(`account.passkeys.type.${passkey.deviceType}`)
+                      : passkey.deviceType}
+                  </span>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {t("account.passkeys.addedAt", {
+                      date: passkey.createdAt.toLocaleDateString(
+                        intlLocale(i18n.language),
+                      ),
+                    })}
+                  </span>
+                </div>
 
-                  <div className="mr-auto grid grid-cols-1">
-                    <span className="truncate text-sm font-medium capitalize">
-                      {isKey(
-                        `account.passkeys.type.${passkey.deviceType}`,
-                        i18n,
-                      )
-                        ? t(`account.passkeys.type.${passkey.deviceType}`)
-                        : passkey.deviceType}
-                    </span>
-                    <span className="text-muted-foreground truncate text-xs">
-                      {t("account.passkeys.addedAt", {
-                        date: passkey.createdAt.toLocaleDateString(
-                          intlLocale(i18n.language),
-                        ),
-                      })}
-                    </span>
-                  </div>
+                <ConfirmModal
+                  onConfirm={() => remove.mutate({ id: passkey.id })}
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={remove.isPending}
+                      className="shrink-0"
+                    >
+                      <span className="sr-only">
+                        {t("account.passkeys.remove.cta")}
+                      </span>
+                      {remove.isPending &&
+                      remove.variables.id === passkey.id ? (
+                        <Spinner className="size-4" />
+                      ) : (
+                        <Icons.Trash className="size-4" />
+                      )}
+                    </Button>
+                  }
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-                  <ConfirmModal
-                    onConfirm={() => remove.mutate({ id: passkey.id })}
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={remove.isPending}
-                        className="shrink-0"
-                      >
-                        <span className="sr-only">
-                          {t("account.passkeys.remove.cta")}
-                        </span>
-                        {remove.isPending &&
-                        remove.variables.id === passkey.id ? (
-                          <Spinner className="size-4" />
-                        ) : (
-                          <Icons.Trash className="size-4" />
-                        )}
-                      </Button>
-                    }
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {!isLoading && (
-          <Button
-            variant="outline"
-            className="w-full gap-2"
-            disabled={add.isPending}
-            onClick={() => add.mutate()}
-          >
-            {add.isPending ? (
-              <Spinner className="size-4" />
-            ) : (
-              <>
-                <Icons.Plus className="size-4" />
-                {t("account.passkeys.add.cta")}
-              </>
-            )}
-          </Button>
-        )}
-      </SettingsCardContent>
-
-      <SettingsCardFooter>{t("account.passkeys.info")}</SettingsCardFooter>
-    </SettingsCard>
+      {!isLoading && (
+        <Button
+          variant="outline"
+          className="w-full gap-2"
+          disabled={add.isPending}
+          onClick={() => add.mutate()}
+        >
+          {add.isPending ? (
+            <Spinner className="size-4" />
+          ) : (
+            <>
+              <Icons.Plus className="size-4" />
+              {t("account.passkeys.add.cta")}
+            </>
+          )}
+        </Button>
+      )}
+    </SettingsDetails>
   );
 };
 

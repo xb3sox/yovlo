@@ -4,7 +4,7 @@
     "title": "Simple, transparent pricing",
     "description": "Start free. Upgrade when YOVLO earns its keep — no surprise charges.",
     "descriptionFree": "YOVLO is free with your own AI. An account adds 20 free drafts from YOVLO's AI, no card. YOVLO Plus comes later.",
-    "disclaimer": "Start on the Free plan — upgrade anytime. Usage limits are shown in the app before any charge.",
+    "disclaimer": "Limits show in the app before any charge.",
     "note": "Cancel anytime. One free trial per customer, and no charge until it ends.",
     "noteNoTrial": "Cancel anytime. You have had your free trial, so you pay from the first day.",
     "refundLink": "Refund policy",
@@ -26,19 +26,19 @@
   },
   "settings": {
     "subscriptions": {
-      "description": "Your active plans and access."
+      "description": "What you pay for now."
     },
     "orders": {
-      "description": "Your purchases and invoices."
+      "description": "What you bought."
     },
     "yourPlan": {
       "title": "Your plan",
       "description": "Below are the details of your current plan."
     },
     "information": {
-      "title": "Billing information",
-      "description": "Visit the link below to manage your billing details. There, you can update your payment method, cancel your subscription, download invoices, and more.",
-      "visitPortal": "Visit Billing Portal",
+      "title": "Payment details",
+      "description": "Change your card, cancel or get invoices.",
+      "visitPortal": "Open billing portal",
       "reviewInStore": "Review in store"
     }
   },
@@ -68,23 +68,28 @@
   "plan": {
     "free": {
       "name": "Free",
-      "description": "Drafts with your own AI: a local model or your own key. Your data is stored on your device; drafts go only to the AI you pick. With an account you also get 20 drafts from YOVLO's AI, once, no card. They send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to it."
+      "short": "Drafts with your own AI. An account adds 20 free drafts from YOVLO's AI, once, no card.",
+      "description": "Your data is stored on your device; drafts go only to the AI you pick. The 20 free drafts send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to YOVLO's AI."
     },
     "premium": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to YOVLO's AI.",
+      "short": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up.",
+      "description": "Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to YOVLO's AI.",
       "badge": "No setup needed"
     },
     "enterprise": {
       "name": "YOVLO Plus",
-      "description": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up. Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to YOVLO's AI."
-    }
+      "short": "Everything in Free, plus drafts from YOVLO Cloud: no model or key to set up.",
+      "description": "Cloud drafts send names, profile text, recent chat text, notes, date plans, and your own goal, deal-breakers, profile, handles and writing style to YOVLO's AI."
+    },
+    "sent": "What the AI receives"
   },
   "feature": {
     "ownAi": "AI drafts with a local model or your own key",
     "onDevice": "Names, chats and places are stored on your device and never synced",
     "sync": "Opt-in sync of goals, dates and activity counts",
-    "yovloCloudAi": "AI drafts with no setup after the 20 free ones (YOVLO Cloud)"
+    "yovloCloudAi": "AI drafts with no setup after the 20 free ones (YOVLO Cloud)",
+    "weeklyDates": "Your confirmed dates, week by week"
   },
   "error": {
     "checkout": "An error occurred while checking out.",

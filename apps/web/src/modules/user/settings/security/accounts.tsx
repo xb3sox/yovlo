@@ -25,14 +25,8 @@ import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
 import { SocialIcons } from "~/modules/auth/form/social-providers";
 import { auth } from "~/modules/auth/lib/api";
-import {
-  SettingsCard,
-  SettingsCardContent,
-  SettingsCardDescription,
-  SettingsCardFooter,
-  SettingsCardHeader,
-  SettingsCardTitle,
-} from "~/modules/common/layout/dashboard/settings-card";
+
+import { SettingsDetails } from "../rows";
 
 import type { SocialProvider } from "@workspace/auth";
 
@@ -85,120 +79,99 @@ export const Accounts = () => {
   });
 
   return (
-    <SettingsCard>
-      <SettingsCardHeader>
-        <SettingsCardTitle>{t("account.accounts.title")}</SettingsCardTitle>
-        <SettingsCardDescription>
-          {t("account.accounts.description")}
-        </SettingsCardDescription>
-      </SettingsCardHeader>
+    <SettingsDetails
+      title={t("account.accounts.title")}
+      description={t("account.accounts.description")}
+    >
+      {isLoading && <Skeleton className="h-24" />}
 
-      <SettingsCardContent className="space-y-4">
-        {isLoading && <Skeleton className="h-24" />}
+      {socials.length > 0 && !isLoading && (
+        <ul className="overflow-hidden rounded-md border">
+          {socials.map((social) => {
+            const provider = social.providerId as SocialProvider;
+            const Icon = SocialIcons[provider];
 
-        {socials.length > 0 && !isLoading && (
-          <ul className="overflow-hidden rounded-md border">
-            {socials.map((social) => {
-              const provider = social.providerId as SocialProvider;
-              const Icon = SocialIcons[provider];
+            return (
+              <li
+                key={social.id}
+                className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
+              >
+                <Icon className="size-8" />
 
-              return (
-                <li
-                  key={social.id}
-                  className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
-                >
-                  <Icon className="size-8" />
-
-                  <div className="mr-auto flex flex-col">
-                    <span className="text-sm font-medium capitalize">
-                      {provider}
-                    </span>
-                    <span className="text-muted-foreground text-xs">
-                      {t("account.accounts.connectedAt", {
-                        date: social.updatedAt.toLocaleDateString(
-                          intlLocale(i18n.language),
-                        ),
-                      })}
-                    </span>
-                  </div>
-
-                  <ConfirmModal
-                    provider={provider}
-                    onConfirm={() =>
-                      disconnect.mutate({ accountId: social.id })
-                    }
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={accounts.length === 1 || disconnect.isPending}
-                      >
-                        <span className="sr-only">
-                          {t("account.accounts.disconnect.cta", {
-                            provider,
-                          })}
-                        </span>
-                        {disconnect.isPending &&
-                        disconnect.variables.accountId === social.id ? (
-                          <Spinner className="size-4" />
-                        ) : (
-                          <Icons.Trash className="size-4" />
-                        )}
-                      </Button>
-                    }
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        {missing.length > 0 && !isLoading && (
-          <div className="flex flex-col items-start gap-3 rounded-md border border-dashed px-4 py-3">
-            <div className="flex items-center justify-center gap-1">
-              <Icons.Plus className="size-4" />
-              <span className="text-sm font-medium">{t("addNew")}</span>
-            </div>
-
-            <hr className="bg-border w-full" />
-            <div className="flex flex-wrap gap-2">
-              {missing.map((provider) => {
-                const Icon = SocialIcons[provider];
-
-                return (
-                  <Button
-                    variant="outline"
-                    className="gap-2 px-3 capitalize"
-                    key={provider}
-                    disabled={connect.isPending}
-                    onClick={() =>
-                      connect.mutate({
-                        provider,
-                        callbackURL:
-                          pathsConfig.dashboard.user.settings.security,
-                        errorCallbackURL: pathsConfig.auth.error,
-                      })
-                    }
-                  >
-                    {connect.isPending &&
-                    connect.variables.provider === provider ? (
-                      <Spinner className="size-6" />
-                    ) : (
-                      <Icon className="size-6" />
-                    )}
+                <div className="mr-auto flex flex-col">
+                  <span className="text-sm font-medium capitalize">
                     {provider}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </SettingsCardContent>
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("account.accounts.connectedAt", {
+                      date: social.updatedAt.toLocaleDateString(
+                        intlLocale(i18n.language),
+                      ),
+                    })}
+                  </span>
+                </div>
 
-      <SettingsCardFooter>
-        <span>{t("account.accounts.info")}</span>
-      </SettingsCardFooter>
-    </SettingsCard>
+                <ConfirmModal
+                  provider={provider}
+                  onConfirm={() => disconnect.mutate({ accountId: social.id })}
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={accounts.length === 1 || disconnect.isPending}
+                    >
+                      <span className="sr-only">
+                        {t("account.accounts.disconnect.cta", {
+                          provider,
+                        })}
+                      </span>
+                      {disconnect.isPending &&
+                      disconnect.variables.accountId === social.id ? (
+                        <Spinner className="size-4" />
+                      ) : (
+                        <Icons.Trash className="size-4" />
+                      )}
+                    </Button>
+                  }
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {missing.length > 0 && !isLoading && (
+        <div className="flex flex-wrap gap-2">
+          {missing.map((provider) => {
+            const Icon = SocialIcons[provider];
+
+            return (
+              <Button
+                variant="outline"
+                className="gap-2 px-3 capitalize"
+                key={provider}
+                disabled={connect.isPending}
+                onClick={() =>
+                  connect.mutate({
+                    provider,
+                    callbackURL: pathsConfig.dashboard.user.settings.index,
+                    errorCallbackURL: pathsConfig.auth.error,
+                  })
+                }
+              >
+                {connect.isPending &&
+                connect.variables.provider === provider ? (
+                  <Spinner className="size-6" />
+                ) : (
+                  <Icon className="size-6" />
+                )}
+                {provider}
+              </Button>
+            );
+          })}
+        </div>
+      )}
+    </SettingsDetails>
   );
 };
 

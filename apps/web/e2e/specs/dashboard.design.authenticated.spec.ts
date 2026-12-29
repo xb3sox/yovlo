@@ -42,6 +42,11 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     },
   });
   expect(response.ok()).toBe(true);
+  const total = (label: string) =>
+    page
+      .locator("dl > div")
+      .filter({ has: page.getByText(label, { exact: true }) })
+      .locator("dd");
   for (const size of [
     { width: 320, height: 780 },
     { width: 390, height: 844 },
@@ -60,6 +65,9 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await expect(
       page.getByRole("heading", { name: /Last synced/ }),
     ).toBeVisible();
+    await expect(
+      page.getByText("Linked to the extension", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText(/Data may be out of date/)).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Open Tinder" }),
@@ -69,57 +77,11 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await expect(
       page.getByText("Upcoming dates", { exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("group", { name: "Activity over time" }),
-    ).toBeVisible();
-    await expect(
-      page.locator("[data-slot=chart] .recharts-surface").first(),
-    ).toBeVisible();
-    await page
-      .locator(".recharts-bar-rectangle")
-      .filter({ visible: true })
-      .first()
-      .hover();
-    await expect(page.locator(".recharts-tooltip-wrapper")).toBeVisible();
-    await page.mouse.move(0, 0);
-    const activityChart = page.getByRole("group", {
-      name: "Activity over time",
-      exact: true,
-    });
-    if (size.width < 640) {
-      const metric = activityChart.getByRole("combobox");
-      await expect(metric).toHaveValue("sent");
-      await metric.selectOption("dates");
-      await expect(
-        activityChart.getByRole("columnheader", {
-          name: "Confirmed dates",
-          exact: true,
-        }),
-      ).toHaveCount(1);
-      await metric.selectOption("all");
-    } else {
-      await activityChart
-        .getByRole("button", { name: "Messages", exact: true })
-        .click();
-      await expect(
-        activityChart.getByRole("button", { name: "Messages", exact: true }),
-      ).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        activityChart.getByRole("columnheader", {
-          name: "Confirmed dates",
-          exact: true,
-        }),
-      ).toHaveCount(0);
-      await activityChart
-        .getByRole("button", { name: "All", exact: true })
-        .click();
-    }
-    await expect(
-      activityChart.getByRole("columnheader", {
-        name: "Confirmed dates",
-        exact: true,
-      }),
-    ).toHaveCount(1);
+    // Likes are not messages: 23 of the 38 entries were sent, one is a date.
+    await expect(total("Messages")).toHaveText("23");
+    await expect(total("Confirmed dates")).toHaveText("1");
+    const plan = page.getByRole("link", { name: /Free drafts left/ });
+    await expect(plan).toHaveAttribute("href", "/dashboard/settings/billing");
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
     );
@@ -127,7 +89,7 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await dismissPreviewConsent(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     if (size.width === 1440) {
-      const rect = await activityChart.boundingBox();
+      const rect = await plan.boundingBox();
       expect(rect && rect.y + rect.height <= size.height).toBe(true);
     }
     await page.screenshot({
@@ -202,13 +164,22 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     await (await page.request.get(`${baseURL}/api/yovlo/sync`)).json(),
   ).toBeNull();
   await page.goto("/dashboard");
-  await expect(
-    page.getByText("Nothing synced yet", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Not linked yet", { exact: true })).toBeVisible();
   await dismissPreviewConsent(page);
   await page.screenshot({
     path: testInfo.outputPath("dashboard-empty.png"),
     fullPage: true,
     animations: "disabled",
+  });
+  // The extension links it: the page finds out by itself.
+  const linked = await page.request.put(`${baseURL}/api/yovlo/sync`, {
+    data: { goal: null, dates: [], activity: [] },
+  });
+  expect(linked.ok()).toBe(true);
+  await expect(
+    page.getByText("Linked to the extension", { exact: true }),
+  ).toBeVisible({ timeout: 20_000 });
+  await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+    headers: { Origin: baseURL! },
   });
 });

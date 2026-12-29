@@ -13,27 +13,18 @@ import { Input } from "@workspace/ui-web/input";
 import { Spinner } from "@workspace/ui-web/spinner";
 import { toast } from "@workspace/ui-web/toast";
 
-import {
-  SettingsCard,
-  SettingsCardContent,
-  SettingsCardDescription,
-  SettingsCardFooter,
-  SettingsCardHeader,
-  SettingsCardTitle,
-} from "~/modules/common/layout/dashboard/settings-card";
 import { SubmitButton } from "~/modules/common/submit-button";
 import { useEarlyInput } from "~/modules/common/use-early-input";
 import { onPromise } from "~/utils";
 
 import { user } from "../../lib/api";
-import { useSettingsDraft, type OnDraftChange } from "../draft-state";
+import { useSettingsDraft } from "../draft-state";
+import { SettingsRow } from "../rows";
 
 import type { User } from "@workspace/auth";
 
 interface EditNameProps {
   readonly user: User;
-  readonly compact?: boolean;
-  readonly onDraftChange?: OnDraftChange;
 }
 
 export const EditName = memo<EditNameProps>((props) => {
@@ -56,81 +47,64 @@ export const EditName = memo<EditNameProps>((props) => {
     },
   });
 
-  useSettingsDraft(
+  const onDraftChange = useSettingsDraft(
     "name",
     form.formState.isDirty,
     form.formState.isSubmitting || updateUser.isPending,
-    props.onDraftChange,
   );
 
   return (
-    <SettingsCard
-      className={
-        props.compact
-          ? "sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-4"
-          : undefined
-      }
+    <SettingsRow
+      label={t("name")}
+      htmlFor="user-edit-name"
+      className="max-sm:flex-col max-sm:items-start max-sm:gap-2"
     >
-      <SettingsCardHeader
-        className={props.compact ? "min-w-0 sm:row-span-2" : undefined}
+      <form
+        ref={ref}
+        method="post"
+        className="flex min-w-0 flex-1 items-start justify-end gap-2 max-sm:w-full"
+        id="user-edit-name-form"
+        onSubmit={onPromise(
+          form.handleSubmit((data) => updateUser.mutateAsync(data)),
+        )}
       >
-        <SettingsCardTitle>{t("name")}</SettingsCardTitle>
-        <SettingsCardDescription>
-          {t("account.name.edit.description")}
-        </SettingsCardDescription>
-      </SettingsCardHeader>
-      <SettingsCardContent className={props.compact ? "min-w-0" : undefined}>
-        <form
-          ref={ref}
-          method="post"
-          id="user-edit-name-form"
-          onSubmit={onPromise(
-            form.handleSubmit((data) => updateUser.mutateAsync(data)),
+        <Controller
+          name="name"
+          control={form.control}
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid} className="sm:max-w-xs">
+              <Input
+                {...field}
+                onChange={(event) => {
+                  field.onChange(event);
+                  onDraftChange?.(
+                    "name",
+                    event.currentTarget.value === props.user.name
+                      ? "clean"
+                      : "dirty",
+                  );
+                }}
+                id="user-edit-name"
+                autoComplete="name"
+                spellCheck={false}
+                required
+                minLength={2}
+                maxLength={32}
+                type="text"
+                disabled={form.formState.isSubmitting}
+                className="w-full"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
-        >
-          <Controller
-            name="name"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <Input
-                  {...field}
-                  onChange={(event) => {
-                    field.onChange(event);
-                    props.onDraftChange?.(
-                      "name",
-                      event.currentTarget.value === props.user.name
-                        ? "clean"
-                        : "dirty",
-                    );
-                  }}
-                  id="user-edit-name"
-                  aria-label={t("common:name")}
-                  autoComplete="name"
-                  spellCheck={false}
-                  required
-                  minLength={2}
-                  maxLength={32}
-                  type="text"
-                  disabled={form.formState.isSubmitting}
-                  className="max-w-xs"
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-        </form>
-      </SettingsCardContent>
-
-      <SettingsCardFooter className={props.compact ? "justify-end" : undefined}>
-        {!props.compact && t("account.name.edit.info")}
+        />
         <SubmitButton
           form="user-edit-name-form"
           size="sm"
           isReady={isReady}
+          // Nothing to save: out of sight, and Enter still sends nothing.
+          className={form.formState.isDirty ? "h-11" : "hidden"}
           disabled={form.formState.isSubmitting || !form.formState.isDirty}
         >
           {form.formState.isSubmitting ? (
@@ -139,8 +113,8 @@ export const EditName = memo<EditNameProps>((props) => {
             t("save")
           )}
         </SubmitButton>
-      </SettingsCardFooter>
-    </SettingsCard>
+      </form>
+    </SettingsRow>
   );
 });
 
