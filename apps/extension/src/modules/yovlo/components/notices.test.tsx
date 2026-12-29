@@ -9,6 +9,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { AiNeedContext } from "../lib/ai-need";
 import { checkDone } from "../lib/checked.fake";
+import { fakeLocks } from "../lib/locks.fake";
 import { MODES, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
 import { Notices } from "./panel/notices";
@@ -38,8 +39,14 @@ vi.mock("@workspace/i18n", async (original) => ({
 vi.mock("../lib/secrets", () => import("../lib/secrets.fake"));
 vi.mock("../lib/account", async (original) => ({
   ...(await original<object>()),
-  useAccount: () => ({ user: null, cloudAi: false }),
+  useAccount: () => ({ user: signedIn.user, cloudAi: false }),
+  useSignedIn: () => ({ user: signedIn.user, isOffline: false }),
 }));
+vi.mock("~/config/app", async (original) => {
+  const { appConfig } = await original<{ appConfig: object }>();
+  return { appConfig: { ...appConfig, url: "https://yovlo.test" } };
+});
+const signedIn = vi.hoisted(() => ({ user: null as { id: string } | null }));
 
 const nav: Nav = {
   detail: null,
@@ -237,5 +244,66 @@ describe("one notice at a time, safety first", () => {
   it("keeps how YOVLO is doing off the other screens", async () => {
     await show({ automation: { paused: true } }, { isHome: false });
     expect(shown()).toEqual([]);
+  });
+
+  describe("the offer to link the dashboard", () => {
+    const DASHBOARD = "https://yovlo.test/dashboard";
+    const offer = () => host.textContent.includes(en.settings.syncOffer);
+    const press = async (name: string) => {
+      const el = [...host.querySelectorAll("button")].find((b) =>
+        [b.textContent, b.ariaLabel].includes(name),
+      );
+      await act(async () => el?.click());
+      await wait(500);
+    };
+    beforeEach(() => {
+      signedIn.user = { id: "user-1" };
+      vi.stubGlobal(
+        "navigator",
+        Object.assign(Object.create(navigator), { locks: fakeLocks() }),
+      );
+      tinderTabs([DASHBOARD]);
+    });
+    afterEach(() => {
+      signedIn.user = null;
+    });
+
+    it("syncs only after the tap, and says what goes up", async () => {
+      await show();
+      expect(offer()).toBe(true);
+      expect(host.textContent).toContain(en.settings.syncDesc);
+      expect((await storage.getSettings()).cloudSync).toBe(false);
+      await press(en.settings.syncOn);
+      expect(await storage.getSettings()).toMatchObject({
+        cloudSync: true,
+        cloudSyncFor: "user-1",
+      });
+      expect(offer()).toBe(false);
+    });
+
+    it("stays closed", async () => {
+      await show();
+      await press(en.account.dismiss);
+      expect(offer()).toBe(false);
+      expect((await storage.getSettings()).cloudSync).toBe(false);
+      expect(await browserStorage.getItem("local:syncOfferClosed")).toBe(true);
+    });
+
+    it.each([
+      ["another page is open", {}, ["https://yovlo.test/pricing"]],
+      ["another site is open", {}, ["https://example.com/dashboard"]],
+      ["the draft needs an AI first", { aiOk: false }, [DASHBOARD]],
+      ["sync was turned off by hand", { syncOfferClosed: true }, [DASHBOARD]],
+    ])("is not there while %s", async (_, more, tabs) => {
+      tinderTabs(tabs);
+      await show(more);
+      expect(offer()).toBe(false);
+    });
+
+    it("is not there without an account", async () => {
+      signedIn.user = null;
+      await show();
+      expect(offer()).toBe(false);
+    });
   });
 });

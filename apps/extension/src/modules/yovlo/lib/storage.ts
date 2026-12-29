@@ -682,6 +682,8 @@ export const KEYS = {
   swipeNotice: "swipeNotice",
   /** Some messages went out by themselves and now ask first (see oneSwitch). */
   repliesNotice: "repliesNotice",
+  /** The offer to sync was closed, or sync was turned off by hand: never again. */
+  syncOfferClosed: "syncOfferClosed",
   /**
    * Set by the Tinder tab's DOM canary; applied like the automation kill
    * switch on every settings read. Cleared once Tinder reads fine again.
@@ -1093,6 +1095,7 @@ export const storage = {
   setCopilotNotice: (on: boolean) => set(KEYS.copilotNotice, on),
   setSwipeNotice: (on: boolean) => set(KEYS.swipeNotice, on),
   setRepliesNotice: (on: boolean) => set(KEYS.repliesNotice, on),
+  closeSyncOffer: () => set(KEYS.syncOfferClosed, true),
   getTinderChanged: () => get<TinderChanged | null>(KEYS.tinderChanged, null),
   /** Writes only on a change, so a tick every few seconds costs no storage event. */
   setTinderChanged: async (changed: TinderChanged | null) => {

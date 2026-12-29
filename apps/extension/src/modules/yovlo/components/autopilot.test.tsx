@@ -46,10 +46,11 @@ vi.mock("../lib/account", async (original) => ({
   useAccount: () => ({ user: null, cloudAi: false }),
 }));
 
+const opened: unknown[] = [];
 const nav: Nav = {
   detail: null,
   home: () => undefined,
-  open: () => undefined,
+  open: (detail) => void opened.push(detail),
   back: () => undefined,
 };
 const READY = {
@@ -111,7 +112,9 @@ const dock = () => host.querySelector("[data-dock] button")?.textContent;
 /** The sheet opens over the page, outside of it. */
 const sheet = () => document.querySelector('[data-slot="sheet-content"]');
 const button = (name: string) =>
-  [...document.querySelectorAll("button")].find((b) => b.textContent === name);
+  [...document.querySelectorAll("button")].find(
+    (b) => b.textContent.trim() === name,
+  );
 const click = async (el?: HTMLElement | null) => {
   await act(async () => el?.click());
   await wait(500);
@@ -299,9 +302,10 @@ describe("the Autopilot page", () => {
 
   it("without an AI for it, replies can't go on but can go off", async () => {
     await show(MODES.copilot, { canSendAlone: false });
-    expect(replies()?.closest("label")?.textContent).toContain(
-      en.autopilot.needsAi,
-    );
+    // Why is said once, with a way on.
+    expect(host.textContent?.split(en.autopilot.needsAi)).toHaveLength(2);
+    await click(button(en.ai.connect));
+    expect(opened).toEqual([{ screen: "settings", page: "ai" }]);
     await click(replies());
     expect(sheet()).toBeNull();
     await show(MODES.autopilot, { canSendAlone: false });

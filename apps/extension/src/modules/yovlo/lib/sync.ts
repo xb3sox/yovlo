@@ -119,7 +119,11 @@ export const setCloudSync = async (userId: string, cloudSync: boolean) => {
   await rememberOlderCopy(userId);
   await addMark(CLOUD_MARKS.copies, userId);
   if (cloudSync) await dropMark(CLOUD_MARKS.pending, userId);
-  else await addMark(CLOUD_MARKS.pending, userId);
+  else {
+    await addMark(CLOUD_MARKS.pending, userId);
+    // Turned off by hand: not offered again.
+    await storage.closeSyncOffer();
+  }
   syncStatus.ok();
   await storage.setSettings({
     cloudSync,
