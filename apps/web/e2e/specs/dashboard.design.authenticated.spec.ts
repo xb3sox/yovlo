@@ -43,6 +43,7 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
     "Synthetic snapshot requires the local test server",
   );
+  test.slow(); // nine page loads: over 20 s in Firefox and WebKit
   const response = await page.request.put(`${baseURL}/api/yovlo/sync`, {
     data: snapshot(),
   });

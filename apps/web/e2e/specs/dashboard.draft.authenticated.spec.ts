@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import { dismissPreviewConsent } from "../helpers/preview-consent";
 
+import type { Route } from "@playwright/test";
+
 test("settings asks before a link leaves unsaved text", async ({
   page,
   baseURL,
@@ -70,6 +72,100 @@ test("settings asks before a link leaves unsaved text", async ({
   await expect(page).toHaveURL(/\/dashboard$/);
   await settings.click();
   await expect(email).toHaveValue(originalEmail);
+});
+
+test("Back asks too, and the open page's own link changes nothing", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+    "Local synthetic user only",
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard");
+  await dismissPreviewConsent(page);
+  const nav = page.locator('[data-slot="sidebar-content"]');
+  const settings = nav.getByRole("link", { name: "Settings", exact: true });
+  const name = page.locator("#user-edit-name");
+  const dialog = page.getByRole("dialog");
+  const goBack = () => page.evaluate(() => window.history.back());
+  await settings.click();
+  await expect(
+    page.getByRole("button", { name: "العربية", exact: true }),
+  ).toBeEnabled();
+  const originalName = await name.inputValue();
+  await name.click();
+  await page.keyboard.type("x");
+  const draft = await name.inputValue();
+
+  await settings.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(name).toHaveValue(draft);
+
+  await goBack();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Discard unsaved changes?",
+  );
+  await dialog.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
+  await expect(name).toHaveValue(draft);
+
+  page.once("dialog", (question) => question.accept());
+  // A new visit: after one stopped Back, WebKit's next one goes a page too far.
+  await page.goto("/dashboard");
+  await settings.click();
+  await expect(name).toHaveValue(originalName);
+  await name.click();
+  await page.keyboard.type("x");
+  await goBack();
+  await dialog.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(dialog).toHaveCount(0);
+  await settings.click();
+  await expect(name).toHaveValue(originalName);
+});
+
+test("a question about a draft that was saved does not come back", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+    "Local synthetic user only",
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/settings");
+  await dismissPreviewConsent(page);
+  const name = page.locator("#user-edit-name");
+  const dialog = page.getByRole("dialog");
+  await expect(
+    page.getByRole("button", { name: "العربية", exact: true }),
+  ).toBeEnabled();
+  const saves: Route[] = [];
+  await page.route("**/api/auth/update-user", (route) => {
+    saves.push(route);
+  });
+  await name.click();
+  await page.keyboard.type("x");
+  await page.keyboard.press("Enter");
+  await page
+    .locator('[data-slot="sidebar-content"]')
+    .getByRole("link", { name: "Home", exact: true })
+    .click();
+  await expect(dialog).toBeVisible();
+  expect(saves).toHaveLength(1);
+  await saves[0]?.continue();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "العربية", exact: true }),
+  ).toBeEnabled();
+  await name.click();
+  await page.keyboard.type("y");
+  await expect(
+    page.getByRole("button", { name: "العربية", exact: true }),
+  ).toBeDisabled();
+  await expect(dialog).toHaveCount(0);
 });
 
 test("a refresh asks too while something is unsaved", async ({

@@ -26,6 +26,9 @@ const CLEAN: Record<DraftField, DraftState> = {
   password: "clean",
 };
 
+const isHeldBy = (drafts: Record<DraftField, DraftState>) =>
+  Object.values(drafts).some((state) => state !== "clean");
+
 /** Where a click leads in this tab; null: nowhere else. */
 const destinationOf = (event: React.MouseEvent): URL | null => {
   if (
@@ -51,7 +54,7 @@ const destinationOf = (event: React.MouseEvent): URL | null => {
     : null;
 };
 
-/** Asks before a link leaves text that is typed and not saved. */
+/** Asks before a link or the Back button leaves text that is typed and not saved. */
 export const DraftGuard = ({ children }: { children: React.ReactNode }) => {
   const { t } = useTranslation("dashboard");
   const router = useRouter();
@@ -63,7 +66,9 @@ export const DraftGuard = ({ children }: { children: React.ReactNode }) => {
 
   const states = Object.values(drafts);
   const isSaving = states.includes("saving");
-  const isHeld = isSaving || states.includes("dirty");
+  const isHeld = isHeldBy(drafts);
+  // Saved in the meantime: the next draft starts without an old question.
+  if (!isHeld && destination) setDestination(null);
   const onChange = useCallback<OnDraftChange>((field, state) => {
     latest.current = { ...latest.current, [field]: state };
     setDrafts((previous) =>
@@ -77,7 +82,25 @@ export const DraftGuard = ({ children }: { children: React.ReactNode }) => {
     if (!isHeld) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    // Back and Forward stay in the page, so no beforeunload. A browser that
+    // can't stop them moves on without asking.
+    const history = "navigation" in window ? window.navigation : undefined;
+    const onNavigate = (event: NavigateEvent) => {
+      if (
+        event.navigationType !== "traverse" ||
+        !event.cancelable ||
+        event.hashChange ||
+        !isHeldBy(latest.current)
+      )
+        return;
+      event.preventDefault();
+      setDestination(new URL(event.destination.url));
+    };
+    history?.addEventListener("navigate", onNavigate);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      history?.removeEventListener("navigate", onNavigate);
+    };
   }, [isHeld]);
 
   const discard = () => {
@@ -86,6 +109,7 @@ export const DraftGuard = ({ children }: { children: React.ReactNode }) => {
     latest.current = CLEAN;
     setDrafts(CLEAN);
     setDestination(null);
+    // After Back too: Safari can't go to a place in the history it was kept from.
     if (destination.origin === window.location.origin)
       router.push(destination.pathname + destination.search + destination.hash);
     else window.location.assign(destination.href);
@@ -97,20 +121,25 @@ export const DraftGuard = ({ children }: { children: React.ReactNode }) => {
         className="contents"
         // Before Next.js or the browser follows the link.
         onClickCapture={(event) => {
-          if (Object.values(latest.current).every((state) => state === "clean"))
-            return;
-          const leadsTo = destinationOf(event);
-          if (!leadsTo) return;
+          if (!isHeldBy(latest.current)) return;
+          const url = destinationOf(event);
+          if (!url) return;
+          const { origin, pathname, search } = window.location;
+          const isSamePage =
+            url.origin === origin &&
+            url.pathname === pathname &&
+            url.search === search;
+          if (isSamePage && url.hash) return;
           event.preventDefault();
           event.stopPropagation();
-          setDestination(leadsTo);
+          // Already here: nothing to leave, and nothing to lose.
+          if (!isSamePage) setDestination(url);
         }}
       >
         {children}
       </div>
-      {/* Saved in the meantime: nothing left to ask. */}
       <Dialog
-        open={destination !== null && isHeld}
+        open={destination !== null}
         onOpenChange={(isOpen) => {
           if (!isOpen) setDestination(null);
         }}
