@@ -40,7 +40,7 @@ interface BaseLayoutProps {
 }
 
 export const BaseLayout = ({ children, locale }: BaseLayoutProps) => {
-  if (locale === "ar") preloadArabicFont();
+  if (locale === "xx") preloadArabicFont();
 
   return (
     <html

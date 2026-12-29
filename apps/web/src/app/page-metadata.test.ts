@@ -11,6 +11,8 @@ import { generateMetadata as welcome } from "./[locale]/(marketing)/welcome/page
 import { generateMetadata as notFound } from "./global-not-found";
 import sitemap from "./sitemap";
 
+// Nothing here reads the database or a key.
+vi.hoisted(() => vi.stubEnv("SKIP_ENV_VALIDATION", "1"));
 const pathname = vi.hoisted(() => vi.fn<() => string>());
 
 vi.mock("~/config/app", () => ({
