@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "../fixtures/extension";
 import { expectNoA11yViolations } from "../helpers/a11y";
+import { savePanelOnly } from "../helpers/region";
 
 // The browser's own AI writes English and never Arabic: the Arabic chat says
 // so and leads to another AI.
@@ -45,6 +46,9 @@ for (const locale of ["en", "ar"] as const)
         person("m-en", "Lea", "Off to the beach tomorrow, you?"),
       ],
     });
+    // The panel's own first save may have put this back to Auto, which also
+    // looks for Ollama: seconds longer than this test waits.
+    await savePanelOnly(page, { aiProvider: "builtin" });
     await page.reload();
 
     await page.locator('[data-match="m-ar"]').click();
