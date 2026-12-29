@@ -69,15 +69,19 @@ export const mergeThread = (
   const text = mergeMessages(read.filter(isText), visible.filter(isText));
   const gifs = visible.filter(isGif);
   // What the list said stays while the thread, which may still be loading,
-  // shows nothing newer. After that the thread knows better.
+  // has not got that far. Older lines it never showed go.
   const known = read.filter(isText);
-  const hasNews =
-    text.length > Math.max(0, indexOfRun(text, known)) + known.length ||
-    gifs.length > read.filter(isGif).length;
-  const waiting = hasNews ? [] : before.filter((m) => m.fromList);
+  const news = [
+    ...text.slice(Math.max(0, indexOfRun(text, known)) + known.length),
+    ...gifs.slice(read.filter(isGif).length),
+  ];
+  const listed = before.filter((m) => m.fromList);
+  const shown = listed.findLastIndex((m) => news.some((n) => isLine(n, m)));
+  const waiting = news.length && shown < 0 ? [] : listed.slice(shown + 1);
   const messages = visible.length ? [...text, ...gifs, ...waiting] : before;
   const changed =
-    messages.length !== before.length || !sameEnd(messages, before);
+    messages.length !== before.length ||
+    messages.some((m, i) => !same(m, before[i]!));
 
   return withTriage(
     {

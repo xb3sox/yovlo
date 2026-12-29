@@ -21,21 +21,24 @@ export const tinderTab = async () =>
   ).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
 
 /**
- * False when the Tinder tab stopped answering: YOVLO was updated or installed
- * after it opened, or the browser put it to sleep. Only a refresh helps.
+ * The Tinder tab that stopped answering, if it did: YOVLO was updated or
+ * installed after it opened, or the browser put it to sleep. Only a refresh
+ * helps.
  */
-export const isTinderListening = async () => {
+export const silentTinder = async () => {
   const tab = await tinderTab();
-  if (tab?.id === undefined || tab.status === "loading") return true;
-  return Promise.race([
+  if (tab?.id === undefined || tab.status === "loading") return null;
+  const listens = await Promise.race([
     sendMessage(Message.PING, undefined, tab.id).catch(() => false),
     new Promise<false>((r) => setTimeout(() => r(false), 2500)),
   ]);
+  return listens ? null : tab.id;
 };
 
+/** Asked again first: the tab in use may be another one by now, and fine. */
 export const refreshTinder = async () => {
-  const tab = await tinderTab();
-  if (tab?.id !== undefined) await chrome.tabs.reload(tab.id);
+  const id = await silentTinder();
+  if (id !== null) await chrome.tabs.reload(id);
 };
 
 const openTinder = async (path: string) => {

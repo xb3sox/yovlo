@@ -230,6 +230,21 @@ describe("one notice at a time, safety first", () => {
   };
   const reload = vi.fn<(id: number) => Promise<void>>(() => Promise.resolve());
 
+  it("Refresh leaves a Tinder tab that answers alone", async () => {
+    reload.mockClear();
+    tinderAnswers(false);
+    await show();
+    // Another Tinder tab, a healthy one, was used in the meantime.
+    tinderAnswers(true);
+    const button = [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === en.status.refresh,
+    );
+    expect(button).toBeDefined();
+    await act(async () => button?.click());
+    await wait(100);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])(
     "a silent Tinder tab gets a refresh button (on Chats: %s)",
     async (isHome) => {

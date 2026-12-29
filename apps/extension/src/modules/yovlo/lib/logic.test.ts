@@ -780,6 +780,35 @@ describe("a new message in Tinder's list, in a chat opened before", () => {
     expect(list(settled, liked)).toBe(settled);
   });
 
+  it("the newest line stays while the thread shows only the one before", () => {
+    const two = list(
+      list(saved, line("them", "You around?")),
+      line("them", "Tell me!"),
+    );
+    const half = [me("hi"), them("hey"), them("You around?")];
+    const opened = mergeThread(two, sam, half, NOW);
+    expect(opened.messages.map((m) => m.content)).toEqual([
+      "hi",
+      "hey",
+      "You around?",
+      "Tell me!",
+    ]);
+    const all = [...half, them("Tell me!")];
+    expect(mergeThread(opened, sam, all, NOW).messages).toEqual(all);
+  });
+
+  it("a draft goes when the thread shows a message the list missed", () => {
+    const two = list(
+      list(saved, line("them", "Sam liked your message")),
+      line("them", "Tell me!"),
+    );
+    const drafted = { ...two, draft: { text: "Sure", at: NOW } };
+    const read = [me("hi"), them("hey"), them("You free?"), them("Tell me!")];
+    const opened = mergeThread(drafted, sam, read, NOW);
+    expect(opened.messages).toEqual(read);
+    expect(opened.draft).toBeUndefined();
+  });
+
   it("an older line never lands behind a newer message", () => {
     const liked = list(saved, line("them", "Sam liked your message"));
     const next = list(liked, line("them", "You around?"));

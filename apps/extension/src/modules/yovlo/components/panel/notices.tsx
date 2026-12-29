@@ -34,7 +34,7 @@ import { AI_NEED_TEXT, AiNotice } from "./ai-notice";
 import { AutoHoldBar } from "./auto-hold";
 import { Card, HIT, useNav } from "./kit";
 import { useHold } from "./pause";
-import { isTinderListening, openChat, refreshTinder } from "./shared";
+import { openChat, refreshTinder, silentTinder } from "./shared";
 
 import type { ReactNode } from "react";
 
@@ -66,8 +66,8 @@ const useTinderSilent = () => {
   useEffect(() => {
     let isOn = true;
     const check = async () => {
-      const listens = await isTinderListening();
-      if (isOn) setIsSilent(!listens);
+      const id = await silentTinder();
+      if (isOn) setIsSilent(id !== null);
     };
     void check();
     const timer = setInterval(() => void check(), PING_EVERY_MS);
