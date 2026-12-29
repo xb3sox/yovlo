@@ -14,6 +14,8 @@ export interface WebhookCallbacks {
   onSubscriptionUpdated?: (subscriptionId: string) => Promise<void> | void;
   onSubscriptionDeleted?: (subscriptionId: string) => Promise<void> | void;
   onEvent?: (event: unknown) => Promise<void> | void;
+  /** Someone pays for a price that no plan has: they get nothing for it. */
+  onUnknownPrice?: (error: Error) => void;
 }
 
 /** A subscription as the provider has it now. */

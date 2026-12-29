@@ -54,6 +54,7 @@ export const getActivePlan = <
     status: SubscriptionStatus;
     variantId: string;
     trialEndsAt?: Date | string | null;
+    periodEndsAt?: Date | string | null;
   },
   Order extends { status: PaymentStatus; variantId: string },
   Summary extends {
@@ -81,7 +82,8 @@ export const getActivePlan = <
       (subscription) =>
         subscription?.status &&
         isSubscriptionActive(subscription) &&
-        !isTrialOver(subscription),
+        !isTrialOver(subscription) &&
+        !isLapsed(subscription),
     )
     .map((subscription) => subscription?.variantId)
     .filter(Boolean);
@@ -123,6 +125,17 @@ const isTrialOver = (subscription: {
   subscription.status === SubscriptionStatus.TRIALING &&
   !!subscription.trialEndsAt &&
   new Date(subscription.trialEndsAt).getTime() < Date.now();
+
+/**
+ * A renewal arrives when the paid period ends, and Stripe tries again for
+ * three days if we miss it (docs.stripe.com/webhooks#automatic-retries). None
+ * after five: the end of the plan was missed, so it grants nothing.
+ */
+const RENEWAL_GRACE_MS = 5 * 24 * 60 * 60_000;
+
+const isLapsed = ({ periodEndsAt }: { periodEndsAt?: Date | string | null }) =>
+  !!periodEndsAt &&
+  new Date(periodEndsAt).getTime() + RENEWAL_GRACE_MS < Date.now();
 
 export const getHigherPlans = (planId: BillingPlan) => {
   const idx = findPlanIndexById(planId);
