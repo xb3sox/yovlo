@@ -183,7 +183,8 @@ const useStatus = (
         }
       />
     );
-  if (isSilent && !away)
+  // Before "Log in": a silent tab can't take that note back.
+  if (isSilent && away !== "coaching")
     return (
       <Notice
         icon={<Icons.RefreshCw />}

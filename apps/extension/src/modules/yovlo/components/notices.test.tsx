@@ -230,6 +230,21 @@ describe("one notice at a time, safety first", () => {
   };
   const reload = vi.fn<(id: number) => Promise<void>>(() => Promise.resolve());
 
+  it("a silent tab's old logged-out note does not hide Refresh", async () => {
+    tinderAnswers(false);
+    vi.spyOn(fakeBrowser.tabs, "query").mockImplementation((() =>
+      Promise.resolve([
+        { id: 7, url: "https://tinder.com/", status: "complete" },
+      ])) as never);
+    vi.stubGlobal("chrome", {
+      ...chrome,
+      tabs: { ...chrome.tabs, query: fakeBrowser.tabs.query },
+    });
+    await show({ tinderLoggedOut: true });
+    expect(host.textContent).toContain(en.status.silent);
+    expect(host.textContent).not.toContain(en.status.loggedOut);
+  });
+
   it("Refresh leaves a Tinder tab that answers alone", async () => {
     reload.mockClear();
     tinderAnswers(false);
