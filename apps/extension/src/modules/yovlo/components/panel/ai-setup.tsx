@@ -17,6 +17,7 @@ import { UpgradePrompt } from "~/modules/yovlo/components/panel/account";
 import { HIT } from "~/modules/yovlo/components/panel/kit";
 import { useAccount } from "~/modules/yovlo/lib/account";
 import {
+  useAiErrorText,
   useCloudAi,
   useCloudConsent,
   useFreeConsent,
@@ -612,6 +613,7 @@ const StatusDot = ({ result, setUp }: { result?: Result; setUp: boolean }) => (
 
 const StatusLine = ({ result, setUp }: { result?: Result; setUp: boolean }) => {
   const { t } = useT();
+  const errorText = useAiErrorText();
   if (result === "busy")
     return (
       <span className="text-muted-foreground text-xs">
@@ -641,7 +643,7 @@ const StatusLine = ({ result, setUp }: { result?: Result; setUp: boolean }) => {
         isFailure(result) ? "text-destructive" : "text-muted-foreground",
       )}
     >
-      {t(`ai.err.${result.code}`)}
+      {errorText(`ai.err.${result.code}`)}
     </span>
   );
 };

@@ -726,6 +726,8 @@ export interface CloudPause {
   /** How long this pause is; the next one doubles it. */
   wait: number;
   until: number;
+  /** Not an outage: the plan's drafts are used up until then. */
+  isLimit?: boolean;
 }
 
 /** Autopilot will type `text` in this chat once its cancel window is over. */

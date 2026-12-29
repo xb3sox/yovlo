@@ -72,6 +72,7 @@
       "unknown": "The AI had a problem. Try again, or pick another AI.",
       "slow": "YOVLO Cloud took longer than 30 seconds, so we stopped it. That try wasn't counted. Try again.",
       "paused": "Too many tries without an answer, so free drafts are paused. Try again in 24 hours at the latest. Those tries weren't counted.",
+      "limit": "You've used all your YOVLO Cloud drafts for now. More from {{when}}.",
       "ollama": "Ollama didn't answer. Open or restart it, then try again."
     },
     "noneHint": "Add one below, or check its key.",
@@ -477,7 +478,7 @@
     "manage": "Manage subscription",
     "cloudOn": "YOVLO Cloud is on: drafts work with no AI setup.",
     "cloudOff": "YOVLO Cloud is off. Turn it on under AI.",
-    "plusPerks": "Plus: YOVLO Cloud writes your drafts with no AI setup. One free trial per customer: {{monthDays}} days monthly, {{yearDays}} days yearly. Everything else stays free with your own AI.",
+    "plusPerks": "Plus: YOVLO Cloud writes up to {{drafts}} drafts a month with no AI setup. One free trial per customer: {{monthDays}} days monthly, {{yearDays}} days yearly. Everything else stays free with your own AI.",
     "syncFailed": "Couldn't sync. Your data is safe on this device.",
     "syncRetry": "Retry",
     "dismiss": "Dismiss"

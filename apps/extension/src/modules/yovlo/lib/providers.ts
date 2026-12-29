@@ -229,6 +229,7 @@ export type AiErrorCode =
   | "cloud"
   | "slow"
   | "paused"
+  | "limit"
   | "credit"
   | "empty"
   | "unusable"

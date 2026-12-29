@@ -1,4 +1,4 @@
-import { FREE_CLOUD_DRAFTS } from "@workspace/billing";
+import { CLOUD_DRAFTS_A_MONTH, FREE_CLOUD_DRAFTS } from "@workspace/billing";
 
 /**
  * Cloud drafts per user, across all server instances: rolling caps. The
@@ -8,7 +8,7 @@ import { FREE_CLOUD_DRAFTS } from "@workspace/billing";
 export const LIMITS = [
   { window: 10 * 60_000, max: 60 },
   { window: 24 * 60 * 60_000, max: 600 },
-  { window: 30 * 24 * 60 * 60_000, max: 1_000 },
+  { window: 30 * 24 * 60 * 60_000, max: CLOUD_DRAFTS_A_MONTH },
 ] as const;
 
 /**

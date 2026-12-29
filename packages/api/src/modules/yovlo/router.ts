@@ -91,13 +91,13 @@ const enforceDraftLimit = createMiddleware<{
     held: number | null;
   };
 }>(async (c, next) => {
-  let draft: number | false;
+  let draft: number | Date;
   let held: Awaited<ReturnType<typeof holdFreeDraft>> | null = null;
   try {
     // Failed drafts are given back, so they have a ceiling of their own.
     if (await tooManyFailures(c.var.user.id)) throw cloudUnavailable();
     draft = await admitDraft(c.var.user.id, LIMITS);
-    if (draft !== false && c.var.isFree) {
+    if (!(draft instanceof Date) && c.var.isFree) {
       held = await holdFreeDraft(c.var.user.id);
       if (typeof held === "string") await releaseDraft(draft);
     }
@@ -116,7 +116,14 @@ const enforceDraftLimit = createMiddleware<{
       code: "extension:ai.err.paused",
     });
   }
-  if (draft === false || held === "busy") {
+  if (draft instanceof Date) {
+    const until = draft.toISOString();
+    return c.json(
+      { code: "extension:ai.err.limit", until },
+      HttpStatusCode.TOO_MANY_REQUESTS,
+    );
+  }
+  if (held === "busy") {
     throw new HttpException(HttpStatusCode.TOO_MANY_REQUESTS, {
       code: "error.general",
     });

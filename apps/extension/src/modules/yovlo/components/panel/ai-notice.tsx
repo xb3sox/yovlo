@@ -3,7 +3,7 @@ import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
 import { AiNeedContext, useAiNeed } from "~/modules/yovlo/lib/ai-need";
-import { useT } from "~/modules/yovlo/lib/hooks";
+import { useAiErrorText, useT } from "~/modules/yovlo/lib/hooks";
 import { isNotThere } from "~/modules/yovlo/lib/llm";
 import { markCheckout } from "~/modules/yovlo/lib/plan-refresh";
 
@@ -212,13 +212,14 @@ export const DraftProblem = ({
   const { t } = useT();
   const nav = useNav();
   const needsAi = useNeedsAi(failed);
+  const errorText = useAiErrorText();
   if (!failed) return null;
   if (needsAi)
     return hasNotice ? null : <AiNotice isAnswer onReady={onReady} />;
   return (
     <>
       <p id={id} role="alert" className="text-destructive text-xs">
-        {t(failed)}
+        {errorText(failed)}
       </p>
       {/* Both are solved in Settings. */}
       {failed === "ai.err.permission" || failed === "ai.err.arabic" ? (

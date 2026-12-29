@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import { useTranslation } from "@workspace/i18n";
+import { intlLocale } from "@workspace/shared/utils";
 
 import { useLocale } from "~/lib/i18n";
 
@@ -25,8 +26,10 @@ import { EMPTY_TASTE } from "./taste";
 
 import type { CLOUD_MARKS, CloudMarks } from "./cloud-marks";
 import type { Locale } from "./i18n";
+import type { DraftErrorKey } from "./llm";
 import type { SendRecords } from "./sends";
 import type {
+  CloudPause,
   AutoHold,
   AutomationState,
   AutoRegion,
@@ -204,6 +207,23 @@ export const useT = () => {
   const { t, i18n } = useTranslation(NAMESPACE);
   const locale = toLocale(i18n.language);
   return { t, locale, rtl: isRtl(locale) };
+};
+
+/** Why there is no draft, in words; a reached limit says when it ends. */
+export const useAiErrorText = () => {
+  const { t, locale } = useT();
+  const pause = useWatch<CloudPause | null>(KEYS.cloudPause, null);
+  return (key: DraftErrorKey) => {
+    if (key !== "ai.err.limit") return t(key);
+    if (!pause?.isLimit) return t("ai.err.rate");
+    const when = new Intl.DateTimeFormat(intlLocale(locale), {
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(pause.until);
+    return t(key, { when });
+  };
 };
 
 /**

@@ -89,6 +89,22 @@ describe("automatic drafting during a Cloud outage", () => {
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
+  it("waits until a used-up plan has drafts again", async () => {
+    const until = new Date(Date.now() + 90 * MINUTE).toISOString();
+    mocks.post.mockImplementation(() =>
+      Promise.resolve(
+        Response.json(
+          { code: "extension:ai.err.limit", until },
+          { status: 429 },
+        ),
+      ),
+    );
+    expect(await run(80 * MINUTE)).toEqual([0]);
+    expect(await auto()).toEqual({ text: "", error: "limit" });
+    // The same answer again, as on a clock that runs ahead: a minute apart.
+    expect(await run(12.5 * MINUTE)).toEqual([10, 11, 12]);
+  });
+
   it("ends with the next success", async () => {
     await auto();
     await vi.advanceTimersByTimeAsync(MINUTE);
