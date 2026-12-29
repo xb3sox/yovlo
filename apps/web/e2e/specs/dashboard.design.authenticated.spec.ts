@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { expectAccessible } from "../helpers/axe";
 import { dismissPreviewConsent } from "../helpers/preview-consent";
 import { test } from "../helpers/worker-user";
 
@@ -183,3 +184,32 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     headers: { Origin: baseURL! },
   });
 });
+
+for (const [locale, colorScheme] of [
+  ["en", "light"],
+  ["ar", "dark"],
+] as const) {
+  test(`dashboard pages are accessible (${locale}, ${colorScheme})`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page
+      .context()
+      .addCookies([{ name: "locale", value: locale, url: baseURL! }]);
+    await page.goto("/dashboard");
+    await dismissPreviewConsent(page);
+    await page.evaluate(
+      (theme) => localStorage.setItem("theme", theme),
+      colorScheme,
+    );
+    for (const path of ["", "/settings", "/settings/billing"]) {
+      await page.goto(`/dashboard${path}`);
+      await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+      await page.waitForLoadState("networkidle");
+      for (const row of await page.locator("main details > summary").all()) {
+        await row.click();
+      }
+      await expectAccessible(page);
+    }
+  });
+}
