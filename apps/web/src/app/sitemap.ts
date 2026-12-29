@@ -1,36 +1,26 @@
 import { CollectionType, ContentStatus, getContentItems } from "@workspace/cms";
-import { getPathname, config } from "@workspace/i18n";
+import { config } from "@workspace/i18n";
 
 import { appConfig } from "~/config/app";
 import { pathsConfig } from "~/config/paths";
+import { getAlternateLanguages } from "~/lib/seo/structured-data";
 
 import type { MetadataRoute } from "next";
 
-const url = (path: string) => `${appConfig.url}${path}`;
+// The same addresses the pages give as their own (lib/metadata.ts).
+const getEntry = (path: string) => {
+  const languages = getAlternateLanguages({
+    path,
+    url: appConfig.url,
+    locales: config.locales,
+    defaultLocale: appConfig.locale,
+  });
 
-const getEntry = (path: string) => ({
-  url: url(
-    getPathname({
-      path,
-      locale: appConfig.locale,
-      defaultLocale: appConfig.locale,
-    }),
-  ),
-  alternates: {
-    languages: Object.fromEntries(
-      config.locales.map((locale) => [
-        locale,
-        url(
-          getPathname({
-            path,
-            locale,
-            defaultLocale: appConfig.locale,
-          }),
-        ),
-      ]),
-    ),
-  },
-});
+  return {
+    url: languages[appConfig.locale] ?? appConfig.url,
+    alternates: { languages },
+  };
+};
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
