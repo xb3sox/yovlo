@@ -1005,6 +1005,47 @@ describe("Autopilot here", () => {
   });
 });
 
+describe("a chat YOVLO leaves to the user", () => {
+  const said = (content: string, rest: Partial<Conversation> = {}) =>
+    person("noa", "Noa", { messages: [{ role: "them", content }], ...rest });
+  const open = async (chat: Conversation, actions: object) => {
+    await show(<ChatScreen matchId="noa" />, [chat], {
+      settings: {
+        onboarded: true,
+        disclosureAccepted: 1,
+        locale: "en",
+        actions,
+      },
+      autoRegion: { allowed: true, at: NOW },
+    });
+    return host.textContent;
+  };
+
+  it.each([
+    ["Please stop messaging me", en.chat.stopWaits],
+    ["Are you a bot?", en.chat.personalWaits],
+  ])("says why: %s", async (text, why) => {
+    expect(await open(said(text), MODES.autopilot)).toContain(why);
+    expect(await open(said(text), MODES.copilot)).toContain(why);
+    const off = { ...MODES.copilot, chat: "off" };
+    expect(await open(said(text), off)).not.toContain(why);
+  });
+
+  it("under 18: a warning, and no way to write or to mark it safe", async () => {
+    const chat = said("I'm 16", { flags: ["underage"] });
+    expect(await open(chat, MODES.autopilot)).toContain(en.chat.underageTip);
+    expect(host.textContent).toContain(en.flag.underage);
+    expect(host.querySelector("textarea")).toBeNull();
+    await act(async () =>
+      host
+        .querySelector<HTMLElement>(`[aria-label="${en.chat.more}"]`)
+        ?.click(),
+    );
+    expect(document.body.textContent).toContain(en.common.openInTinder);
+    expect(document.body.textContent).not.toContain(en.chat.safe);
+  });
+});
+
 describe("on their turn", () => {
   const mine = (sentAt: number) =>
     person("noa", "Noa", {

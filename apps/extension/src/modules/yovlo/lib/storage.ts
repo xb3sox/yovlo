@@ -324,6 +324,9 @@ export interface Insight {
   at: number;
 }
 
+/** Why YOVLO leaves a chat alone (see `lib/your-turn.ts`). */
+export type Hold = "underage" | "stop" | "personal";
+
 export interface Conversation {
   /** The site this chat lives on; missing on data saved before platforms. */
   platform?: PlatformId;
@@ -375,6 +378,8 @@ export interface Conversation {
   askedFor?: { way: AskWay; at: number };
   /** The user reviewed the scam flags and marked the thread safe. */
   safe?: boolean;
+  /** What still holds this chat once the message that said it is gone. Local. */
+  held?: Hold[];
   /** The user turned autopilot off for this thread. */
   excluded?: boolean;
   /** YOVLO already sent one follow-up in this quiet spell. */

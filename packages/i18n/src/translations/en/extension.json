@@ -306,6 +306,9 @@
     "saidYes": "Did {{name}} say yes to the date?",
     "confirm": "Confirm date",
     "scamTip": "Don't send money, codes or personal info.",
+    "underageTip": "Stop here and report the profile in Tinder.",
+    "stopWaits": "They asked you to stop, so YOVLO won't write here by itself.",
+    "personalWaits": "This one needs your own words, so YOVLO leaves it to you.",
     "safe": "Mark as safe",
     "retry": "Try again",
     "autoHold": {
@@ -348,7 +351,8 @@
     "investment": "Investment pitch",
     "money": "Asks for money",
     "pressure": "Pressure",
-    "link": "Sends a link"
+    "link": "Sends a link",
+    "underage": "Says they're under 18"
   },
   "plan": {
     "edit": "Edit date",
@@ -659,7 +663,8 @@
     "skippedOut": "Stopped for today: too many skipped",
     "why": {
       "goal": "another goal",
-      "scam": "scam signs"
+      "scam": "scam signs",
+      "age": "under 18"
     },
     "outOfLikes": "Tinder is out of likes",
     "stuck": "Stopped. Check Tinder",

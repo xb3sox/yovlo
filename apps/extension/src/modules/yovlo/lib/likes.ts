@@ -303,6 +303,7 @@ const lookingFor = (text: string) => {
 /** Reasons that are no deal-breaker of the user's; those are their own words. */
 export const SKIP_GOAL = "@goal";
 export const SKIP_SCAM = "@scam";
+export const SKIP_AGE = "@age";
 
 type Preferences = Pick<Settings, "boundaries" | "intent">;
 
@@ -311,6 +312,8 @@ export const whySkip = (
   text: string,
   { boundaries, intent }: Preferences,
 ): string | null => {
+  // No setting changes this one.
+  if (detectFlags(text).includes("underage")) return SKIP_AGE;
   const said = boundaries
     .map((b) => b.trim())
     .find((b) => b.length >= 3 && says(text, b));

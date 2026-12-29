@@ -88,6 +88,7 @@ import {
   trackEvent,
 } from "~/modules/yovlo/lib/telemetry";
 import { unsentReplies } from "~/modules/yovlo/lib/unsent";
+import { yourTurn } from "~/modules/yovlo/lib/your-turn";
 
 import type { ReactNode } from "react";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
@@ -289,7 +290,7 @@ const More = ({
         <DropdownMenuItem className={ITEM} onClick={() => openChat(c.matchId)}>
           <Icons.ExternalLink /> {t("common.openInTinder")}
         </DropdownMenuItem>
-        {isScam ? (
+        {isScam && !c.flags?.includes("underage") ? (
           <DropdownMenuItem
             className={ITEM}
             onClick={() =>
@@ -496,7 +497,13 @@ const Thread = ({
             {flagged ? (
               <Icons.TriangleAlert className="mt-0.5 size-4 shrink-0" />
             ) : null}
-            {t(flagged ? "chat.scamTip" : "chat.stub")}
+            {t(
+              c.flags?.includes("underage")
+                ? "chat.underageTip"
+                : flagged
+                  ? "chat.scamTip"
+                  : "chat.stub",
+            )}
           </p>
           <Foot>
             <Button
@@ -843,6 +850,9 @@ const Suggestion = ({
   const isTight = isStuck && need === "cloudOff" && canTry;
   // Nothing to ask before the first word.
   const canAsk = c.messages.length > 0;
+  // YOVLO drafts and sends nothing by itself here: say why.
+  const why = yourTurn(c);
+  const isAutomatic = settings.actions.chat !== "off";
 
   // One tree with or without a draft, so one that arrives while the user is
   // typing never remounts the box (and drops their focus).
@@ -1026,6 +1036,9 @@ const Suggestion = ({
             tryWriting={{ label: writeLabel, onWrite: () => void draft() }}
           />
         </Card>
+      ) : null}
+      {why && isAutomatic ? (
+        <p className="text-xs">{t(`chat.${why}Waits`)}</p>
       ) : null}
       <p
         id={`send-note-${c.matchId}`}
