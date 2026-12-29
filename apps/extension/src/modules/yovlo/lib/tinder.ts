@@ -253,6 +253,8 @@ export interface ListEntry {
   name: string;
   /** Last message as tinder's list shows it (chats only; new matches have none). */
   preview?: { role: "me" | "them"; content: string };
+  /** The line says who wrote the preview; without it the role is a guess. */
+  isSure?: boolean;
   /** Profile photo URL (the list renders it as a CSS background). */
   photo?: string;
 }
@@ -276,11 +278,12 @@ export const readMatchList = (doc: Document): ListEntry[] =>
         undefined;
       if (!matchId || !name || !host) return { matchId, name, photo };
 
-      const text = [...host.childNodes]
-        .filter(
-          (n) =>
-            !(n instanceof HTMLElement && n.dataset.yovloBadge !== undefined),
-        )
+      // Our own badge, and the titles of tinder's icons ("Verified!").
+      const lines = host.cloneNode(true) as Element;
+      lines
+        .querySelectorAll("svg, [data-yovlo-badge]")
+        .forEach((n) => n.remove());
+      const text = [...lines.childNodes]
         .map((n) => n.textContent ?? "")
         .join(" ")
         .replace(/\s+/g, " ")
@@ -298,6 +301,7 @@ export const readMatchList = (doc: Document): ListEntry[] =>
         matchId,
         name,
         photo,
+        ...(cut > 0 && { isSure: true }),
         preview: content
           ? {
               role: mine > theirs ? ("me" as const) : ("them" as const),

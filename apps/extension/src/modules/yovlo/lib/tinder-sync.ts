@@ -1,5 +1,5 @@
 import { withTriage } from "./analyze";
-import { isGif } from "./gif";
+import { GIF, isGif } from "./gif";
 import { activePlatform } from "./platforms";
 import { storage } from "./storage";
 
@@ -33,6 +33,7 @@ export const syncOpenThread = async (doc: Document, url: string) => {
   }
 
   const visible = site().extractThread(doc);
+  if (visible.length) threadRead = { matchId, at: Date.now() };
   const identity = { platform: site().id, matchId, name };
   const preview = mergeThread(existing, identity, visible);
   const imported = preview.messages.length - (existing?.messages.length ?? 0);
@@ -40,6 +41,7 @@ export const syncOpenThread = async (doc: Document, url: string) => {
   if (
     existing &&
     imported === 0 &&
+    fromList(existing.messages) === fromList(preview.messages) &&
     sameEnd(existing.messages, preview.messages) &&
     existing.triage?.category === preview.triage?.category
   ) {
@@ -62,15 +64,24 @@ export const mergeThread = (
   now = Date.now(),
 ): Conversation => {
   const before = existing?.messages ?? [];
+  const read = before.filter((m) => !m.fromList);
   // Only the latest GIFs are kept: a text after one takes its place.
-  const messages = visible.length
-    ? [
-        ...mergeMessages(before.filter(isText), visible.filter(isText)),
-        ...visible.filter(isGif),
-      ]
-    : before;
+  const text = mergeMessages(read.filter(isText), visible.filter(isText));
+  const gifs = visible.filter(isGif);
+  // What the list said stays while the thread, which may still be loading,
+  // has not got that far. Older lines it never showed go.
+  const known = read.filter(isText);
+  const news = [
+    ...text.slice(Math.max(0, indexOfRun(text, known)) + known.length),
+    ...gifs.slice(read.filter(isGif).length),
+  ];
+  const listed = before.filter((m) => m.fromList);
+  const shown = listed.findLastIndex((m) => news.some((n) => isLine(n, m)));
+  const waiting = news.length && shown < 0 ? [] : listed.slice(shown + 1);
+  const messages = visible.length ? [...text, ...gifs, ...waiting] : before;
   const changed =
-    messages.length !== before.length || !sameEnd(messages, before);
+    messages.length !== before.length ||
+    messages.some((m, i) => !same(m, before[i]!));
 
   return withTriage(
     {
@@ -79,6 +90,8 @@ export const mergeThread = (
       messages,
       // The real thread replaces the list preview (kept for text-less threads, e.g. GIFs only).
       preview: messages.length ? undefined : existing?.preview,
+      // The chat moved on: the same words in the list may be new ones now.
+      listed: sameEnd(messages, before) ? existing?.listed : undefined,
       updatedAt: changed ? now : (existing?.updatedAt ?? now),
       // A draft was written for the old thread — new messages make it wrong.
       draft: changed ? undefined : existing?.draft,
@@ -93,6 +106,9 @@ export const mergeThread = (
 };
 
 type Messages = Conversation["messages"];
+
+const fromList = (messages: Messages) =>
+  messages.filter((m) => m.fromList).length;
 
 const same = (a: Messages[number], b: Messages[number]) =>
   a.role === b.role && a.content === b.content;
@@ -148,17 +164,114 @@ export const mergeMessages = (
   return [...stored, ...visible];
 };
 
+/** Letters and digits only: the list and the thread draw the rest differently. */
+const bare = (text: string) =>
+  text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/** The list's line is this message, also when Tinder cuts a long one. */
+const isLine = (m: Messages[number], line: Messages[number]) => {
+  if (m.role !== line.role) return false;
+  const [a, b] = [bare(m.content), bare(line.content)];
+  if (!a || !b) return m.content.trim() === line.content;
+  return a === b || (b.length >= 20 && a.startsWith(b));
+};
+
+/**
+ * An opened chat gets a new message from the list too, so it shows without
+ * opening the chat in Tinder. Same object back when the line is not news.
+ */
+const addListed = (
+  c: Conversation,
+  { name, preview, isSure }: ListEntry,
+  open: OpenChat | null,
+  now: number,
+): Conversation => {
+  if (!preview || !isSure) return c;
+  const isGifLine = [`${name} sent a GIF`, "You sent a GIF"].includes(
+    preview.content,
+  );
+  const listed = isGifLine ? { ...preview, content: GIF } : preview;
+  // The open thread had its time and never showed it (a reaction, say).
+  if (open?.isSettled && fromList(c.messages))
+    return withTriage(
+      {
+        ...c,
+        listed,
+        messages: c.messages.filter((m) => !m.fromList),
+        draft: undefined,
+      },
+      now,
+    );
+  if (c.listed && same(c.listed, listed)) return c;
+  const known = { ...c, listed };
+  const last = c.messages.at(-1);
+  // Loosely the last message, unless the line before was already that one:
+  // "Yes?" after "Yes!" is news.
+  if (
+    last &&
+    isLine(last, listed) &&
+    (same(last, listed) || !(c.listed && isLine(last, c.listed)))
+  )
+    return known;
+  // The open thread is read from its own page, and gets a while to show it.
+  if (open) return open.isSettled ? known : c;
+  return withTriage(
+    {
+      ...known,
+      messages: [
+        ...c.messages.filter(isText),
+        { ...listed, fromList: true as const },
+      ],
+      updatedAt: now,
+      // Written for the chat as it was.
+      draft: undefined,
+      followedUp: listed.role === "them" ? undefined : c.followedUp,
+    },
+    now,
+  );
+};
+
+interface OpenChat {
+  matchId: string;
+  /** Its thread was read long enough to have shown what the list says. */
+  isSettled: boolean;
+}
+
+const SETTLE_MS = 10_000;
+/** A few sync ticks. */
+const READ_FRESH_MS = 5000;
+/** The thread last read from the page: its messages were there, under its name. */
+let threadRead = { matchId: "", at: 0 };
+/** The open chat's line in the list, and since when it says that. */
+let openLine = { key: "", since: 0 };
+
+const openChatNow = (entries: ListEntry[], now: number): OpenChat | null => {
+  const matchId = site().matchId(location.href);
+  if (!matchId) {
+    openLine = { key: "", since: 0 };
+    return null;
+  }
+  const line = entries.find((e) => e.matchId === matchId)?.preview?.content;
+  const key = `${matchId} ${line ?? ""}`;
+  // Not read (it is loading, or failed to): its time has not started.
+  const isRead =
+    threadRead.matchId === matchId && now - threadRead.at < READ_FRESH_MS;
+  if (openLine.key !== key || !isRead) openLine = { key, since: now };
+  return { matchId, isSettled: now - openLine.since >= SETTLE_MS };
+};
+
 /**
  * Mirrors tinder's sidebar list: unknown matches/chats become stubs (name +
  * last-message preview) so Matches and Chats are complete before any chat
- * is opened. Opened threads own their messages; only stubs get previews.
+ * is opened. An opened thread owns its messages and gets only new ones here.
  */
 export const syncMatchList = async (doc: Document, now = Date.now()) => {
   const entries = site().readMatchList(doc);
   if (!entries.length) return;
 
+  const open = openChatNow(entries, now);
   await storage.updateConversations((stored) =>
-    mergeList(stored, entries, now),
+    mergeList(stored, entries, now, open),
   );
 };
 
@@ -167,6 +280,8 @@ export const mergeList = (
   stored: Conversation[],
   entries: ListEntry[],
   now = Date.now(),
+  /** The chat Tinder shows right now. */
+  open: OpenChat | null = null,
 ): Conversation[] => {
   const byId = new Map(stored.map((c) => [c.matchId, c]));
   let changed = false;
@@ -174,11 +289,16 @@ export const mergeList = (
   for (const e of entries) {
     const c = byId.get(e.matchId);
     const photo = e.photo ?? c?.photo;
-    // Opened threads own their messages: only the photo may change.
     if (c?.messages.length) {
-      if (c.photo !== photo) {
+      const next = addListed(
+        c,
+        e,
+        open?.matchId === e.matchId ? open : null,
+        now,
+      );
+      if (next !== c || c.photo !== photo) {
         changed = true;
-        byId.set(e.matchId, { ...c, photo });
+        byId.set(e.matchId, { ...next, photo });
       }
       continue;
     }

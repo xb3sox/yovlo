@@ -145,18 +145,18 @@ Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md
 
 ## Components
 
-| Part          | Rule                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------ |
-| Main button   | Ink with white text, one per card. Never peach                                       |
-| Quiet button  | Outline in button edge, or a grey fill                                               |
-| Draft         | Peach bubble, "Draft, not sent" with a pencil above it, brown edge when you can edit |
-| Sent          | Ink bubble (warm grey in dark), "Sent by you" with a check                           |
-| Their message | White bubble on the page, grey inside a card                                         |
-| Waiting plan  | Peach box with a clock and "not confirmed"                                           |
-| Confirmed     | Pale green (deep green in dark) with a solid green check and the word or the day     |
-| Picked option | Ink                                                                                  |
-| Selected tab  | A filled grey pill and bold text                                                     |
-| Scam, error   | Red outline with a shield or a word                                                  |
+| Part          | Rule                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Main button   | Ink with white text, one per card. Never peach                                                                                  |
+| Quiet button  | Outline in button edge, or a grey fill                                                                                          |
+| Draft         | Peach bubble, "Draft, not sent" with a pencil above it. A box you edit: brown edge, Send under it, the words for screen readers |
+| Sent          | Ink bubble (warm grey in dark), "Sent by you" with a check                                                                      |
+| Their message | White bubble on the page, grey inside a card                                                                                    |
+| Waiting plan  | Peach box with a clock and "not confirmed"                                                                                      |
+| Confirmed     | Pale green (deep green in dark) with a solid green check and the word or the day                                                |
+| Picked option | Ink                                                                                                                             |
+| Selected tab  | A filled grey pill and bold text                                                                                                |
+| Scam, error   | Red outline with a shield or a word                                                                                             |
 
 ## Pictures
 

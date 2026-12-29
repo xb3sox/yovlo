@@ -74,7 +74,8 @@ export const ScreenHeader = ({
   onBack,
   hasResume,
 }: {
-  title: ReactNode;
+  /** None: the page has its own heading below. */
+  title?: ReactNode;
   right?: ReactNode;
   /** This screen has its own Resume. */
   hasResume?: boolean;
@@ -95,9 +96,13 @@ export const ScreenHeader = ({
       >
         <Icons.ArrowLeft className="rtl:rotate-180" />
       </Button>
-      <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight rtl:tracking-normal">
-        {title}
-      </h1>
+      {title ? (
+        <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight rtl:tracking-normal">
+          {title}
+        </h1>
+      ) : (
+        <span className="flex-1" />
+      )}
       <HeaderPause hasResume={hasResume} />
       {right}
     </div>

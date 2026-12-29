@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { test } from "../fixtures/extension";
 import { expectNoA11yViolations } from "../helpers/a11y";
 
-import type { BrowserContext } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 const now = Date.now();
 const DRAFT = "Coffee sounds perfect, any favorite spot?";
@@ -122,17 +122,21 @@ test("a reply can be written with no draft and no AI", async ({
     .toMatchObject({ matchId: "m-none", text: "hey you", as: "own" });
 });
 
+const askOut = async (page: Page) => {
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Ask out" }).click();
+};
+
 test("a half-planned date survives Back", async ({ context, extensionId }) => {
   const page = await openPanel(context, extensionId);
   await page.locator('[data-match="m-draft"]').click();
-  const askOut = page.getByRole("button", { name: /^Ask out/ });
-  await askOut.click();
+  await askOut(page);
   await page.getByRole("radio", { name: "Dinner" }).click();
   await page.getByRole("radio", { name: /^9/ }).click();
   const place = page.getByRole("textbox").first();
   await place.fill("Little Owl");
   await page.getByRole("button", { name: "Back" }).click();
-  await askOut.click();
+  await askOut(page);
   await expect(place).toHaveValue("Little Owl");
   await expect(page.getByRole("radio", { name: "Dinner" })).toBeChecked();
   await expect(page.getByRole("radio", { name: /^9/ })).toBeChecked();
@@ -187,7 +191,7 @@ test("sent words stay until they arrive, then the box is empty", async ({
     });
   });
   await expect(page.getByText("Sent to Sam")).toBeVisible();
-  await page.getByRole("button", { name: "Write Sam another message" }).click();
+  await page.getByRole("button", { name: "Write more" }).click();
   await expect(box).toHaveValue("");
 });
 
@@ -260,9 +264,11 @@ test("a sent invitation is kept until it arrives", async ({
     .fill("Dinner with me on Friday?");
   await page.getByRole("button", { name: "Send invite" }).click();
   // Another send took the slot and this one never arrived.
-  await expect(page.getByRole("button", { name: /^Ask out/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Ask", exact: true }),
+  ).toBeVisible();
   await page.evaluate(() => chrome.storage.local.set({ outbox: null }));
-  await page.getByRole("button", { name: /^Ask out/ }).click();
+  await askOut(page);
   await expect(page.getByRole("textbox", { name: "Invitation" })).toHaveValue(
     "Dinner with me on Friday?",
   );

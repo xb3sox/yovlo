@@ -1,9 +1,10 @@
 import { useId, useState } from "react";
 
-import { Button, buttonVariants } from "@workspace/ui-web/button";
+import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
+import { Progress } from "@workspace/ui-web/progress";
 import {
   Sheet,
   SheetContent,
@@ -11,15 +12,15 @@ import {
   SheetTitle,
 } from "@workspace/ui-web/sheet";
 
-import { PRICING_URL } from "~/modules/yovlo/components/panel/account";
 import {
   Card,
   ScreenHeader,
   SwitchRow,
-  Tile,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
+import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
+import { dealBreakerLabel } from "~/modules/yovlo/lib/deal-breakers";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
   useLikeState,
@@ -27,8 +28,12 @@ import {
   useT,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import { likesToday } from "~/modules/yovlo/lib/likes";
-import { markCheckout } from "~/modules/yovlo/lib/plan-refresh";
+import {
+  isSkippedOut,
+  likesToday,
+  SKIP_GOAL,
+  SKIP_SCAM,
+} from "~/modules/yovlo/lib/likes";
 import {
   isAllOff,
   LIKES_ASK_OVER,
@@ -58,26 +63,15 @@ export const Autopilot = () => {
           </p>
         </Card>
       )}
-      <NeedsAi />
+      {automation ? (
+        <Card>
+          <LikePeople />
+        </Card>
+      ) : null}
       <Card className="flex flex-col gap-4">
+        <NeedsAi />
         <WriteDrafts />
-        {automation ? (
-          <>
-            <SendReplies />
-            <LikePeople />
-          </>
-        ) : null}
-        <div className="flex min-h-11 items-center gap-3">
-          <Tile>
-            <Icons.CalendarHeart />
-          </Tile>
-          <span className="flex flex-col">
-            <span className="text-sm font-medium">{t("tab.dates")}</span>
-            <span className="text-muted-foreground text-xs">
-              {t("autopilot.dates")}
-            </span>
-          </span>
-        </div>
+        {automation ? <SendReplies /> : null}
       </Card>
       {automation ? (
         <p className="text-muted-foreground px-1 text-xs">
@@ -88,38 +82,21 @@ export const Autopilot = () => {
   );
 };
 
-/** No AI may write unasked: why, once, with the way on. */
+/** No AI may write unasked: why, once for both switches, with the way on. */
 const NeedsAi = () => {
   const { t } = useT();
   const nav = useNav();
-  const { canSendAlone, freeDrafts, plusOnSale } = useAiNeed();
-  if (canSendAlone) return null;
-  return (
-    <Card className="flex flex-col gap-3">
-      <span className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">{t("autopilot.aiTitle")}</span>
-        <span className="text-muted-foreground text-sm">
-          {t(freeDrafts ? "autopilot.aiFree" : "autopilot.needsAi")}
-        </span>
-      </span>
+  const { canSendAlone } = useAiNeed();
+  return canSendAlone ? null : (
+    <div className="flex items-center gap-3">
+      <p className="min-w-0 flex-1 text-sm">{t("autopilot.needsAi")}</p>
       <Button
-        size="lg"
+        className="h-11 shrink-0 rounded-full px-4"
         onClick={() => nav.open({ screen: "settings", page: "ai" })}
       >
-        <Icons.Sparkles /> {t("ai.connect")}
+        {t("autopilot.setUp")}
       </Button>
-      {plusOnSale ? (
-        <a
-          href={PRICING_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => markCheckout()}
-          className={buttonVariants({ size: "lg", variant: "outline" })}
-        >
-          {t("account.upgrade")}
-        </a>
-      ) : null}
-    </Card>
+    </div>
   );
 };
 
@@ -151,8 +128,11 @@ const WriteDrafts = () => {
 /** Automatic likes: off until the user says yes here. */
 const LikePeople = () => {
   const { t } = useT();
-  const { actions, likesPerDay, manyLikes } = useSettings();
+  const settings = useSettings();
+  const { actions, likesPerDay, manyLikes, boundaries, intent } = settings;
+  const nav = useNav();
   const state = useLikeState();
+  const today = likesToday(state);
   const isTinderClosed = useTinderOpen() === false;
   const isOn = actions.like === "auto";
   const status = isTinderClosed ? "waiting" : state.status;
@@ -166,7 +146,7 @@ const LikePeople = () => {
       likesPerDay: next,
       ...(isYes && { manyLikes: true }),
     });
-    if (state.status === "done" && likesToday(state).likes < next)
+    if (state.status === "done" && today.likes < next)
       await storage.setLikeState({ status: "waiting" });
   };
   // While likes are off, turning them on asks, with the number in it.
@@ -185,10 +165,18 @@ const LikePeople = () => {
           isOn
             ? [
                 t("like.count", {
-                  n: likesToday(state).likes,
+                  n: today.likes,
                   max: likesPerDay,
                 }),
-                ...(status === "running" ? [] : [t(`like.${status}`)]),
+                ...(status === "running"
+                  ? []
+                  : [
+                      t(
+                        status === "done" && isSkippedOut(today, settings)
+                          ? "like.skippedOut"
+                          : `like.${status}`,
+                      ),
+                    ]),
               ].join(" · ")
             : t("like.desc", { max: likesPerDay })
         }
@@ -214,14 +202,42 @@ const LikePeople = () => {
           void storage.setSettings({ actions: rest });
         }}
       />
-      <div className="flex items-center gap-3">
-        <label
-          htmlFor="likes-per-day"
-          className="text-muted-foreground flex-1 ps-12 text-xs"
-        >
-          {t("like.perDay")}
-        </label>
-        <LikesNumber value={likesPerDay} onPick={pick} />
+      {isOn ? (
+        <div className="flex flex-col gap-2 ps-12">
+          <Progress
+            aria-label={t("like.title")}
+            value={Math.min(today.likes, likesPerDay)}
+            max={likesPerDay}
+          />
+          <Skipped why={today.why} />
+        </div>
+      ) : null}
+      <div className="divide-border flex flex-col divide-y ps-12">
+        <div className="flex min-h-13 items-center gap-3 pb-1">
+          <label htmlFor="likes-per-day" className="flex-1 text-sm">
+            {t("like.perDay")}
+          </label>
+          <LikesNumber value={likesPerDay} onPick={pick} />
+        </div>
+        <Who
+          label={t("like.skip")}
+          value={
+            boundaries.map((b) => dealBreakerLabel(b, t)).join(", ") ||
+            t("like.nobody")
+          }
+          onClick={() => nav.open({ screen: "settings", page: "dealBreakers" })}
+        />
+        <Who
+          label={t("like.goal")}
+          value={t(`intent.${intent}`)}
+          onClick={() => nav.open({ screen: "settings", page: "goal" })}
+        />
+        <Who
+          label={t("like.ageDistance")}
+          value={t("like.inTinder")}
+          isOutside
+          onClick={openTinderProfile}
+        />
       </div>
       <RiskSheet
         isOpen={asked !== null}
@@ -233,6 +249,61 @@ const LikePeople = () => {
       />
     </div>
   );
+};
+
+/** One rule for who gets a like, and the way to change it. */
+const Who = ({
+  label,
+  value,
+  isOutside = false,
+  onClick,
+}: {
+  label: string;
+  value: string;
+  /** Set in Tinder, not here. */
+  isOutside?: boolean;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="hover:bg-muted flex min-h-11 items-center gap-2 py-2 text-start text-sm transition-colors"
+  >
+    <span className="shrink-0">{label}</span>
+    <span className="text-muted-foreground min-w-0 flex-1 truncate text-end">
+      {value}
+    </span>
+    {isOutside ? (
+      <Icons.ExternalLink
+        aria-hidden
+        className="text-muted-foreground size-4 shrink-0"
+      />
+    ) : (
+      <Icons.ChevronRight
+        aria-hidden
+        className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+      />
+    )}
+  </button>
+);
+
+/** Which of the user's rules skipped people today, so they can change one. */
+const Skipped = ({ why }: { why: Record<string, number> }) => {
+  const { t } = useT();
+  const nameOf = (rule: string) =>
+    rule === SKIP_GOAL
+      ? t("like.why.goal")
+      : rule === SKIP_SCAM
+        ? t("like.why.scam")
+        : dealBreakerLabel(rule, t);
+  const rules = Object.entries(why).sort(([, a], [, b]) => b - a);
+  return rules.length ? (
+    <p className="text-muted-foreground text-xs wrap-anywhere">
+      {t("like.skipped", {
+        why: rules.map(([rule, n]) => `${nameOf(rule)} ${n}`).join(" · "),
+      })}
+    </p>
+  ) : null;
 };
 
 const STEP = 5;

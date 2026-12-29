@@ -744,7 +744,7 @@ const main = async () => {
                 bubble.style.marginBottom = "32px";
               });
           },
-          enlarge((p) => [text(p, t.chat.draftUnsent), p.locator("textarea")], {
+          enlarge((p) => [p.locator('[data-slot="input-group"]')], {
             isDrawn: true,
             room: 8,
           }),
@@ -753,10 +753,9 @@ const main = async () => {
           `plan-${locale}`,
           async (p) => {
             await p
-              .getByRole("button", {
-                name: t.chat.askOut.replace("{{name}}", s.name),
-              })
+              .getByRole("button", { name: t.chat.ask, exact: true })
               .click();
+            await p.getByRole("menuitem", { name: t.chat.askOut }).click();
             await p.locator('input:not([type="search"])').fill(s.place);
             await p
               .getByRole("radiogroup", { name: t.plan.day })
