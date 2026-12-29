@@ -20,6 +20,7 @@ import {
   getCustomersByReferenceId,
   getCustomersWithPurchasesByReferenceId,
 } from "@workspace/billing/server";
+import { reportFailure } from "@workspace/monitoring-web/server";
 import { HttpStatusCode } from "@workspace/shared/constants";
 import { HttpException } from "@workspace/shared/utils";
 
@@ -157,5 +158,9 @@ export const billingRouter = new Hono()
         }),
       ),
   )
-  .post(`/webhook/${web.provider}`, (c) => web.webhookHandler(c.req.raw))
+  .post(`/webhook/${web.provider}`, (c) =>
+    web.webhookHandler(c.req.raw, {
+      onUnknownPrice: (error) => reportFailure(error, { area: "payments" }),
+    }),
+  )
   .post(`/webhook/${mobile.provider}`, (c) => mobile.webhookHandler(c.req.raw));

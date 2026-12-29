@@ -2,8 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PaymentStatus, SubscriptionStatus } from "@workspace/billing";
 
+import type { WebhookCallbacks } from "../../../types";
+
 /* Stripe is never called: the SDK, signature check and database are mocked. */
 type Call = (...args: unknown[]) => Promise<unknown>;
+
+// Before the plans are read, which is on import.
+vi.hoisted(() =>
+  vi.stubEnv("NEXT_PUBLIC_BILLING_PREMIUM_RETIRED_PRICE_IDS", "price_old"),
+);
 
 const mocks = vi.hoisted(() => ({
   event: null as unknown,
@@ -47,7 +54,7 @@ vi.mock("@workspace/billing/server", () => ({
 
 const { webhookHandler } = await import("../index");
 
-const send = (type: string, object: unknown) => {
+const send = (type: string, object: unknown, callbacks?: WebhookCallbacks) => {
   mocks.event = { type, data: { object } };
   return webhookHandler(
     new Request("https://x/webhook", {
@@ -55,6 +62,7 @@ const send = (type: string, object: unknown) => {
       headers: { "stripe-signature": "sig" },
       body: "{}",
     }),
+    callbacks,
   );
 };
 
@@ -65,13 +73,13 @@ const CHARGE = {
   refunded: true,
 };
 
-const subscription = (status: string) => ({
+const subscription = (status: string, price = "price_1") => ({
   id: "sub_1",
   status,
   items: {
     data: [
       {
-        price: { id: "price_1" },
+        price: { id: price },
         current_period_start: 1,
         current_period_end: 2,
       },
@@ -403,10 +411,61 @@ describe("stripe webhook: existing events", () => {
   it.each([
     ["no customer", { id: "cs_1", mode: "payment", customer: null }],
     ["an unknown customer", { id: "cs_1", mode: "payment", customer: "x" }],
-  ])("refuses a checkout with %s", async (_, session) => {
-    await expect(
-      send("checkout.session.completed", session),
-    ).rejects.toMatchObject({ status: 404 });
+    [
+      "an unknown customer who subscribes",
+      { id: "cs_1", mode: "subscription", customer: "x", subscription: "s" },
+    ],
+  ])("ignores a checkout with %s", async (_, session) => {
+    expect((await send("checkout.session.completed", session)).status).toBe(
+      200,
+    );
+    expect(mocks.upsertOrder).not.toHaveBeenCalled();
+    expect(mocks.upsertSubscription).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+  ])("ignores %s of an unknown customer", async (type) => {
+    const response = await send(type, { id: "sub_9", customer: "cus_other" });
+
+    expect(response.status).toBe(200);
+    expect(mocks.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(mocks.upsertSubscription).not.toHaveBeenCalled();
+  });
+
+  it("raises an alert when an active plan has an unknown price", async () => {
+    const onUnknownPrice = vi.fn<(error: Error) => void>();
+    const update = { id: "sub_1", customer: "cus_1" };
+
+    await send("customer.subscription.updated", update, { onUnknownPrice });
+    expect(onUnknownPrice).not.toHaveBeenCalled(); // past due: grants nothing
+
+    mocks.subscriptions.retrieve.mockResolvedValue(subscription("active"));
+    const response = await send("customer.subscription.updated", update, {
+      onUnknownPrice,
+    });
+    expect(response.status).toBe(200);
+    expect(mocks.upsertSubscription).toHaveBeenLastCalledWith(
+      expect.objectContaining({ externalId: "sub_1", variantId: "price_1" }),
+    );
+    expect(onUnknownPrice).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ code: "subscription_unknown_price" }),
+    );
+  });
+
+  it("raises no alert for a price one of our plans has", async () => {
+    const onUnknownPrice = vi.fn<(error: Error) => void>();
+    mocks.subscriptions.retrieve.mockResolvedValue(
+      subscription("active", "price_old"),
+    );
+    await send(
+      "customer.subscription.updated",
+      { id: "sub_1", customer: "cus_1" },
+      { onUnknownPrice },
+    );
+    expect(onUnknownPrice).not.toHaveBeenCalled();
   });
 
   it("refuses a checkout without a price", async () => {

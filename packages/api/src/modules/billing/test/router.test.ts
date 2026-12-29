@@ -14,7 +14,14 @@ interface CheckoutInput {
 const mocks = vi.hoisted(() => ({
   checkout: vi.fn<(input: CheckoutInput) => Promise<{ url: string }>>(),
   getBillingPortal: vi.fn<() => Promise<{ url: string }>>(),
-  webWebhook: vi.fn<() => Promise<Response>>(),
+  webWebhook:
+    vi.fn<
+      (
+        request: Request,
+        callbacks: { onUnknownPrice: (error: Error) => void },
+      ) => Promise<Response>
+    >(),
+  reportFailure: vi.fn<(error: unknown, failure: object) => void>(),
   mobileWebhook: vi.fn<() => Promise<Response>>(),
 }));
 
@@ -45,6 +52,10 @@ vi.mock("@workspace/billing-web/server", () => ({
 vi.mock("@workspace/billing-mobile/server", () => ({
   provider: "revenuecat",
   webhookHandler: mocks.mobileWebhook,
+}));
+
+vi.mock("@workspace/monitoring-web/server", () => ({
+  reportFailure: mocks.reportFailure,
 }));
 
 vi.mock("@workspace/billing/server", () => ({
@@ -206,6 +217,12 @@ describe("billing router: Plus not on sale", () => {
       expect(response.status).toBe(200);
     }
     expect(mocks.webWebhook).toHaveBeenCalledTimes(1);
+
+    const error = new Error("unknown price");
+    mocks.webWebhook.mock.calls[0]?.[1].onUnknownPrice(error);
+    expect(mocks.reportFailure).toHaveBeenCalledExactlyOnceWith(error, {
+      area: "payments",
+    });
     expect(mocks.mobileWebhook).toHaveBeenCalledTimes(1);
   });
 });

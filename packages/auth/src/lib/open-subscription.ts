@@ -29,6 +29,40 @@ export const hasChargeableSubscription = async (referenceId: string) => {
   return false;
 };
 
+/**
+ * What must end in Stripe before this account goes. Null when something can
+ * still charge that we cannot end: bought in an app store, or unknown to
+ * Stripe. Ends nothing itself, except open payment pages. Throws when Stripe
+ * does not answer.
+ */
+export const findSubscriptionsToEnd = async (referenceId: string) => {
+  const customers = await getCustomersWithPurchasesByReferenceId(referenceId);
+  const ids: string[] = [];
+
+  for (const { provider, externalId, subscriptions } of customers) {
+    const open = subscriptions.filter(canStillCharge);
+    if (provider !== web.provider) {
+      if (open.length > 0) return null;
+      continue;
+    }
+    await web.closeCheckouts(externalId);
+    const live = await web.listSubscriptions(externalId);
+    const known = new Set(live.map((subscription) => subscription.externalId));
+    if (open.some((subscription) => !known.has(subscription.externalId))) {
+      return null;
+    }
+    ids.push(...live.filter(canStillCharge).map((item) => item.externalId));
+  }
+
+  return ids;
+};
+
+/** Ends one now, so that it never charges again. Throws when Stripe fails. */
+export const endSubscription = async (id: string) => {
+  await web.cancelSubscription(id);
+  logger.info(`Canceled ${id}: its account is being deleted`);
+};
+
 /** Read them before: the database drops them together with their owner. */
 export const getProviderCustomerIds = async (referenceId: string) =>
   (

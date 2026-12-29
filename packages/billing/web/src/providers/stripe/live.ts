@@ -89,6 +89,11 @@ export const listSubscriptions = async (
   }));
 };
 
+/** Ends it now. One that Stripe has already ended is fine too. */
 export const cancelSubscription = async (id: string) => {
-  await stripe().subscriptions.cancel(id);
+  try {
+    await stripe().subscriptions.cancel(id);
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+  }
 };

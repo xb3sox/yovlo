@@ -303,20 +303,25 @@ describe("the colors of people", () => {
   );
 });
 
+// Not into folders that other packages' tests write while this one reads.
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = resolve(dir, entry.name);
+    if (!entry.isDirectory()) return entry.isFile() ? [path] : [];
+    return /^(?:node_modules|dist|coverage|\..*)$/.test(entry.name)
+      ? []
+      : walk(path);
+  });
+
 describe("what the brand removed stays removed", () => {
   const SOURCES = ["apps/extension/src", "apps/web/src", "packages"];
   const files = SOURCES.flatMap((dir) =>
-    readdirSync(resolve(root, dir), { recursive: true, withFileTypes: true })
+    walk(resolve(root, dir))
       .filter(
-        (entry) =>
-          entry.isFile() &&
-          [".css", ".svg", ".ts", ".tsx"].includes(extname(entry.name)) &&
-          !/\.test\.tsx?$/.test(entry.name) &&
-          !/[\\/](node_modules|dist|\.[^\\/]+)([\\/]|$)/.test(
-            entry.parentPath.slice(root.length),
-          ),
+        (file) =>
+          [".css", ".svg", ".ts", ".tsx"].includes(extname(file)) &&
+          !/\.test\.tsx?$/.test(file),
       )
-      .map((entry) => resolve(entry.parentPath, entry.name))
       .map((file) => ({
         path: file.slice(root.length + 1).replaceAll("\\", "/"),
         source: readFileSync(file, "utf8"),

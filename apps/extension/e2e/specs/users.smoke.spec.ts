@@ -238,8 +238,18 @@ test("Sam lets Autopilot like and reply, within limits", async ({
     [0, "skip"],
     [1, "like"],
   ]);
+  // Saved a moment after the card moves; time passes only after that.
+  const counted = () =>
+    page.evaluate(async () => {
+      const { likeState } = await chrome.storage.local.get<{
+        likeState?: { likes?: number };
+      }>("likeState");
+      return likeState?.likes;
+    });
+  await expect.poll(counted).toBe(1);
   await letTimePass(page, 61_000);
   await expect.poll(tinder.swiped, { timeout: 40_000 }).toHaveLength(3);
+  await expect.poll(counted).toBe(2);
   // The limit holds, however long ago the last like was.
   await letTimePass(page, 61_000);
   await tinder.page.waitForTimeout(20_000);

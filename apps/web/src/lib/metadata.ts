@@ -27,8 +27,7 @@ interface SeoProps {
   readonly description?: TranslationKey | (string & Record<never, never>);
   readonly image?: string;
   readonly url?: string;
-  readonly canonical?: string;
-  /** Unlocalized route ("/pricing"): adds hreflang for every locale. */
+  /** Unlocalized route ("/pricing"): canonical, share URL and hreflang. */
   readonly path?: string;
   readonly type?: OpenGraphType;
   readonly images?: {
@@ -48,7 +47,6 @@ export const getMetadata =
       title,
       description = "marketing:product.description",
       url,
-      canonical,
       path,
       images: ownImages,
       type = "website",
@@ -79,6 +77,7 @@ export const getMetadata =
             locales: i18nConfig.locales,
             defaultLocale: appConfig.locale,
           });
+    const canonical = languages?.[locale ?? appConfig.locale];
 
     const common = {
       ...(title && {
@@ -93,17 +92,13 @@ export const getMetadata =
       ...common,
       openGraph: {
         ...common,
-        url: url ?? canonical ?? appConfig.url,
+        // Without one, a share keeps the address it was made from.
+        url: url ?? canonical,
         siteName: appConfig.name,
         type,
         images,
       },
-      ...((canonical ?? languages) && {
-        alternates: {
-          canonical: canonical ?? languages?.[locale ?? appConfig.locale],
-          languages,
-        },
-      }),
+      ...(languages && { alternates: { canonical, languages } }),
       twitter: {
         card: "summary_large_image" as const,
         images,

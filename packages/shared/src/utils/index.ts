@@ -1,4 +1,5 @@
 export * from "./exceptions";
+export * from "./avatar";
 export * from "./common";
 export * from "./id";
 export * from "./locale";

@@ -457,7 +457,7 @@ Drafts fail, nothing is sent: no AI, no draft. Auto tries the user's next provid
 
 ### Someone cannot delete their account, but their subscription is over
 
-An account or organization stays while its subscription can still charge. If our database missed the end of it (a lost webhook), deletion is refused although Stripe says **Canceled**.
+Deleting an account cancels its Stripe subscription at once, then deletes the account. It stays when that fails, when an app store sold the subscription, or when Stripe does not know a subscription our database has as open. An organization always stays while its subscription can still charge: if our database missed the end of it (a lost webhook), deletion is refused although Stripe says **Canceled**.
 
 1. Compare. In the database (read only), with the id of the user or organization:
 
@@ -467,7 +467,7 @@ An account or organization stays while its subscription can still charge. If our
     WHERE c.reference_id = '<id>';
    ```
 
-   Open that `cus_…` in Stripe. Every status except `canceled` and `incomplete_expired` blocks deletion. If Stripe also shows the subscription as open, nothing is wrong: the person cancels it first.
+   Open that `cus_…` in Stripe. Every status except `canceled` and `incomplete_expired` can still charge. If Stripe also shows the subscription as open, nothing is wrong: an organization's owner cancels it first.
 
 2. Stripe says canceled, we do not: find `customer.subscription.deleted` for that `sub_…` in Stripe → Webhooks → our endpoint → Event deliveries and press **Resend** (possible for 15 days). We then read the current status from Stripe and save it. Older than that: add any metadata to the canceled subscription in Stripe; this sends a new `customer.subscription.updated`, which does the same.
 3. Run the query again. When it says `canceled`, ask the person to delete again. If the resend failed, its answer and the Vercel runtime logs say why; other people may be affected too.

@@ -117,7 +117,10 @@ export const createFakeStripe = () => {
         cancel: async (id: string) => {
           await Promise.resolve();
           const subscription = subscriptions.find((item) => item.id === id);
-          if (subscription) subscription.status = "canceled";
+          if (!subscription) {
+            throw refuse("No such subscription", "resource_missing");
+          }
+          subscription.status = "canceled";
         },
       },
       billingPortal: {
