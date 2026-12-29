@@ -60,6 +60,34 @@ export const currentMatchName = (doc: Document) => {
   return nav?.getAttribute("aria-label")?.trim() ?? "";
 };
 
+/** Tinder's own words for it, in the languages YOVLO writes in. */
+const WOMAN = /^(?:(?:trans )?woman|mujer(?: trans)?|امرأة|أنثى)$/i;
+const MAN = /^(?:(?:trans )?man|hombre(?: trans)?|رجل|ذكر)$/i;
+
+/**
+ * From the match's profile beside the open chat. Only under their own name:
+ * while Tinder switches chats, the profile can still be the last one's.
+ */
+export const genderOf = (doc: Document): "woman" | "man" | undefined => {
+  const name = currentMatchName(doc);
+  const profile = [...doc.querySelectorAll("aside")].find((aside) =>
+    [...aside.querySelectorAll("h1")].some(
+      (h1) => name && isNameLine(h1.textContent ?? "", name),
+    ),
+  );
+  const facts = [...(profile?.querySelectorAll("li") ?? [])].map((li) =>
+    (li.textContent ?? "").trim(),
+  );
+  const says = (rule: RegExp) => facts.some((fact) => rule.test(fact));
+  // Both, or neither: not said.
+  return says(WOMAN) === says(MAN) ? undefined : says(WOMAN) ? "woman" : "man";
+};
+
+/** "Sara 25": the name, then at most an age. */
+const isNameLine = (line: string, name: string) =>
+  line.trim().startsWith(name) &&
+  !/\p{L}/u.test(line.trim().slice(name.length));
+
 export const tinderMatchId = (url: string) =>
   url.match(/\/app\/messages\/([0-9a-fA-F]{24,})/)?.[1] ?? "";
 

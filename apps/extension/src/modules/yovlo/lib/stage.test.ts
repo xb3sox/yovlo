@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+
+import { draftFor } from "./ai";
+import { chatResult } from "./llm";
+import { aimOf, stageOf } from "./stage";
+import { storage } from "./storage";
+import { genderOf } from "./tinder";
+
+import type * as Llm from "./llm";
+import type { Conversation } from "./storage";
+
+vi.mock("./secrets", () => import("./secrets.fake"));
+vi.mock("./llm", async (original) => ({
+  ...(await original<typeof Llm>()),
+  chatResult: vi.fn<typeof Llm.chatResult>(),
+}));
+
+type Line = ["me" | "them", string];
+const chat = (...lines: Line[]): Conversation => ({
+  matchId: "noa",
+  name: "Noa",
+  messages: lines.map(([role, content]) => ({ role, content })),
+  triage: { category: "needs_reply", reason: "", at: 0 },
+  updatedAt: Date.now(),
+});
+const turns = (count: number, theirs: string, mine = "ok nice one"): Line[] =>
+  Array.from({ length: count }).flatMap((): Line[] => [
+    ["me", mine],
+    ["them", theirs],
+  ]);
+
+describe("the stage of a chat", () => {
+  it("starts with looking for something they share", () => {
+    expect(stageOf(chat(["them", "I climb on weekends"]))).toBe("start");
+  });
+  it("then builds on the topic", () => {
+    const quiet = chat(...turns(5, "the climbing wall was so tall today"));
+    quiet.date = { stage: "proposed", at: 0 };
+    expect(stageOf(quiet)).toBe("warm");
+  });
+  it("stops interviewing once the answers get short", () => {
+    expect(stageOf(chat(...turns(5, "yeah")))).toBe("fading");
+  });
+  it("two questions in a row are enough, in Arabic too", () => {
+    const line = "don't ask one now";
+    expect(aimOf(chat(...turns(2, "hm", "why?")))).toContain(line);
+    expect(aimOf(chat(...turns(2, "اي", "ليش؟")))).toContain(line);
+    expect(aimOf(chat(["me", "why?"], ...turns(1, "hm")))).not.toContain(line);
+  });
+});
+
+const systemFor = async (c: Conversation, locale: "ar" | "en" = "en") => {
+  await storage.setSettings({ locale });
+  await draftFor(c);
+  return vi.mocked(chatResult).mock.calls[0]![0].system;
+};
+
+describe("what the AI is told", () => {
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    vi.mocked(chatResult)
+      .mockReset()
+      .mockResolvedValue({ text: "الجدار العالي ولا القصير؟ هههه" });
+  });
+
+  it("to leave them something to answer, for where the chat is", async () => {
+    const c = chat(["them", "I climb on weekends"]);
+    const system = await systemFor(c);
+    expect(system).toContain("leave one easy thing for them to pick up");
+    expect(system).toContain(aimOf(c));
+  });
+
+  it("their gender in Arabic, and nothing about it in English", async () => {
+    const arabic = chat(["them", "اتسلق كل ويكند"]);
+    expect(await systemFor({ ...arabic, gender: "woman" }, "ar")).toContain(
+      "The match is a woman",
+    );
+    vi.mocked(chatResult).mockClear();
+    expect(await systemFor(arabic, "ar")).toContain("if unsure");
+    vi.mocked(chatResult).mockClear();
+    const english = chat(["them", "I climb on weekends"]);
+    expect(await systemFor({ ...english, gender: "man" })).not.toContain(
+      "The match is a",
+    );
+  });
+});
+
+const page = (heading: string, facts: string[], open = "Noa") => {
+  document.body.innerHTML = `<nav aria-label="${open}"></nav>
+    <aside><ul><li>Woman</li></ul></aside>
+    <aside><h1>${heading}</h1><ul>${facts.map((f) => `<li><div>${f}</div></li>`).join("")}</ul></aside>`;
+  return genderOf(document);
+};
+
+describe("their gender, from the profile beside the chat", () => {
+  it.each([
+    ["Noa 25", ["5 km away", "Woman"], "woman"],
+    ["Noa", ["Man"], "man"],
+    ["Noa ٢٥", ["امرأة"], "woman"],
+    ["Noa 25", ["Mujer"], "woman"],
+    ["Noa 25", ["Trans woman"], "woman"],
+  ])("%s: %j", (heading, facts, gender) =>
+    expect(page(heading, facts)).toBe(gender),
+  );
+  it.each([
+    ["the last chat's profile", "Sara 25", ["Woman"]],
+    ["a longer name", "Noah 25", ["Man"]],
+    ["not said", "Noa 25", ["Non-binary"]],
+    ["both", "Noa 25", ["Woman", "Man"]],
+    ["only mentioned", "Noa 25", ["Woman in tech"]],
+  ])("unknown: %s", (_, heading, facts) =>
+    expect(page(heading, facts)).toBeUndefined(),
+  );
+  it("unknown with no chat open", () =>
+    expect(page("Noa 25", ["Woman"], "")).toBeUndefined());
+});

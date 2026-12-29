@@ -13,6 +13,7 @@ import {
   isPreset,
   migrateLegacyKey,
 } from "./providers";
+import { versionsOf } from "./reply-box";
 import {
   clearKeys,
   getGuarded,
@@ -338,6 +339,8 @@ export interface Conversation {
   preview?: Message;
   /** The list's last line YOVLO knows of, so only a new one counts as a message. */
   listed?: Pick<Message, "role" | "content">;
+  /** From their profile beside the open chat, for Arabic and Spanish. Local. */
+  gender?: "woman" | "man";
   /** Profile photo URL from tinder's list (shown as the avatar, never downloaded). */
   photo?: string;
   /** What their main photo shows (place, activity), for openers. Opt-in. */
@@ -356,6 +359,8 @@ export interface Conversation {
     kind?: AskWay;
     /** Other ways to say it (the chat screen offers all of them). */
     options?: string[];
+    /** What earlier tries wrote for this same moment, oldest first. */
+    past?: string[];
     /** The text and chat the model cleared of meeting (`clearedKey`). Local. */
     cleared?: string;
   };
@@ -893,11 +898,12 @@ export const storage = {
     kind?: AskWay,
     options?: string[],
     cleared?: string,
+    past?: string[],
   ) => {
     const at = Date.now(); // once, so a retried write stays the same
     return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at, kind, options, cleared } }
+        ? { ...c, draft: { text, at, kind, options, cleared, past } }
         : c,
     );
   },
@@ -990,7 +996,7 @@ export const storage = {
       const angles: Stats["angles"] = [...stats.angles];
       if (pick >= 0 && pick < 3) angles[pick] = (angles[pick] ?? 0) + 1;
       // A real rewrite, not a typo fix: worth learning from.
-      const options = draft.options ?? [draft.text];
+      const options = versionsOf(draft);
       const from = base && options.includes(base) ? base : draft.text;
       const edited =
         pick < 0 && !options.includes(sent) && sent.trim() !== from.trim();
