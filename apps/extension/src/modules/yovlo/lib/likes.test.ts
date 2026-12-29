@@ -90,6 +90,8 @@ describe("who gets a like", () => {
     "Send me a gift card first",
     "أرباح يومية مضمونة",
     "أرسل لي فلوس",
+    "أعطني فلوس",
+    "عطيني تحويل",
     "محتاجة تحويل بسيط",
     "سلفني لآخر الشهر",
   ])("skips a money scam: %j", (text) => {
@@ -109,6 +111,7 @@ describe("who gets a like", () => {
     "أعمل في الاستثمار",
     "الفلوس مو كل شي",
     "ما أحتاج فلوس أحد",
+    "ما أبي فلوس",
     "أحب السلفي",
   ])("a normal bio is no reason to skip: %j", (text) => {
     expect(decideCard(text, ANYONE)).toBe("like");
@@ -138,6 +141,8 @@ describe("who gets a like", () => {
     // Tinder's own heading is on every profile that answers it.
     ["smoking", "Smoking\n🚬\nNon-smoker", "like"],
     ["smoking", "Smoking\n🚬\nSocial smoker", "skip"],
+    ["smoking", "Smoking\nNo", "like"],
+    ["smoking", "Smoking\n🚬\nلا", "like"],
     ["drinking", "Drinking\nNot for me", "like"],
     ["drinking", "Drinking\nMost nights", "skip"],
     ["smoking", "I love smoking", "skip"],

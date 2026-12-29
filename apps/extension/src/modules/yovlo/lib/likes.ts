@@ -120,7 +120,7 @@ const ANSWERS_NO =
 
 /** The words under a heading; an emoji line can sit in between. */
 const answerTo = (lines: string[], at: number) =>
-  lines.slice(at + 1, at + 3).find((line) => /\p{L}{3}/u.test(line)) ?? "";
+  lines.slice(at + 1, at + 3).find((line) => /\p{L}{2}/u.test(line)) ?? "";
 
 /** The profile says this about them: "Non-smoker" is no smoker. */
 const says = (text: string, word: string) => {
@@ -163,7 +163,7 @@ const PROMISE =
   /(?:استثمار|أرباح)[^.\n]{0,40}(?:يومي|أسبوعي|مضمون)|(?:يومي|أسبوعي|مضمون)[^.\n]{0,40}(?:استثمار|أرباح)/;
 
 const REQUEST =
-  /سلفني|سلفيني|(?<!(?:ما|لا|مو|مش)\s)(?:[أا]رسل|حو[ّ]?ل|[أا]حتاج|محتاج)[^.\n]{0,24}(?:فلوس|سلف|تحويل|مبلغ)/;
+  /سلفني|سلفيني|(?<!(?:ما|لا|مو|مش)\s)(?:[أا]رسل|حو[ّ]?ل|[أا]?عطي?ني|[أا]عطوني|[أا]حتاج|محتاج|[أا]بي|[أا]بغى|[أا]دفع)[^.\n]{0,24}(?:فلوس|سلف|تحويل|مبلغ)/;
 
 const isMoneyScam = (text: string) =>
   PROMISE.test(text) ||
