@@ -179,7 +179,9 @@ const byText = (text: string, scope: Element = host) => {
 /** The fill an element sits on: its own `bg-…`, else the nearest one around. */
 const fillOf = (el: Element | null): string => {
   for (let at = el; at && at !== host; at = at.parentElement) {
-    const fill = [...at.classList].find((c) => /^bg-[a-z]/.test(c));
+    const fill = [...at.classList].find((c) =>
+      /^bg-(?!transparent)[a-z]/.test(c),
+    );
     if (fill) return fill;
   }
   return "none";
@@ -332,7 +334,9 @@ describe("not sent yet is peach", () => {
     );
     expect(why).toBeTruthy();
     expect(hasIcon(byText("Invitation, not sent"), "pencil")).toBe(true);
-    expect(peach()).toEqual([host.querySelector("textarea")]);
+    expect(peach()).toEqual([
+      host.querySelector("textarea")?.closest('[data-slot="input-group"]'),
+    ]);
   });
 
   it("Autopilot's message while it waits, and nothing else on its card", async () => {
@@ -453,13 +457,13 @@ const sendButton = () =>
   );
 
 /** Sent: the words in ink, and who is next. The box is one tap away. */
-const writeMore = async (text: string, name = "Lea") => {
+const writeMore = async (text: string) => {
   expect(host.querySelector("textarea")).toBeNull();
-  expect(byText(`Sent to ${name}`)).toBeTruthy();
+  expect(byText("Sent to Lea")).toBeTruthy();
   expect(fillOf(byText(text))).toBe("bg-sent");
   expect(sendButton()).toBeUndefined();
   await act(async () =>
-    (byText(`Write ${name} another message`) as HTMLButtonElement).click(),
+    (byText(en.chat.writeMore) as HTMLButtonElement).click(),
   );
 };
 
@@ -956,17 +960,53 @@ describe("what you picked is ink", () => {
         ],
       }),
     ]);
-    await act(async () =>
-      host
-        .querySelector<HTMLElement>(`[aria-label="${en.chat.more}"]`)
-        ?.click(),
-    );
+    await act(async () => byText(en.chat.ask).closest("button")?.click());
     const marked = [
       ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
     ].filter((el) => el.textContent?.includes("Kim mentioned it"));
     expect(marked).toHaveLength(1);
     expect(marked[0]?.textContent).toContain("Instagram");
     expect(peach()).toEqual([]);
+  });
+});
+
+describe("on their turn", () => {
+  const mine = (sentAt: number) =>
+    person("noa", "Noa", {
+      messages: [
+        { role: "them", content: "I love jazz" },
+        { role: "them", content: "You?" },
+        {
+          role: "me",
+          content: "Same!",
+          sentAt: new Date(sentAt).toISOString(),
+        },
+      ],
+    });
+
+  it("says whom we wait for and who is next, not Write a reply", async () => {
+    await show(<ChatScreen matchId="noa" />, [mine(NOW - HOUR), mia]);
+    expect(host.textContent).toContain("Waiting for Noa");
+    expect(host.textContent).toContain("Next: Mia");
+    expect(host.textContent).not.toContain(en.chat.write);
+    expect(host.querySelector("textarea")).toBeNull();
+    await act(async () => (byText(en.chat.writeMore) as HTMLElement).click());
+    expect(host.querySelector("textarea")).not.toBeNull();
+    expect(host.textContent).toContain(en.chat.write);
+  });
+
+  it("keeps the box while words left here are cleared", async () => {
+    unsentReplies.set("noa", { text: "And you?" });
+    await show(<ChatScreen matchId="noa" />, [mine(NOW - HOUR)]);
+    expect(host.querySelector("textarea")?.value).toBe("And you?");
+    await type("");
+    expect(host.querySelector("textarea")).not.toBeNull();
+  });
+
+  it("offers the reply again after days of silence", async () => {
+    await show(<ChatScreen matchId="noa" />, [mine(NOW - 5 * 24 * HOUR)]);
+    expect(host.textContent).not.toContain("Waiting for Noa");
+    expect(host.textContent).toContain(en.chat.write);
   });
 });
 

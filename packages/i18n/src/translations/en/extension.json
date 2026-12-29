@@ -286,7 +286,7 @@
     "gif": "GIF or voice note",
     "writeOpener": "Write an opener",
     "writing": "Writing…",
-    "redo": "Try another",
+    "redo": "Another",
     "dislike": "Not like me",
     "send": "Send",
     "sendInvite": "Send invite",
@@ -315,11 +315,13 @@
     "sentTo": "Sent to {{name}}",
     "next": "Next: {{name}}",
     "askOut": "Ask out",
-    "writeMore": "Write {{name}} another message",
+    "writeMore": "Write more",
+    "ask": "Ask",
+    "waitingFor": "Waiting for {{name}}",
     "resumeSend": "Resume to send",
     "done": "Done",
     "notYet": "Not yet",
-    "neverAuto": "Never send here by itself",
+    "autoHere": "Autopilot here",
     "keptFor": "Not sent. {{name}}'s draft is kept."
   },
   "memory": {
@@ -485,6 +487,11 @@
   "ask": {
     "title": "Next step",
     "sub": "Your go-to when a chat goes well.",
+    "short": {
+      "number": "Number",
+      "snapchat": "Snapchat",
+      "instagram": "Instagram"
+    },
     "date": "Ask out",
     "number": "Ask for the number",
     "snapchat": "Ask for Snapchat",
@@ -635,6 +642,11 @@
     "title": "Like people",
     "desc": "Up to {{max}} a day",
     "perDay": "Likes a day",
+    "skip": "Skip",
+    "nobody": "Nobody",
+    "goal": "Looking for",
+    "ageDistance": "Age and distance",
+    "inTinder": "In Tinder",
     "count": "{{n}} of {{max}} likes today",
     "warn": "Up to {{max}} likes a day. Skips profiles that mention a deal-breaker, a different goal or scam signs.",
     "waiting": "Open Tinder's main page and keep it visible",
@@ -676,10 +688,8 @@
     "sendAsk": "Send messages for you?",
     "sendWarn": "First messages, replies and follow-ups go out unread by you. Keep this panel open to cancel: 10 seconds each. Chats with a scam warning are skipped, but one can slip through.",
     "needsAi": "Needs AI on this computer, your own AI, or Plus.",
-    "aiTitle": "Set up AI for Autopilot",
-    "aiFree": "Your free drafts are for replies you ask for. To write by itself, YOVLO needs your own AI or Plus.",
-    "dates": "You always press send",
-    "note": "Works while Tinder is in view.",
+    "setUp": "Set up",
+    "note": "Works while Tinder is in view. Dates always wait for you.",
     "risk": "Risk to your Tinder account",
     "riskDesc": "Tinder may limit or ban your account for using tools like YOVLO.",
     "regionTitle": "Not available in your region",
@@ -687,7 +697,7 @@
     "changed": "Autopilot changed",
     "changedDesc": "Some messages that went out by themselves now wait for you to send them.",
     "drafts": "Write drafts",
-    "draftsDesc": "Ready when someone is waiting. You press send.",
+    "draftsDesc": "You press send",
     "draftsDescAuto": "Ready when someone is waiting."
   }
 }

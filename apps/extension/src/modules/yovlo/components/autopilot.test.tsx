@@ -190,6 +190,22 @@ describe("the Autopilot page", () => {
     expect(host.textContent).toContain("0 of 25 likes today");
   });
 
+  it("opens every rule for who gets a like from one place", async () => {
+    await show(ON);
+    for (const [label, page] of [
+      [en.like.skip, "dealBreakers"],
+      [en.like.goal, "goal"],
+    ] as const) {
+      const row = [...host.querySelectorAll("button")].find((el) =>
+        el.textContent?.startsWith(label),
+      );
+      opened.length = 0;
+      await click(row);
+      expect(opened).toEqual([{ screen: "settings", page }]);
+    }
+    expect(host.textContent).toContain(en.like.ageDistance);
+  });
+
   it("says why people were skipped, in the user's own words", async () => {
     const why = { smoker: 3, "my ex": 1, "@goal": 2, "@scam": 1 };
     const today = { day: dayOf(NOW), likes: 4, skips: 7, why };
@@ -323,7 +339,8 @@ describe("the Autopilot page", () => {
     await show(MODES.copilot, { canSendAlone: false });
     // Why is said once, with a way on.
     expect(host.textContent?.split(en.autopilot.needsAi)).toHaveLength(2);
-    await click(button(en.ai.connect));
+    opened.length = 0;
+    await click(button(en.autopilot.setUp));
     expect(opened).toEqual([{ screen: "settings", page: "ai" }]);
     await click(replies());
     expect(sheet()).toBeNull();
