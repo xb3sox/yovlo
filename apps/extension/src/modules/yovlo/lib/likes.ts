@@ -100,7 +100,17 @@ const SAID_AS: ReadonlyMap<string, string[]> = new Map([
       "احنا متزوجين",
     ],
   ],
-  ["long distance", ["a distancia", "larga distancia", "عن بعد"]],
+  // Spanish names the relationship: study and running are "a distancia" too.
+  [
+    "long distance",
+    [
+      "relación a distancia",
+      "relaciones a distancia",
+      "relación de larga distancia",
+      "amor a distancia",
+      "عن بعد",
+    ],
+  ],
   [
     "no kids",
     [
@@ -170,7 +180,7 @@ const NOT_SAID = `(?<!\\p{L})${DENIED}[ \\t-]+(?:${BETWEEN}[ \\t-]+){0,3}`;
 const MORE_DENIED =
   "(?:ni|sin|nunca|jamas|tampoco|nada de|ex|odio|detesto|abstenerse|si (?:eres|estas|sos)|ما|ماني|مب|لو|اذا|ممنوع|اكره)";
 const MORE_BETWEEN =
-  "(?:been|soy|estoy|eres|estas|he|sido|estado|ser|sea|un|una|el|la|al|los|las|a|de|que|me|te|amor|relacion|relaciones|gusta|gustan|quiero|busco|من|انا|انت|انتي|كنت|اني|انني|احد|شخص|واحد)";
+  "(?:been|soy|estoy|eres|estas|he|sido|estado|ser|sea|un|una|el|la|al|los|las|a|de|que|me|te|gusta|gustan|quiero|busco|مهتمه|من|انا|انت|انتي|كنت|اني|انني|احد|شخص|واحد)";
 const NOT_SAID_ONE_TAP = `(?<!\\p{L})و?(?:${DENIED}|${MORE_DENIED})[ \\t-]+(?:(?:${BETWEEN}|${MORE_BETWEEN})[ \\t-]+){0,3}`;
 
 /** Turned down after the word: "Fumadores abstenerse", "مدخن؟ لا شكرا". */
@@ -181,13 +191,18 @@ const TURNED_DOWN =
 const OTHER_MEANING: ReadonlyMap<string, { before?: string; after?: string }> =
   new Map([
     // "Married to my job".
-    ["married", { after: "\\s+con\\s+(?:mi|el|la)(?!\\p{L})" }],
+    [
+      "married",
+      {
+        after:
+          "[ \\t]+con[ \\t]+(?:mi|el|la)[ \\t]+(?:trabajo|carrera|profesion|empresa|negocio)(?!\\p{L})",
+      },
+    ],
     // Remote work or study, not a relationship.
     [
       "long distance",
       {
-        before:
-          "(?:trabajo|trabajando|estudio|estudiando|clases|اعمل|عمل|العمل|دوامي|شغلي|ادرس|دراستي|الدراسه)[ \\t]+",
+        before: "(?:اعمل|عمل|العمل|دوامي|شغلي|ادرس|دراستي|الدراسه)[ \\t]+",
       },
     ],
     // Not yet is not never.

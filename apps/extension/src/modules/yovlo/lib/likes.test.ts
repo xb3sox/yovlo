@@ -223,6 +223,15 @@ describe("who gets a like", () => {
     ["no kids", "No quiero hijos todavía", "like"],
     ["no kids", "لا أريد أطفال الآن", "like"],
     ["no kids", "Quiero niños", "like"],
+    ["married", "Casada con el amor de mi vida", "skip"],
+    ["married", "Casado con mi mejor amiga", "skip"],
+    ["married", "Casada con mi carrera", "like"],
+    ["married", "لست مهتمة في متزوج", "like"],
+    ["no kids", "ما ابغي اطفال", "skip"],
+    ["married", "والمتزوجة تعرف قصدي", "skip"],
+    ["long distance", "Educación a distancia", "like"],
+    ["long distance", "Corredora de larga distancia", "like"],
+    ["long distance", "Busco amor a distancia", "skip"],
   ])("suggested deal-breaker %j on %j: %s", (chip, text, choice) => {
     expect(decideCard(text, { ...ANYONE, boundaries: [chip] })).toBe(choice);
   });
