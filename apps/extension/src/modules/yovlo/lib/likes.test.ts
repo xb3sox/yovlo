@@ -5,7 +5,16 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import { checkDone } from "./checked.fake";
-import { LIKE_GAP_MS, dayOf, decideCard, likeTick, likesToday } from "./likes";
+import {
+  LIKE_GAP_MS,
+  SKIP_GOAL,
+  SKIP_SCAM,
+  dayOf,
+  decideCard,
+  likeTick,
+  likesToday,
+  whySkip,
+} from "./likes";
 import { resetFakeSecrets } from "./secrets.fake";
 import {
   DEFAULT_SETTINGS,
@@ -23,6 +32,9 @@ vi.mock("./outbox", async (original) => {
   const outbox = await original<typeof import("./outbox")>();
   return { ...outbox, outboxOp: outbox.runOutboxOp };
 });
+
+const why = (text: string) =>
+  whySkip(text, { boundaries: ["smoker"], intent: "serious" });
 
 const ANYONE = { boundaries: [], intent: "open" as const };
 
@@ -72,16 +84,180 @@ describe("who gets a like", () => {
     expect(decideCard("I write", { ...ANYONE, boundaries })).toBe("like");
   });
 
-  it("skips scam signs, but not a link", () => {
-    expect(decideCard("Ask me about crypto investment", ANYONE)).toBe("skip");
-    expect(decideCard("My photos: https://example.com", ANYONE)).toBe("like");
+  it.each([
+    "Ask me about crypto investment",
+    "Guaranteed help: invest with me, profit weekly",
+    "Send me a gift card first",
+    "أرباح يومية مضمونة",
+    "أرسل لي فلوس",
+    "أعطني فلوس",
+    "عطيني تحويل",
+    "محتاجة تحويل بسيط",
+    "سلفني لآخر الشهر",
+  ])("skips a money scam: %j", (text) => {
+    expect(decideCard(text, ANYONE)).toBe("skip");
+  });
+
+  // Written for chats, where they are a warning. In a bio they are normal.
+  it.each([
+    "My photos: https://example.com",
+    "insta @sara.example",
+    "Snapchat: add me",
+    "انستا sara.example",
+    "سنابي بالبايو",
+    "WhatsApp is easier",
+    "Why don't you say hi first?",
+    "Not in a hurry",
+    "أعمل في الاستثمار",
+    "الفلوس مو كل شي",
+    "ما أحتاج فلوس أحد",
+    "ما أبي فلوس",
+    "أحب السلفي",
+  ])("a normal bio is no reason to skip: %j", (text) => {
+    expect(decideCard(text, ANYONE)).toBe("like");
+  });
+
+  it.each([
+    ["long distance", "Not into long distance", "like"],
+    ["long distance", "I'm not looking for long distance", "like"],
+    ["long distance", "I don't mind long distance", "skip"],
+    ["long distance", "Not against long distance", "skip"],
+    ["long distance", "لا مانع عن بعد", "skip"],
+    ["married", "If you're married, swipe left", "like"],
+    ["married", "No longer married", "like"],
+    ["married", "No drama, married", "skip"],
+    ["married", "Not single\nMarried", "skip"],
+    ["smoker", "Not your average smoker", "skip"],
+    ["smoker", "Not just a smoker", "skip"],
+    ["smoker", "Please don't be a smoker", "like"],
+    ["no kids", "I don't want\nchildren", "skip"],
+    ["married", "لا زلت متزوجة", "skip"],
+    ["long distance", "لا أبحث عن علاقة عن بعد", "skip"],
+    ["smoker", "لا أحب أي مدخن", "like"],
+    ["smoker", "Drinking\nNot for me\nSmoking\nSmoker", "skip"],
+    // They have none, which says nothing about wanting them.
+    ["no kids", "28, no kids", "like"],
+    ["no kids", "If you don't want kids, we won't match", "like"],
+    // Tinder's own heading is on every profile that answers it.
+    ["smoking", "Smoking\n🚬\nNon-smoker", "like"],
+    ["smoking", "Smoking\n🚬\nSocial smoker", "skip"],
+    ["smoking", "Smoking\nNo", "like"],
+    ["smoking", "Smoking\n🚬\nلا", "like"],
+    ["drinking", "Drinking\nNot for me", "like"],
+    ["drinking", "Drinking\nMost nights", "skip"],
+    ["smoking", "I love smoking", "skip"],
+  ])("deal-breaker %j on %j: %s", (word, text, choice) => {
+    expect(decideCard(text, { ...ANYONE, boundaries: [word] })).toBe(choice);
+  });
+
+  // Made-up profile lines in the languages the suggested chips are read in.
+  it.each([
+    ["smoker", "I'm a smoker, sorry", "skip"],
+    ["smoker", "Fumador y amante del café", "skip"],
+    ["smoker", "Somos fumadoras y nos encanta bailar", "skip"],
+    ["smoker", "رياضي ومدخن", "skip"],
+    ["smoker", "أنا المدخن الوحيد في البيت", "skip"],
+    ["smoker", "مدخنه وأحب القهوة", "skip"],
+    ["smoker", "نحن مدخنين", "skip"],
+    ["smoker", "إحنا مدخنين", "skip"],
+    ["smoker", "لا شي يهمني، مدخن", "skip"],
+    ["married", "Soy casada y busco amistad", "skip"],
+    ["married", "Estoy casado", "skip"],
+    ["married", "Somos casados", "skip"],
+    ["married", "متزوجه", "skip"],
+    ["married", "أنا متجوز", "skip"],
+    ["married", "أب ومتزوج", "skip"],
+    ["married", "نحن متزوجين", "skip"],
+    ["long distance", "Abierta a una relación a distancia", "skip"],
+    ["no kids", "No quiero niños", "skip"],
+    ["no kids", "لا أريد أولاد", "skip"],
+    ["no kids", "ما ابغى عيال", "skip"],
+    ["no kids", "مش عايزة أطفال", "skip"],
+    ["no kids", "ولا أريد الإنجاب", "skip"],
+    ["smoker", "I never been a smoker", "like"],
+    ["smoker", "No soy fumadora", "like"],
+    ["smoker", "Ni fumador ni bebedor", "like"],
+    ["smoker", "Vivo sin ser fumador", "like"],
+    ["smoker", "Nunca he sido fumadora", "like"],
+    ["smoker", "Ex fumador", "like"],
+    ["smoker", "Si eres fumador, desliza a la izquierda", "like"],
+    ["smoker", "No me gusta el fumador", "like"],
+    ["smoker", "No quiero un fumador", "like"],
+    ["smoker", "Odio al fumador", "like"],
+    ["smoker", "Abstenerse fumadores", "like"],
+    ["smoker", "Fumadores abstenerse", "like"],
+    ["smoker", "Fumador no, gracias", "like"],
+    ["smoker", "No somos fumadores", "like"],
+    ["smoker", "Mis amigos son fumadores", "like"],
+    ["smoker", "رياضية وغير مدخنة", "like"],
+    ["smoker", "لست متزوج ولا مدخن", "like"],
+    ["smoker", "ماني مدخن", "like"],
+    ["smoker", "أنا مو من المدخنين", "like"],
+    ["smoker", "لست من المدخنين", "like"],
+    ["smoker", "ما أنا مدخن", "like"],
+    ["smoker", "ما أحب المدخن", "like"],
+    ["smoker", "أكره المدخنين", "like"],
+    ["smoker", "ممنوع المدخنين", "like"],
+    ["smoker", "أصحابي مدخنين", "like"],
+    ["smoker", "إذا كنت مدخن لا تعجبني", "like"],
+    ["smoker", "لو أنت مدخن مرر يسار", "like"],
+    ["smoker", "مدخن؟ لا شكرا", "like"],
+    ["smoker", "نحن لسنا مدخنين", "like"],
+    ["married", "No estoy casada", "like"],
+    ["married", "Nunca he estado casado", "like"],
+    ["married", "Never been married", "like"],
+    ["married", "Si estás casado, ni lo intentes", "like"],
+    ["married", "Nada de casados", "like"],
+    ["married", "Mis padres están casados hace 30 años", "like"],
+    ["married", "Casado con mi trabajo", "like"],
+    ["married", "ولست متزوجة", "like"],
+    ["married", "عمري ما كنت متزوج", "like"],
+    ["married", "كل صديقاتي متزوجين", "like"],
+    ["married", "المتزوجين لا يراسلوني", "like"],
+    ["long distance", "Trabajo a distancia desde casa", "like"],
+    ["long distance", "Estudio a distancia", "like"],
+    ["long distance", "أعمل عن بعد", "like"],
+    ["long distance", "دوامي عن بعد", "like"],
+    ["long distance", "Nada de relaciones a distancia", "like"],
+    ["long distance", "ما أبي علاقة، ولا عن بعد", "like"],
+    ["no kids", "No quiero hijos todavía", "like"],
+    ["no kids", "لا أريد أطفال الآن", "like"],
+    ["no kids", "Quiero niños", "like"],
+    ["married", "Casada con el amor de mi vida", "skip"],
+    ["married", "Casado con mi mejor amiga", "skip"],
+    ["married", "Casada con mi carrera", "like"],
+    ["married", "لست مهتمة في متزوج", "like"],
+    ["no kids", "ما ابغي اطفال", "skip"],
+    ["married", "والمتزوجة تعرف قصدي", "skip"],
+    ["long distance", "Educación a distancia", "like"],
+    ["long distance", "Corredora de larga distancia", "like"],
+    ["long distance", "Busco amor a distancia", "skip"],
+  ])("suggested deal-breaker %j on %j: %s", (chip, text, choice) => {
+    expect(decideCard(text, { ...ANYONE, boundaries: [chip] })).toBe(choice);
+  });
+
+  it.each([
+    ["مدخن", "المدخن", "like"],
+    ["قهوة", "قهوه", "like"],
+    ["fumador", "No soy fumador", "skip"],
+  ])("a typed word %j is matched as before on %j: %s", (word, text, choice) => {
+    expect(decideCard(text, { ...ANYONE, boundaries: [word] })).toBe(choice);
+  });
+
+  it("says which of the user's rules skipped them", () => {
+    expect(why("Social smoker")).toBe("smoker");
+    expect(why("Looking for\nNew friends")).toBe(SKIP_GOAL);
+    expect(why("Trade bitcoin with me")).toBe(SKIP_SCAM);
+    expect(why("Coffee and hikes")).toBeNull();
   });
 
   it.each([
     ["serious", "Short-term fun", "skip"],
     ["serious", "Long-term, open to short", "like"],
     ["casual", "Long-term partner", "skip"],
-    ["open", "New friends", "skip"],
+    ["casual", "New friends", "skip"],
+    ["open", "New friends", "like"],
+    ["open", "Long-term partner", "like"],
   ] as const)("goal %s and 'Looking for %s': %s", (intent, says, choice) => {
     expect(
       decideCard(`Sara 26\nLooking for\n👋\n${says}`, { ...ANYONE, intent }),
@@ -195,7 +371,22 @@ describe("Like for me on Tinder's stack", () => {
     draw();
     await tick();
     expect(keys.at(-1)).toBe("ArrowLeft");
-    expect(await state()).toMatchObject({ likes: 0, skips: 1 });
+    expect(await state()).toMatchObject({
+      likes: 0,
+      skips: 1,
+      why: { smoker: 1 },
+    });
+  });
+
+  it("starts the reasons over the next day", async () => {
+    await run(storage.setSettings({ boundaries: ["smoker"] }));
+    await run(
+      storage.setLikeState({ day: "yesterday", skips: 9, why: { married: 9 } }),
+    );
+    cards[0] = "Sara 26\nSmoker";
+    draw();
+    await tick();
+    expect((await state()).why).toEqual({ smoker: 1 });
   });
 
   it.each([

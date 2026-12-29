@@ -26,17 +26,21 @@ website and dashboard. Colors, type, shapes, components and voice live in
 - The dock at the bottom of home says what runs by itself, opens Autopilot and always has Pause or Resume. The next
   automatic message shows there with its countdown and Cancel; elsewhere it shows above the page.
 - One notice at a time, above the screen, safety first: a message about to go out, one that may have gone out, automatic
-  messages stopped, paused, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
-- In a chat, everything rare is behind "…": ask for a number, Snapchat or Instagram, Not like me, Notes, Open in Tinder.
-- A chat shows only what Tinder does not: who, the last message as a bubble (six lines at most), then the
-  draft with quiet links under it (Undo, Try another, Tone), Ask out and Send, together at the bottom. The chat itself is in Tinder, beside it.
+  messages stopped, paused, a Tinder tab to refresh, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
+- In a chat, **Ask** opens Ask out, Number, Snapchat and Instagram. Everything rare is behind "…": Not like me, Notes,
+  Check photo, Open in Tinder, Autopilot here.
+- A chat shows only what Tinder does not: who (photo, name and account age, centred in the free space), the last
+  message as a bubble (six lines at most), then one reply box and two buttons, Ask and Write a reply or Send, at the
+  bottom. Another, the tone and the free drafts left sit inside the box, which turns peach with a draft. The chat itself is in Tinder, beside it.
 - The panel and Tinder show the same chat. A name tapped in the panel opens there; a chat clicked in Tinder opens its
   reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic, or off the swipe page while Like people works.
-  The text box is always there, with or without a draft or an AI. Words the user typed are never lost: they stay until
+  On the user's turn the text box is always there, with or without a draft or an AI. On theirs it is one tap away. Words the user typed are never lost: they stay until
   sent, and can be restored when a draft replaces them. They live in memory only (`lib/unsent.ts`).
 - Never more than one Pause or Resume on a screen. Home always has it; other pages only while something runs by itself
   or is paused (`one-pause.test.tsx`).
-- After Send: "Sent to Noa", Ask out and "Next: Lina", until they answer.
+- After Send: "Sent to Noa", Write more and "Next: Lina". On their turn: "Waiting for Noa" and the same buttons, until
+  they answer or have been quiet for days.
+- Autopilot has everything about likes in one card: the switch, today's count, the number a day, and who gets one.
 - Dates leads with the next confirmed date as one pale green ticket, then "Did you meet?" once per date, then what waits,
   "This week", and past dates on tap.
 - Moods are words, never emoji.
