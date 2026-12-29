@@ -78,6 +78,15 @@ describe("what Stripe says now", () => {
     await cancelSubscription(id);
     expect(fake.subscriptions[0]?.status).toBe("canceled");
   });
+
+  it("is fine with one that has ended already, not with a failure", async () => {
+    await expect(cancelSubscription("sub_gone")).resolves.toBeUndefined();
+
+    vi.spyOn(fake.sdk.subscriptions, "cancel").mockRejectedValueOnce(
+      new Error("Stripe is down"),
+    );
+    await expect(cancelSubscription("sub_1")).rejects.toThrow("Stripe is down");
+  });
 });
 
 describe("the billing portal", () => {

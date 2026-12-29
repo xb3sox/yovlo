@@ -65,6 +65,10 @@ export const CODES: Record<string, string> = {
   FAILED_TO_UPDATE_USER: "An account change could not be saved",
   FAILED_TO_GET_SESSION: "A sign-in session could not be read",
 
+  // Storage
+  picture_not_deleted:
+    "The picture of a deleted account could not be removed: remove it by hand",
+
   // Payments
   subscription_after_deletion:
     "A payment came in while its account was deleted: check for a refund",

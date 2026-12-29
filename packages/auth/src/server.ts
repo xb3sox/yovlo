@@ -29,6 +29,7 @@ import { env } from "./env";
 import { hooks } from "./hooks";
 import {
   accountRemovalHooks,
+  assertAccountCanBeDeleted,
   assertDeletionMayGoOn,
 } from "./lib/account-deletion";
 import { sendAuthEmail } from "./lib/auth-email";
@@ -142,7 +143,7 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       refuseMalformedCallback(ctx);
       queueSignUp(ctx);
-      await holdDeleteLink(ctx);
+      await holdDeleteLink(ctx, assertAccountCanBeDeleted);
       return limitEmailRequests(ctx);
     }),
     after: createAuthMiddleware(async (ctx) => {

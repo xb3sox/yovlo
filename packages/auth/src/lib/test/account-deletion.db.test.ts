@@ -29,6 +29,7 @@ const stripe = vi.hoisted(() => ({
   /** Runs when the open checkout pages of a customer are closed. */
   onClose: vi.fn<(customer: string) => void>(),
   cancelled: [] as string[],
+  onCancel: vi.fn<(id: string) => void>(),
 }));
 vi.mock("@workspace/billing-web/server", () => ({
   provider: "stripe",
@@ -40,8 +41,21 @@ vi.mock("@workspace/billing-web/server", () => ({
   listSubscriptions: (customer: string) =>
     Promise.resolve(stripe.subscriptions.get(customer) ?? []),
   cancelSubscription: (id: string) => {
+    stripe.onCancel(id);
     stripe.cancelled.push(id);
+    for (const items of stripe.subscriptions.values()) {
+      for (const item of items) {
+        if (item.externalId === id) item.status = "canceled";
+      }
+    }
     return Promise.resolve();
+  },
+}));
+const deletedPictures = vi.hoisted(() => [] as string[]);
+vi.mock("@workspace/storage/server", () => ({
+  getDeleteUrl: ({ path }: { path: string }) => {
+    deletedPictures.push(path);
+    return Promise.reject(new Error("Storage is down"));
   },
 }));
 
@@ -149,14 +163,15 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
       return () =>
         db.delete(schema.organization).where(eq(schema.organization.id, id));
     },
-    subscription: async (userId: string) => {
+    // Only Apple or Google can end it.
+    "a store subscription": async (userId: string) => {
       const { db, eq, schema } = app;
       const id = `${prefix}-${count++}`;
       await db.insert(schema.customer).values({
         id,
         referenceId: userId,
         externalId: id,
-        provider: "stripe",
+        provider: "revenuecat",
       });
       await db.insert(schema.subscription).values({
         id,
@@ -164,7 +179,7 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
         externalId: id,
         variantId: "test",
         status: "active",
-        store: "stripe",
+        store: "app-store",
         periodStartsAt: new Date(),
         periodEndsAt: new Date(Date.now() + 86_400_000),
       });
@@ -204,6 +219,7 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
         periodStartsAt: new Date(),
         periodEndsAt: new Date(Date.now() + 86_400_000),
       });
+      stripe.subscriptions.set(id, [{ externalId: id, status }]);
     }
     return id;
   };
@@ -335,13 +351,16 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
   }
 
   describe.each(STATUSES)("a subscription that is %s", (status, isKept) => {
-    it(`${isKept ? "keeps" : "lets go of"} the account`, async () => {
+    it(`${isKept ? "ends" : "is left as it is"} when the account goes`, async () => {
       for (const path of ["the emailed link", "an admin"] as const) {
         const account = await createAccount();
         const remove = await PATHS[path](account);
-        await addCustomer(account.id, status);
-        await remove();
-        expect((await stored(account.id)).user).toHaveLength(isKept ? 1 : 0);
+        const id = await addCustomer(account.id, status);
+        expect((await remove()).status).toBeLessThan(400);
+        expect((await stored(account.id)).user).toEqual([]);
+        expect(stripe.cancelled.filter((item) => item === id)).toHaveLength(
+          isKept ? 1 : 0,
+        );
       }
     });
 
@@ -381,6 +400,92 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
     expect((await stored(account.id)).user).toEqual([]);
   });
 
+  describe("a plan that ends with its account", () => {
+    it.each(["the confirm button", "an admin", "a guest"] as const)(
+      "keeps everything when it cannot be ended (%s)",
+      async (path) => {
+        const account = await createAccount();
+        const remove = await PATHS[path](account);
+        const id = await addCustomer(account.id, "active");
+        stripe.onCancel.mockImplementationOnce(() => {
+          throw new Error("Stripe is down");
+        });
+        const before = await stored(account.id);
+
+        expect((await remove()).status).toBeGreaterThanOrEqual(400);
+        expect(await stored(account.id)).toEqual(before);
+        expect(stripe.cancelled).not.toContain(id);
+
+        const again = await PATHS[path](account);
+        expect((await again()).status).toBeLessThan(400);
+        expect((await stored(account.id)).user).toEqual([]);
+        expect(stripe.cancelled).toContain(id);
+      },
+    );
+
+    it("keeps the account when Stripe does not know the plan", async () => {
+      const account = await createAccount();
+      const remove = await PATHS["the emailed link"](account);
+      const id = await addCustomer(account.id, "active");
+      stripe.subscriptions.delete(id);
+      await remove();
+      expect((await stored(account.id)).user).toHaveLength(1);
+    });
+
+    it("ends nothing when something else keeps the account", async () => {
+      const account = await createAccount();
+      const id = await addCustomer(account.id, "active");
+      const remove = await PATHS["the emailed link"](account);
+      await REASONS.organization(account.id);
+      await remove();
+      expect((await stored(account.id)).user).toHaveLength(1);
+      expect(stripe.cancelled).not.toContain(id);
+    });
+
+    it("ends nothing when the password is wrong", async () => {
+      const account = await createAccount();
+      const id = await addCustomer(account.id, "active");
+      const token = (await askForLink(account)).searchParams.get("token");
+      const response = await post(
+        "delete-user",
+        { token, password: "not-the-password" },
+        account.cookie,
+      );
+      expect(response.status).toBe(400);
+      expect((await stored(account.id)).user).toHaveLength(1);
+      expect(stripe.cancelled).not.toContain(id);
+    });
+
+    it("stays with a guest who signs in to another account", async () => {
+      const guest = await createAccount({ isAnonymous: true });
+      const id = await addCustomer(guest.id, "active");
+      const { email } = await createAccount();
+      const response = await post(
+        "sign-in/email",
+        { email, password: PASSWORD },
+        guest.cookie,
+      );
+      expect(response.status).toBe(200);
+      expect((await stored(guest.id)).user).toHaveLength(1);
+      expect(stripe.cancelled).not.toContain(id);
+    });
+  });
+
+  it("removes the picture after the account, even if storage is down", async () => {
+    const account = await createAccount();
+    const path = `avatars/${account.id}/picture.png`;
+    const { db, eq, schema } = app;
+    await db
+      .update(schema.user)
+      .set({ image: `https://storage.example.test/${path}` })
+      .where(eq(schema.user.id, account.id));
+    const remove = await PATHS["the emailed link"](account);
+    expect(deletedPictures).not.toContain(path);
+    expect((await remove()).status).toBeLessThan(400);
+    expect((await stored(account.id)).user).toEqual([]);
+    expect(deletedPictures).toContain(path);
+  });
+
   describe("a checkout that finishes meanwhile", () => {
     it("closes the open payment pages before the account goes", async () => {
       const account = await createAccount();
@@ -392,7 +497,7 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
       expect((await stored(account.id)).user).toEqual([]);
     });
 
-    it("keeps the account when Stripe already has a subscription", async () => {
+    it("ends a subscription that only Stripe knows of yet", async () => {
       const account = await createAccount();
       const remove = await PATHS["the emailed link"](account);
       const customer = await addCustomer(account.id);
@@ -400,8 +505,8 @@ describe.skipIf(!testDatabase)("an account that must stay for now", () => {
         { externalId: "sub_new", status: "trialing" },
       ]);
       await remove();
-      expect((await stored(account.id)).user).toHaveLength(1);
-      expect(stripe.cancelled).not.toContain("sub_new");
+      expect((await stored(account.id)).user).toEqual([]);
+      expect(stripe.cancelled).toContain("sub_new");
     });
 
     it("keeps everything when Stripe does not answer", async () => {
