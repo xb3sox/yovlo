@@ -79,7 +79,7 @@ import {
 } from "~/modules/yovlo/lib/reply-box";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { isResting, isSlotBusy, sendStatus } from "~/modules/yovlo/lib/sends";
-import { FLAVORS, hasAuto, storage } from "~/modules/yovlo/lib/storage";
+import { FLAVORS, storage } from "~/modules/yovlo/lib/storage";
 import {
   YovloEvent,
   confirmDate,
@@ -249,6 +249,10 @@ const More = ({
   const { t } = useT();
   const { actions } = useSettings();
   const isScam = Boolean(c.flags?.length);
+  // Automatic likes have nothing to do with this chat.
+  const sendsAlone = [actions.chat, actions.followUp, actions.askOut].includes(
+    "auto",
+  );
 
   return (
     <DropdownMenu>
@@ -299,7 +303,7 @@ const More = ({
             <Icons.ShieldCheck /> {t("chat.safe")}
           </DropdownMenuItem>
         ) : null}
-        {hasAuto(actions) && !isScam ? (
+        {sendsAlone && !isScam ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuCheckboxItem

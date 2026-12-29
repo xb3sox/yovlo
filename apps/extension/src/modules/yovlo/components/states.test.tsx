@@ -970,6 +970,41 @@ describe("what you picked is ink", () => {
   });
 });
 
+describe("Autopilot here", () => {
+  const menu = async (actions: object) => {
+    await show(<ChatScreen matchId="mia" />, [mia], {
+      settings: {
+        onboarded: true,
+        disclosureAccepted: 1,
+        locale: "en",
+        actions,
+      },
+      autoRegion: { allowed: true, at: NOW },
+    });
+    await act(async () =>
+      host
+        .querySelector<HTMLElement>(`[aria-label="${en.chat.more}"]`)
+        ?.click(),
+    );
+    return document.querySelector<HTMLElement>('[role="menuitemcheckbox"]');
+  };
+
+  it("is on where messages go out alone, and one tap turns this chat off", async () => {
+    const here = await menu(MODES.autopilot);
+    expect(here?.textContent).toContain(en.chat.autoHere);
+    expect(here && isOn(here)).toBe(true);
+    await act(async () => here?.click());
+    // The next save waits for this one.
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    const saved = await storage.getConversations();
+    expect(saved.find((x) => x.matchId === "mia")?.excluded).toBe(true);
+  });
+
+  it("is not there when only likes run", async () => {
+    expect(await menu({ ...MODES.copilot, like: "auto" })).toBeNull();
+  });
+});
+
 describe("on their turn", () => {
   const mine = (sentAt: number) =>
     person("noa", "Noa", {
