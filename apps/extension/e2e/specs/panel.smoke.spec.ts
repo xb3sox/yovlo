@@ -308,6 +308,41 @@ test("checking an uncertain delivery unlocks Send without resending", async ({
   expect((await read()) ?? null).toBeNull();
 });
 
+for (const [locale, copy] of [
+  ["en", en],
+  ["ar", ar],
+] as const)
+  test(`a GIF reads as one, in the list and the chat (${locale})`, async ({
+    context,
+    extensionId,
+  }, info) => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+    await page.evaluate((data) => chrome.storage.local.set(data), {
+      ...seed,
+      uiLocale: locale,
+      settings: { ...seed.settings, locale },
+      conversations: [
+        {
+          matchId: "m-chat",
+          name: "Lea",
+          messages: [
+            { role: "me", content: "hey" },
+            { role: "them", content: "[GIF]" },
+          ],
+          updatedAt: Date.now(),
+        },
+      ],
+    });
+    await page.reload();
+    const row = page.locator('[data-match="m-chat"]');
+    await expect(row).toContainText(copy.chat.gif);
+    await row.click();
+    await expect(page.getByText(copy.chat.gif)).toBeVisible();
+    await expect(page.getByText("[GIF]")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("gif.png") });
+  });
+
 test("Try another shows every option before a new draft", async ({
   context,
   extensionId,

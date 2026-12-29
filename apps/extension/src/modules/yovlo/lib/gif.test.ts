@@ -46,6 +46,17 @@ describe("reading a chat with GIFs", () => {
     ]);
   });
 
+  it("theirs is known by name too, if Tinder drops the colors", () => {
+    document.body.innerHTML = `<nav aria-label="Sam"></nav><ol aria-label="Messages">${gif("them").replace(/msgBackground--received|msg--received/g, "")}</ol>`;
+    expect(extractThread(document)[0]).toMatchObject(them(GIF));
+  });
+
+  it("a voice note counts the same", () => {
+    expect(
+      read(text("them", "hey"), gif("me").replace("<img", "<audio")),
+    ).toEqual([them("hey"), me(GIF)]);
+  });
+
   it("older ones stay out", () => {
     expect(
       read(gif("me"), text("me", "hey"), gif("me"), text("them", "yo")),

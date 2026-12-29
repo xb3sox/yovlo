@@ -52,6 +52,7 @@ import {
   accountCreated,
   ageInDays,
 } from "~/modules/yovlo/lib/fake";
+import { isGif } from "~/modules/yovlo/lib/gif";
 import {
   useAutomation,
   useConversations,
@@ -390,7 +391,9 @@ const Thread = ({
         >
           {isMine ? <span className="sr-only">{t("common.you")} </span> : null}
           {/* Cut inside the padding, or half a line shows under the dots. */}
-          <span className="line-clamp-6">{last.content}</span>
+          <span className="line-clamp-6">
+            {isGif(last) ? t("chat.gif") : last.content}
+          </span>
         </p>
       ) : (
         <p className="text-muted-foreground mt-auto text-sm">

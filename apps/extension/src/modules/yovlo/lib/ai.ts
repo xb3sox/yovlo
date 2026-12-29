@@ -605,7 +605,7 @@ export const draftFor = async (
       ? `Their main photo shows: ${c.photoNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
       : "",
     c.messages.some((m) => m.content === GIF)
-      ? `${GIF} is a GIF you can't see: never guess or say what it showed.`
+      ? `${GIF} is a GIF or voice note you can't see or hear: never guess what was in it.`
       : "",
     momentOf(c),
   ].join(" ");

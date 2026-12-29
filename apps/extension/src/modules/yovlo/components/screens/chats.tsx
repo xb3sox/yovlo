@@ -270,7 +270,7 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
         ) : isNewMatch(c) ? (
           t("chats.newMatch")
         ) : (
-          lastLine(c, t("common.you"))
+          lastLine(c, t)
         )
       }
       right={

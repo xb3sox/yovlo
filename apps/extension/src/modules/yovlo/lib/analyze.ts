@@ -23,29 +23,12 @@ export type FlagCode =
   | "pressure"
   | "link";
 
-/** Asking to move there, or offering it. Just talking about it is fine. */
-const TO_WHATSAPP = new RegExp(
-  [
-    // "Whatsapp?", "whatsapp me", "WhatsApp: 050…"
-    String.raw`^\W*whats\s?app\W*$`,
-    String.raw`\bwhats\s?app\s*(?:me\b|num|[?:+\d])`,
-    // "my whatsapp", "do you have whatsapp?"
-    String.raw`\b(?:my|your|ur)\s+whats\s?app\b`,
-    String.raw`\b(?:have|use|got|on)\s+whats\s?app\b[^.!?\n]{0,12}\?`,
-    // "text me on whatsapp", "let's move to whatsapp", "easier on whatsapp"
-    String.raw`\b(?:add|text|message|msg|write|hit|reach|contact|find|call)\s+(?:me|us)\b[^.!?\n]{0,30}\bwhats\s?app\b`,
-    String.raw`\b(?:talk|chat|speak|move|continue|switch|go|text|connect|better|easier|faster|prefer|active)\b[^.!?\n]{0,30}\b(?:on|to|in|via|over)\s+whats\s?app\b`,
-    // Arabic: "my/your whatsapp", "do you have it?", "talk to me / let's go on there"
-    "^[^ء-ي]*(?:ال)?واتس(?:اب|آب)?[^ء-ي]*$",
-    "واتس(?:اب|آب)?(?:ي|ك|كم|چ)(?![ء-ي])",
-    "واتس[^.!?؟\\n]{0,12}[?؟]",
-    "(?:كلمني|كلميني|راسلني|راسليني|ضيفني|ضيفيني|أضفني|اضفني|رقم|عطني|عطيني|أعطيني|اعطيني|أرسل لي|ارسل لي|تعال|خلنا|خلينا|نكمل|نتكلم|نتواصل|تواصل)[^.!?؟\\n]{0,30}واتس",
-    "واتس[^.!?؟\\n]{0,20}(?:أفضل|افضل|أحسن|احسن|أسهل|اسهل|رقم)",
-  ].join("|"),
-  "i",
-);
+/** WhatsApp as a topic, not a way out of Tinder. Anything unclear is flagged:
+ * the user can mark a chat safe, but nothing undoes a missed scam. */
+const WHATSAPP_TALK =
+  /\bwhats\s?app\s+(?:is|was|went|keeps)\s+(?:so\s+)?(?:down|broken|slow|crashing)\b|\bwhats\s?app\s+stickers?\b|\b(?:family|school|office)\s+whats\s?app\s+group\b|(?:ستيكر|ملصق)[ء-ي]*\s(?:[ء-ي]+\s){0,2}[ء-ي]*واتس[ء-ي]*|واتس[ء-ي]*\s(?:طاح|معطل|خربان|واقف)/gi;
 
-const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp }> = [
+const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp; not?: RegExp }> = [
   // 8+ digits with at most one separator between them (dates are stripped first).
   { code: "phone", re: /(?:\+?\d[\s().-]?){7,}\d/ },
   {
@@ -60,7 +43,7 @@ const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp }> = [
     code: "telegram",
     re: /\btelegram\b[^.]{0,24}(@|\badd\b|\bjoin\b|اسمي)|@\w+\s*\btelegram|تيليجرام|تلغرام/i,
   },
-  { code: "whatsapp", re: TO_WHATSAPP },
+  { code: "whatsapp", re: /\bwhats\s?app\b|واتس/i, not: WHATSAPP_TALK },
   {
     code: "crypto",
     re: /\b(?:crypto|bitcoin|usdt|binance|forex|trading signals?)\b|كريبتو|بيتكوين/i,
@@ -93,7 +76,9 @@ const normalize = (text: string) =>
 export const detectFlags = (text: string): FlagCode[] => {
   const clean = normalize(text);
 
-  return SCAM_PATTERNS.filter((p) => p.re.test(clean)).map((p) => p.code);
+  return SCAM_PATTERNS.filter(({ re, not }) =>
+    re.test(not ? clean.replace(not, " ") : clean),
+  ).map((p) => p.code);
 };
 
 const DAY = 86_400_000;

@@ -14,6 +14,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Switch } from "@workspace/ui-web/switch";
 
 import { DATE_TONE, dateLabel } from "~/modules/yovlo/lib/dates-view";
+import { isGif } from "~/modules/yovlo/lib/gif";
 import { useT } from "~/modules/yovlo/lib/hooks";
 
 import { HeaderPause } from "./pause";
@@ -703,9 +704,14 @@ export const ago = (at: number, locale: string, now = Date.now()) => {
 };
 
 /** Last message line for a row ("You: …" for the user's own). */
-export const lastLine = (c: Conversation, you: string) => {
+export const lastLine = (
+  c: Conversation,
+  t: (key: TranslationKey) => string,
+) => {
   const last = c.messages.at(-1) ?? c.preview;
-  return last ? `${last.role === "me" ? `${you} ` : ""}${last.content}` : "";
+  if (!last) return "";
+  const words = isGif(last) ? t("chat.gif") : last.content;
+  return last.role === "me" ? `${t("common.you")} ${words}` : words;
 };
 
 export const flagText = (c: Conversation, t: (key: TranslationKey) => string) =>

@@ -74,21 +74,24 @@ export const extractThread = (doc: Document) => {
     ...doc.querySelectorAll('ol[aria-label] div[role="article"]'),
   ].slice(-100);
 
+  const name = currentMatchName(doc);
   const messages = articles.flatMap((article) => {
     const content =
       article.querySelector("div.msg span.text")?.textContent?.trim() ||
-      (article.querySelector("div.msg img") ? GIF : "");
+      (article.querySelector("div.msg :is(img, video, audio)") ? GIF : "");
 
     if (!content) {
       return [];
     }
 
     // Not the hidden "You:": it is translated, and Youssef starts with it too.
-    const role: "me" | "them" = article.querySelector(
-      '[class*="msgBackground--received"], .msg--received',
-    )
-      ? "them"
-      : "me";
+    const marker = article.querySelector("strong.Hidden")?.textContent?.trim();
+    const isTheirs =
+      article.querySelector(
+        '[class*="msgBackground--received"], .msg--received',
+      ) !== null ||
+      (name !== "" && [" ", ":"].some((end) => marker?.startsWith(name + end)));
+    const role: "me" | "them" = isTheirs ? "them" : "me";
     const sentAt =
       article.querySelector("time[datetime]")?.getAttribute("datetime") ??
       undefined;
