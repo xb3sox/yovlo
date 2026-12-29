@@ -10,7 +10,8 @@
 @source "../../../../../packages/ui";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans Variable", sans-serif;
+  /* Matches write Arabic in the English panel too. */
+  --font-sans: "Plus Jakarta Sans Variable", "IBM Plex Sans Arabic", sans-serif;
   --font-serif: serif;
   --font-mono: "Geist Mono Variable", monospace;
   /* Cards (docs/BRAND.md, Shapes). A box inside one is 2xl, 8 px less. */
