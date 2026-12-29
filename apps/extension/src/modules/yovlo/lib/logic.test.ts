@@ -780,6 +780,30 @@ describe("a new message in Tinder's list, in a chat opened before", () => {
     expect(list(settled, liked)).toBe(settled);
   });
 
+  it("an older line never lands behind a newer message", () => {
+    const liked = list(saved, line("them", "Sam liked your message"));
+    const next = list(liked, line("them", "You around?"));
+    const read = [me("hi"), them("hey"), them("You around?")];
+    expect(mergeThread(next, sam, read, NOW).messages).toEqual(read);
+  });
+
+  it("the same words after the user's own message are news", () => {
+    const asked = mergeThread(
+      saved,
+      sam,
+      [me("hi"), them("hey"), me("Coffee?")],
+      NOW,
+    );
+    const next = list(asked, line("them", "hey"));
+    expect(next.messages.map((m) => m.content)).toEqual([
+      "hi",
+      "hey",
+      "Coffee?",
+      "hey",
+    ]);
+    expect(next.triage?.category).toBe("needs_reply");
+  });
+
   it("almost the same words are news too", () => {
     const yes = convo([me("Coffee?"), them("Yes!")], {
       matchId: ID,

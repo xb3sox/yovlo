@@ -33,6 +33,7 @@ export const syncOpenThread = async (doc: Document, url: string) => {
   }
 
   const visible = site().extractThread(doc);
+  if (visible.length) threadRead = { matchId, at: Date.now() };
   const identity = { platform: site().id, matchId, name };
   const preview = mergeThread(existing, identity, visible);
   const imported = preview.messages.length - (existing?.messages.length ?? 0);
@@ -67,16 +68,13 @@ export const mergeThread = (
   // Only the latest GIFs are kept: a text after one takes its place.
   const text = mergeMessages(read.filter(isText), visible.filter(isText));
   const gifs = visible.filter(isGif);
-  // What the list said stays until the thread, which may still be loading,
-  // shows it after the messages read before.
+  // What the list said stays while the thread, which may still be loading,
+  // shows nothing newer. After that the thread knows better.
   const known = read.filter(isText);
-  const news = [
-    ...text.slice(Math.max(0, indexOfRun(text, known)) + known.length),
-    ...gifs,
-  ];
-  const waiting = before.filter(
-    (m) => m.fromList && !news.some((n) => isLine(n, m)),
-  );
+  const hasNews =
+    text.length > Math.max(0, indexOfRun(text, known)) + known.length ||
+    gifs.length > read.filter(isGif).length;
+  const waiting = hasNews ? [] : before.filter((m) => m.fromList);
   const messages = visible.length ? [...text, ...gifs, ...waiting] : before;
   const changed =
     messages.length !== before.length || !sameEnd(messages, before);
@@ -88,6 +86,8 @@ export const mergeThread = (
       messages,
       // The real thread replaces the list preview (kept for text-less threads, e.g. GIFs only).
       preview: messages.length ? undefined : existing?.preview,
+      // The chat moved on: the same words in the list may be new ones now.
+      listed: sameEnd(messages, before) ? existing?.listed : undefined,
       updatedAt: changed ? now : (existing?.updatedAt ?? now),
       // A draft was written for the old thread — new messages make it wrong.
       draft: changed ? undefined : existing?.draft,
@@ -229,11 +229,15 @@ const addListed = (
 
 interface OpenChat {
   matchId: string;
-  /** Its thread had long enough to show what the list says. */
+  /** Its thread was read long enough to have shown what the list says. */
   isSettled: boolean;
 }
 
 const SETTLE_MS = 10_000;
+/** A few sync ticks. */
+const READ_FRESH_MS = 5000;
+/** The thread last read from the page: its messages were there, under its name. */
+let threadRead = { matchId: "", at: 0 };
 /** The open chat's line in the list, and since when it says that. */
 let openLine = { key: "", since: 0 };
 
@@ -245,7 +249,10 @@ const openChatNow = (entries: ListEntry[], now: number): OpenChat | null => {
   }
   const line = entries.find((e) => e.matchId === matchId)?.preview?.content;
   const key = `${matchId} ${line ?? ""}`;
-  if (openLine.key !== key) openLine = { key, since: now };
+  // Not read (it is loading, or failed to): its time has not started.
+  const isRead =
+    threadRead.matchId === matchId && now - threadRead.at < READ_FRESH_MS;
+  if (openLine.key !== key || !isRead) openLine = { key, since: now };
   return { matchId, isSettled: now - openLine.since >= SETTLE_MS };
 };
 
