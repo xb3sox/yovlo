@@ -172,7 +172,21 @@ test("dashboard prioritizes sync and dates without mobile overflow", async ({
     fullPage: true,
     animations: "disabled",
   });
-  // The extension links it: the page finds out by itself.
+});
+
+test("the dashboard finds out by itself that it was linked", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    !baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname),
+    "Synthetic snapshot requires the local test server",
+  );
+  await page.request.delete(`${baseURL}/api/yovlo/sync`, {
+    headers: { Origin: baseURL! },
+  });
+  await page.goto("/dashboard");
+  await expect(page.getByText("Not linked yet", { exact: true })).toBeVisible();
   const linked = await page.request.put(`${baseURL}/api/yovlo/sync`, {
     data: { goal: null, dates: [], activity: [] },
   });

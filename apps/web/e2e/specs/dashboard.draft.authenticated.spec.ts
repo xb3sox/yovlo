@@ -90,7 +90,8 @@ test("a refresh asks too while something is unsaved", async ({
   await name.click();
   await page.keyboard.type("x");
   const question = page.waitForEvent("dialog");
-  const reload = page.reload().catch(() => undefined);
+  // The page reloads itself: in Firefox, page.reload() skips the question.
+  const reload = page.evaluate(() => location.reload()).catch(() => undefined);
   const dialog = await question;
   expect(dialog.type()).toBe("beforeunload");
   await dialog.accept();
