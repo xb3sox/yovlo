@@ -21,6 +21,7 @@ export type FlagCode =
   | "investment"
   | "money"
   | "pressure"
+  | "underage"
   | "link";
 
 /** WhatsApp as a topic, not a way out of Tinder. Anything unclear is flagged:
@@ -61,6 +62,11 @@ const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp; not?: RegExp }> = [
     re: /\bwhy (?:won'?t|don'?t) you\b|\bprove (?:it|you)\b|\bdon'?t you trust\b|\bhurry\b|اثبت|ليش ما ترد/i,
   },
   { code: "link", re: /https?:\/\/|\bbit\.ly\b/i },
+  // Their own age, 13 to 17: not "16 minutes away" or "when I was 16".
+  {
+    code: "underage",
+    re: /\b(?:i'?m|i am|im)\s+(?:(?:actually|only|just|really|still)\s+)*(?:1[3-7]\s*(?=$|[^\w\s]|(?:years? old|yrs?|yo|y\/o|and|but|btw|lol|so|tho|though)\b)|(?:underage|a minor|under 18)\b)|(?<!(?:كان|كنت|يوم|من)\s)عمري\s+(?:1[3-7](?!\d)|(?:ثلاث|اربع|أربع|خمس|ست|سبع)[ةه]?\s?ط?ت?عشر?)|(?<!\p{L})(?:انا|أنا)\s+قاصر|\btengo\s+1[3-7]\s*(?=$|[^\w\s]|años)|\bsoy menor(?= de edad|\s*(?:$|[^\w\s]))/iu,
+  },
 ];
 
 const DATE =
@@ -175,18 +181,15 @@ export const withTriage = (
         )
       : undefined;
   const expected = (m: Message): string | null => (m === answer ? code : null);
-  // The user's "it's safe" decision wins over the rules.
-  const flags = conversation.safe
-    ? []
-    : [
-        ...new Set(
-          messages
-            .filter((m) => m.role === "them")
-            .flatMap((m) =>
-              detectFlags(m.content).filter((f) => f !== expected(m)),
-            ),
-        ),
-      ];
+  const found = new Set(
+    messages
+      .filter((m) => m.role === "them")
+      .flatMap((m) => detectFlags(m.content).filter((f) => f !== expected(m))),
+  );
+  // The user's "it's safe" decision wins over the rules, except on age.
+  const flags = [...found].filter(
+    (f) => !conversation.safe || f === "underage",
+  );
 
   return {
     ...conversation,

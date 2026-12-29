@@ -9,6 +9,7 @@ import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { isResting, slotOf, unloggedAuto } from "./sends";
 import { isAllOff, storage } from "./storage";
+import { yourTurn } from "./your-turn";
 
 import type { SendRecords } from "./sends";
 import type {
@@ -38,15 +39,17 @@ const endsWithTheirGif = ({ messages }: Conversation) => {
 
 /** Which permission covers the next message in this thread (null: none due). */
 export const actionFor = (c: Conversation): keyof Actions | null =>
-  category(c) === "needs_reply"
-    ? endsWithTheirGif(c)
-      ? null
-      : dateReady(c)
-        ? "askOut"
-        : "chat"
-    : category(c) === "stale" && !c.followedUp
-      ? "followUp"
-      : null;
+  yourTurn(c)
+    ? null
+    : category(c) === "needs_reply"
+      ? endsWithTheirGif(c)
+        ? null
+        : dateReady(c)
+          ? "askOut"
+          : "chat"
+      : category(c) === "stale" && !c.followedUp
+        ? "followUp"
+        : null;
 
 /** Matched, nothing said yet on either side: an opener is due. */
 export const isNewMatch = (c: Conversation) =>
@@ -579,7 +582,7 @@ const maybeMeeting = (c: Conversation, text: string) =>
  * say "Friday at 8?" or agree to it. Its own permission has to allow it too.
  */
 const draftAllowed = (c: Conversation, actions: Actions) => {
-  if (!c.draft) return false;
+  if (!c.draft || yourTurn(c)) return false;
   if (c.draft.kind) return actions.askOut === "auto";
   const action = actionFor(c);
   return (
