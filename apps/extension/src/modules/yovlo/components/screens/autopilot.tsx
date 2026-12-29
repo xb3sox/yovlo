@@ -20,6 +20,7 @@ import {
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
+import { dealBreakerLabel } from "~/modules/yovlo/lib/deal-breakers";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
   useLikeState,
@@ -27,7 +28,12 @@ import {
   useT,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import { likesToday } from "~/modules/yovlo/lib/likes";
+import {
+  isSkippedOut,
+  likesToday,
+  SKIP_GOAL,
+  SKIP_SCAM,
+} from "~/modules/yovlo/lib/likes";
 import { markCheckout } from "~/modules/yovlo/lib/plan-refresh";
 import {
   isAllOff,
@@ -151,8 +157,10 @@ const WriteDrafts = () => {
 /** Automatic likes: off until the user says yes here. */
 const LikePeople = () => {
   const { t } = useT();
-  const { actions, likesPerDay, manyLikes } = useSettings();
+  const settings = useSettings();
+  const { actions, likesPerDay, manyLikes } = settings;
   const state = useLikeState();
+  const today = likesToday(state);
   const isTinderClosed = useTinderOpen() === false;
   const isOn = actions.like === "auto";
   const status = isTinderClosed ? "waiting" : state.status;
@@ -166,7 +174,7 @@ const LikePeople = () => {
       likesPerDay: next,
       ...(isYes && { manyLikes: true }),
     });
-    if (state.status === "done" && likesToday(state).likes < next)
+    if (state.status === "done" && today.likes < next)
       await storage.setLikeState({ status: "waiting" });
   };
   // While likes are off, turning them on asks, with the number in it.
@@ -185,10 +193,18 @@ const LikePeople = () => {
           isOn
             ? [
                 t("like.count", {
-                  n: likesToday(state).likes,
+                  n: today.likes,
                   max: likesPerDay,
                 }),
-                ...(status === "running" ? [] : [t(`like.${status}`)]),
+                ...(status === "running"
+                  ? []
+                  : [
+                      t(
+                        status === "done" && isSkippedOut(today, settings)
+                          ? "like.skippedOut"
+                          : `like.${status}`,
+                      ),
+                    ]),
               ].join(" · ")
             : t("like.desc", { max: likesPerDay })
         }
@@ -214,6 +230,7 @@ const LikePeople = () => {
           void storage.setSettings({ actions: rest });
         }}
       />
+      {isOn ? <Skipped why={today.why} /> : null}
       <div className="flex items-center gap-3">
         <label
           htmlFor="likes-per-day"
@@ -233,6 +250,25 @@ const LikePeople = () => {
       />
     </div>
   );
+};
+
+/** Which of the user's rules skipped people today, so they can change one. */
+const Skipped = ({ why }: { why: Record<string, number> }) => {
+  const { t } = useT();
+  const nameOf = (rule: string) =>
+    rule === SKIP_GOAL
+      ? t("like.why.goal")
+      : rule === SKIP_SCAM
+        ? t("like.why.scam")
+        : dealBreakerLabel(rule, t);
+  const rules = Object.entries(why).sort(([, a], [, b]) => b - a);
+  return rules.length ? (
+    <p className="text-muted-foreground ps-12 text-xs wrap-anywhere">
+      {t("like.skipped", {
+        why: rules.map(([rule, n]) => `${nameOf(rule)} ${n}`).join(" · "),
+      })}
+    </p>
+  ) : null;
 };
 
 const STEP = 5;

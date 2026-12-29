@@ -190,6 +190,25 @@ describe("the Autopilot page", () => {
     expect(host.textContent).toContain("0 of 25 likes today");
   });
 
+  it("says why people were skipped, in the user's own words", async () => {
+    const why = { smoker: 3, "my ex": 1, "@goal": 2, "@scam": 1 };
+    const today = { day: dayOf(NOW), likes: 4, skips: 7, why };
+    await show(ON, { state: { ...today, status: "running" } });
+    expect(host.textContent).toContain(
+      "Skipped today: smoker 3 · another goal 2 · my ex 1 · scam signs 1",
+    );
+    await act(async () => storage.setLikeState({ day: "yesterday" }));
+    await wait(500);
+    expect(host.textContent).not.toContain("Skipped today");
+  });
+
+  it("says when too many skips ended the day, not that it is done", async () => {
+    const today = { day: dayOf(NOW), likes: 4, skips: 75 };
+    await show(ON, { state: { ...today, status: "done" } });
+    expect(host.textContent).toContain(en.like.skippedOut);
+    expect(host.textContent).not.toContain(en.like.done);
+  });
+
   const number = () => host.querySelector<HTMLInputElement>("#likes-per-day")!;
   const type = async (text: string) => {
     await act(async () => {

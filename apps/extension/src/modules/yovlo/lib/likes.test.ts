@@ -5,7 +5,16 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import { checkDone } from "./checked.fake";
-import { LIKE_GAP_MS, dayOf, decideCard, likeTick, likesToday } from "./likes";
+import {
+  LIKE_GAP_MS,
+  SKIP_GOAL,
+  SKIP_SCAM,
+  dayOf,
+  decideCard,
+  likeTick,
+  likesToday,
+  whySkip,
+} from "./likes";
 import { resetFakeSecrets } from "./secrets.fake";
 import {
   DEFAULT_SETTINGS,
@@ -23,6 +32,9 @@ vi.mock("./outbox", async (original) => {
   const outbox = await original<typeof import("./outbox")>();
   return { ...outbox, outboxOp: outbox.runOutboxOp };
 });
+
+const why = (text: string) =>
+  whySkip(text, { boundaries: ["smoker"], intent: "serious" });
 
 const ANYONE = { boundaries: [], intent: "open" as const };
 
@@ -72,16 +84,70 @@ describe("who gets a like", () => {
     expect(decideCard("I write", { ...ANYONE, boundaries })).toBe("like");
   });
 
-  it("skips scam signs, but not a link", () => {
-    expect(decideCard("Ask me about crypto investment", ANYONE)).toBe("skip");
-    expect(decideCard("My photos: https://example.com", ANYONE)).toBe("like");
+  it.each([
+    "Ask me about crypto investment",
+    "Guaranteed help: invest with me, profit weekly",
+    "Send me a gift card first",
+    "أرباح يومية مضمونة",
+  ])("skips a money scam: %j", (text) => {
+    expect(decideCard(text, ANYONE)).toBe("skip");
+  });
+
+  // Written for chats, where they are a warning. In a bio they are normal.
+  it.each([
+    "My photos: https://example.com",
+    "insta @sara.example",
+    "Snapchat: add me",
+    "انستا sara.example",
+    "سنابي بالبايو",
+    "WhatsApp is easier",
+    "Why don't you say hi first?",
+    "Not in a hurry",
+    "أعمل في الاستثمار",
+    "الفلوس مو كل شي",
+    "أحب السلفي",
+  ])("a normal bio is no reason to skip: %j", (text) => {
+    expect(decideCard(text, ANYONE)).toBe("like");
+  });
+
+  it.each([
+    ["long distance", "Not into long distance", "like"],
+    ["long distance", "I'm not looking for long distance", "like"],
+    ["long distance", "I don't mind long distance", "skip"],
+    ["long distance", "Not against long distance", "skip"],
+    ["long distance", "لا مانع عن بعد", "skip"],
+    ["married", "If you're married, swipe left", "like"],
+    ["married", "No longer married", "like"],
+    ["married", "No drama, married", "skip"],
+    ["married", "لا زلت متزوجة", "skip"],
+    ["smoker", "Drinking\nNot for me\nSmoking\nSmoker", "skip"],
+    // They have none, which says nothing about wanting them.
+    ["no kids", "28, no kids", "like"],
+    ["no kids", "If you don't want kids, we won't match", "like"],
+    // Tinder's own heading is on every profile that answers it.
+    ["smoking", "Smoking\n🚬\nNon-smoker", "like"],
+    ["smoking", "Smoking\n🚬\nSocial smoker", "skip"],
+    ["drinking", "Drinking\nNot for me", "like"],
+    ["drinking", "Drinking\nMost nights", "skip"],
+    ["smoking", "I love smoking", "skip"],
+  ])("deal-breaker %j on %j: %s", (word, text, choice) => {
+    expect(decideCard(text, { ...ANYONE, boundaries: [word] })).toBe(choice);
+  });
+
+  it("says which of the user's rules skipped them", () => {
+    expect(why("Social smoker")).toBe("smoker");
+    expect(why("Looking for\nNew friends")).toBe(SKIP_GOAL);
+    expect(why("Trade bitcoin with me")).toBe(SKIP_SCAM);
+    expect(why("Coffee and hikes")).toBeNull();
   });
 
   it.each([
     ["serious", "Short-term fun", "skip"],
     ["serious", "Long-term, open to short", "like"],
     ["casual", "Long-term partner", "skip"],
-    ["open", "New friends", "skip"],
+    ["casual", "New friends", "skip"],
+    ["open", "New friends", "like"],
+    ["open", "Long-term partner", "like"],
   ] as const)("goal %s and 'Looking for %s': %s", (intent, says, choice) => {
     expect(
       decideCard(`Sara 26\nLooking for\n👋\n${says}`, { ...ANYONE, intent }),
@@ -195,7 +261,22 @@ describe("Like for me on Tinder's stack", () => {
     draw();
     await tick();
     expect(keys.at(-1)).toBe("ArrowLeft");
-    expect(await state()).toMatchObject({ likes: 0, skips: 1 });
+    expect(await state()).toMatchObject({
+      likes: 0,
+      skips: 1,
+      why: { smoker: 1 },
+    });
+  });
+
+  it("starts the reasons over the next day", async () => {
+    await run(storage.setSettings({ boundaries: ["smoker"] }));
+    await run(
+      storage.setLikeState({ day: "yesterday", skips: 9, why: { married: 9 } }),
+    );
+    cards[0] = "Sara 26\nSmoker";
+    draw();
+    await tick();
+    expect((await state()).why).toEqual({ smoker: 1 });
   });
 
   it.each([

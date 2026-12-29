@@ -13,11 +13,12 @@ import {
   waitFor,
 } from "./tinder";
 
+import type { FlagCode } from "./analyze";
 import type { LikeState, Settings } from "./storage";
 
 /**
  * Like for me (`actions.like`): likes the people on Tinder's stack, one card
- * per tick, and skips the user's deal-breakers and scam signs. Nothing about
+ * per tick, and skips only the user's deal-breakers, another goal and money scams. Nothing about
  * a person is saved or sent anywhere, and nobody is judged on looks.
  */
 
@@ -33,6 +34,13 @@ const isDone = (
   const most = manyLikes ? likesPerDay : Math.min(likesPerDay, LIKES_ASK_OVER);
   return today.likes >= most || today.skips >= skipsFor(most);
 };
+/** The day ended on skips, below the number the user picked. */
+export const isSkippedOut = (
+  today: { likes: number; skips: number },
+  settings: Settings,
+) =>
+  isDone(today, settings) &&
+  !isDone({ likes: today.likes, skips: 0 }, settings);
 /** At most one like in this time, so they never go out in one burst. */
 export const LIKE_GAP_MS = 60_000;
 /** Hands off while the user is on the page themselves. */
@@ -43,9 +51,17 @@ export const dayOf = (now = Date.now()) => new Date(now).toDateString();
 
 /** Today's counts; yesterday's no longer count. */
 export const likesToday = (
-  { day, likes, skips }: Pick<LikeState, "day" | "likes" | "skips">,
+  {
+    day,
+    likes,
+    skips,
+    why,
+  }: Pick<LikeState, "day" | "likes" | "skips" | "why">,
   now = Date.now(),
-) => (day === dayOf(now) ? { likes, skips } : { likes: 0, skips: 0 });
+) =>
+  day === dayOf(now)
+    ? { likes, skips, why: why ?? {} }
+    : { likes: 0, skips: 0, why: {} };
 
 /**
  * The one-tap deal-breakers in Tinder's own words: they are stored in English
@@ -83,44 +99,106 @@ const pattern = (words: string) =>
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
     .replace(/[\s-]+/g, "[\\s-]+");
 
-/** The profile says this about them: "Non-smoker" is no smoker. */
-const says = (text: string, word: string) =>
-  [word, ...(SAID_AS.get(word.toLowerCase()) ?? [])].some((words) =>
-    new RegExp(
-      `(?<!\\p{L}|\\p{N}|(?<!\\p{L})(?:non|not|not a|no|never|غير)[\\s-])${pattern(words)}(?!\\p{L}|\\p{N})`,
-      "iu",
-    ).test(plain(text)),
-  );
+/** "No kids" in a bio means they have none, not that they want none. */
+const NOT_LITERAL = new Set(["no kids"]);
 
-/** Tinder's "Looking for" answers that clash with the user's goal. */
-const CLASH: Record<Settings["intent"], RegExp> = {
-  serious: /short-term fun|new friends|corto plazo|amig[oa]s/i,
-  casual: /^long-term partner$|new friends|amig[oa]s/i,
-  open: /new friends|amig[oa]s/i,
+/**
+ * Said about someone else, or denied, up to two words before: "Non-smoker",
+ * "Not into long distance", "If you're married". "Don't mind" denies nothing.
+ */
+const DENIED =
+  "(?:non|not|no|never|without|don't|dont|doesn't|isn't|if you(?:'re| are)?|غير|لا|ليس|ليست|لست|مو|مش|بدون|بلا)";
+const DENIES_NOTHING =
+  "(?:mind|against|opposed|but|only|just|مانع|زلت|زال|زالت)";
+const NOT_SAID = `(?<!\\p{L})${DENIED}[ \\t-]+(?:(?!${DENIES_NOTHING}(?!\\p{L}))[\\p{L}']+[ \\t-]+){0,2}`;
+
+/** Tinder's own headings: on every profile that answers them, yes or no. */
+const HEADING = /^(?:smoking|drinking|pets|workout|التدخين|الشرب)$/i;
+const ANSWERS_NO =
+  /^(?:non|not|no|none|never|sober|don't|pet-free|trying to quit|غير|لا)(?!\p{L})/iu;
+
+/** The words under a heading; an emoji line can sit in between. */
+const answerTo = (lines: string[], at: number) =>
+  lines.slice(at + 1, at + 3).find((line) => /\p{L}{3}/u.test(line)) ?? "";
+
+/** The profile says this about them: "Non-smoker" is no smoker. */
+const says = (text: string, word: string) => {
+  const key = word.toLowerCase();
+  const lines = linesOf(plain(text));
+  return [
+    ...(NOT_LITERAL.has(key) ? [] : [word]),
+    ...(SAID_AS.get(key) ?? []),
+  ].some((words) => {
+    const said = new RegExp(
+      `(?<!\\p{L}|\\p{N}|${NOT_SAID})${pattern(words)}(?!\\p{L}|\\p{N})`,
+      "iu",
+    );
+    return lines.some(
+      (line, at) =>
+        said.test(line) &&
+        !(HEADING.test(line) && ANSWERS_NO.test(answerTo(lines, at))),
+    );
+  });
 };
 
-const lookingFor = (text: string) => {
-  const lines = text
+/**
+ * Scam signs in a bio: money only. The chat rules (`detectFlags`) also flag a
+ * handle or a number, which half of all bios have. In Arabic they flag bare
+ * words like "money", so there it takes a promise with it.
+ */
+const MONEY_FLAGS: ReadonlySet<FlagCode> = new Set<FlagCode>([
+  "crypto",
+  "investment",
+  "money",
+]);
+const BARE_WORDS = /استثمار|أرباح|فلوس|سلف[ةه]?|تحويل/g;
+const PROMISE =
+  /(?:استثمار|أرباح)[^.\n]{0,40}(?:يومي|أسبوعي|مضمون)|(?:يومي|أسبوعي|مضمون)[^.\n]{0,40}(?:استثمار|أرباح)/;
+
+const isMoneyScam = (text: string) =>
+  PROMISE.test(text) ||
+  detectFlags(text.replace(BARE_WORDS, " ")).some((f) => MONEY_FLAGS.has(f));
+
+/** Tinder's "Looking for" answers that clash with a goal the user picked. */
+const CLASH: Partial<Record<Settings["intent"], RegExp>> = {
+  serious: /short-term fun|new friends|corto plazo|amig[oa]s/i,
+  casual: /^long-term partner$|new friends|amig[oa]s/i,
+};
+
+const linesOf = (text: string) =>
+  text
     .split("\n")
-    .map((l) => l.trim())
+    .map((line) => line.trim())
     .filter(Boolean);
+
+const lookingFor = (text: string) => {
+  const lines = linesOf(text);
   const at = lines.findIndex((l) => /^(looking for|busco)$/i.test(l));
-  // An emoji line sits between the heading and the words.
-  return at < 0
-    ? ""
-    : (lines.slice(at + 1, at + 3).find((l) => /\p{L}{3}/u.test(l)) ?? "");
+  return at < 0 ? "" : answerTo(lines, at);
+};
+
+/** Reasons that are no deal-breaker of the user's; those are their own words. */
+export const SKIP_GOAL = "@goal";
+export const SKIP_SCAM = "@scam";
+
+type Preferences = Pick<Settings, "boundaries" | "intent">;
+
+/** The user's rule that skips this person; null likes them. */
+export const whySkip = (
+  text: string,
+  { boundaries, intent }: Preferences,
+): string | null => {
+  const said = boundaries
+    .map((b) => b.trim())
+    .find((b) => b.length >= 3 && says(text, b));
+  if (said) return said;
+  if (CLASH[intent]?.test(lookingFor(text))) return SKIP_GOAL;
+  return isMoneyScam(text) ? SKIP_SCAM : null;
 };
 
 /** Like or skip. What the profile does not say is never a reason to skip. */
-export const decideCard = (
-  text: string,
-  { boundaries, intent }: Pick<Settings, "boundaries" | "intent">,
-): "like" | "skip" =>
-  boundaries.some((b) => b.trim().length >= 3 && says(text, b.trim())) ||
-  detectFlags(text).some((flag) => flag !== "link") ||
-  CLASH[intent].test(lookingFor(text))
-    ? "skip"
-    : "like";
+export const decideCard = (text: string, prefs: Preferences) =>
+  whySkip(text, prefs) === null ? "like" : "skip";
 
 /** The card no key could move: left alone until another one is on top. */
 let stuckOn: string | null = null;
@@ -253,7 +331,8 @@ const likeCard = async (
   if (!(await mayGoOn()) || cardText(doc) !== card)
     return set({ status: "waiting" });
 
-  const choice = decideCard(profile, { boundaries, intent });
+  const why = whySkip(profile, { boundaries, intent });
+  const choice = why === null ? "like" : "skip";
   pressCard(doc, choice);
   // Counted once the card is gone; the upsell or a dead key moves nothing.
   const isGone = await waitFor(
@@ -270,6 +349,7 @@ const likeCard = async (
     day: dayOf(),
     likes: today.likes + (choice === "like" ? 1 : 0),
     skips: today.skips + (choice === "skip" ? 1 : 0),
+    why: why ? { ...today.why, [why]: (today.why[why] ?? 0) + 1 } : today.why,
     ...(choice === "like" ? { likedAt: Date.now() } : null),
   });
 };

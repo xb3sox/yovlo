@@ -397,6 +397,8 @@ export interface LikeState {
   day: string;
   likes: number;
   skips: number;
+  /** Skips by the user's rule that caused them: never who or what they wrote. */
+  why?: Record<string, number>;
   /** When the last like went out: they go out a minute apart. */
   likedAt?: number;
   /** Tinder said the free likes ran out: nothing before this time. */

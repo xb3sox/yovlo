@@ -639,6 +639,12 @@
     "warn": "Up to {{max}} likes a day. Skips profiles that mention a deal-breaker, a different goal or scam signs.",
     "waiting": "Open Tinder's main page and keep it visible",
     "done": "Done for today",
+    "skipped": "Skipped today: {{why}}",
+    "skippedOut": "Stopped for today: too many skipped",
+    "why": {
+      "goal": "another goal",
+      "scam": "scam signs"
+    },
     "outOfLikes": "Tinder is out of likes",
     "stuck": "Stopped. Check Tinder",
     "ask": "Like people for you?",
