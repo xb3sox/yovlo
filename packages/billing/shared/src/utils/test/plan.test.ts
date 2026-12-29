@@ -31,6 +31,18 @@ const trial = (trialEndsAt: Date | string) => ({
   ],
 });
 
+const DAY = 24 * 60 * 60_000;
+
+const paidUntil = (periodEndsAt: Date | string) => ({
+  subscriptions: [
+    {
+      status: SubscriptionStatus.ACTIVE,
+      variantId: "premium-monthly",
+      periodEndsAt,
+    },
+  ],
+});
+
 describe("findPlanByVariantId", () => {
   it("should find plan and variant by variant ID", () => {
     const result = findPlanByVariantId("free-lifetime");
@@ -215,6 +227,18 @@ describe("getActivePlan", () => {
     expect(getActivePlan(trial(future))).toBe(BillingPlan.PREMIUM);
     expect(getActivePlan(trial(future.toISOString()))).toBe(
       BillingPlan.PREMIUM,
+    );
+  });
+
+  it("should end a plan five days after its paid period, also with JSON dates", () => {
+    const at = (days: number) => new Date(Date.now() + days * DAY);
+
+    for (const days of [30, 0, -4.9]) {
+      expect(getActivePlan(paidUntil(at(days)))).toBe(BillingPlan.PREMIUM);
+    }
+    expect(getActivePlan(paidUntil(at(-5.1)))).toBe(BillingPlan.FREE);
+    expect(getActivePlan(paidUntil(at(-5.1).toISOString()))).toBe(
+      BillingPlan.FREE,
     );
   });
 

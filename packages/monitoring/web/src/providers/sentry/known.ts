@@ -68,6 +68,8 @@ export const CODES: Record<string, string> = {
   // Payments
   subscription_after_deletion:
     "A payment came in while its account was deleted: check for a refund",
+  subscription_unknown_price:
+    "Someone pays for a price that no plan has: they get nothing for it",
   webhook_secret_mismatch:
     "Stripe's webhook secret is wrong: payment events are refused",
   "billing:error.checkout": "A checkout could not be started",

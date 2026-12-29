@@ -30,7 +30,7 @@ import {
 } from "./subscription";
 
 import type { CheckoutPayload } from "../../schema";
-import type { BillingUser } from "../types";
+import type { BillingUser, WebhookCallbacks } from "../types";
 import type { Stripe } from "stripe";
 
 const getLatestCharge = (session: Stripe.Checkout.Session) => {
@@ -87,32 +87,31 @@ const getCheckoutSession = async (sessionId: string) => {
   }
 };
 
+/** Other apps share this Stripe account: Stripe must not try again. */
+const ignore = (id: string) => {
+  logger.info(`Checkout ${id} is not one of ours: ignored`);
+};
+
 export const checkoutStatusChangeHandler = async (
   session: Stripe.Checkout.Session,
+  callbacks?: WebhookCallbacks,
 ) => {
   const customerId = session.customer as string | null;
 
-  if (!customerId) {
-    throw new HttpException(HttpStatusCode.NOT_FOUND, {
-      code: "billing:error.customerNotFound",
-    });
-  }
+  // Every checkout of ours has a customer.
+  if (!customerId) return ignore(session.id);
 
   if (session.mode === "subscription") {
-    await subscriptionStatusChangeHandler({
-      id: session.subscription as string,
-      customerId,
-    });
+    await subscriptionStatusChangeHandler(
+      { id: session.subscription as string, customerId },
+      callbacks,
+    );
     return;
   }
 
   const customer = await getCustomerByExternalId(customerId);
 
-  if (!customer) {
-    throw new HttpException(HttpStatusCode.NOT_FOUND, {
-      code: "billing:error.customerNotFound",
-    });
-  }
+  if (!customer) return ignore(session.id);
 
   const checkoutSession = await getCheckoutSession(session.id);
   const variantId = checkoutSession.line_items?.data[0]?.price?.id;
