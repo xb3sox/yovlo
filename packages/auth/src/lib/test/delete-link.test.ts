@@ -16,6 +16,10 @@ const PASSWORD = "a-long-password";
 const createApp = () => {
   const sent: string[] = [];
   const state = { isBlocked: false };
+  const assertCanBeDeleted = () => {
+    if (state.isBlocked) throw new APIError("BAD_REQUEST");
+    return Promise.resolve();
+  };
   const auth = betterAuth({
     baseURL: ORIGIN,
     secret: crypto.randomUUID(),
@@ -30,10 +34,7 @@ const createApp = () => {
     user: {
       deleteUser: {
         enabled: true,
-        beforeDelete: () => {
-          if (state.isBlocked) throw new APIError("BAD_REQUEST");
-          return Promise.resolve();
-        },
+        beforeDelete: assertCanBeDeleted,
         sendDeleteAccountVerification: ({ url }) => {
           sent.push(url);
           return Promise.resolve();
@@ -41,7 +42,9 @@ const createApp = () => {
       },
     },
     hooks: {
-      before: createAuthMiddleware(holdDeleteLink),
+      before: createAuthMiddleware((ctx) =>
+        holdDeleteLink(ctx, assertCanBeDeleted),
+      ),
       after: createAuthMiddleware((ctx) => {
         endDeletedSession(ctx);
         return Promise.resolve();

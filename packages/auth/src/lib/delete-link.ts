@@ -1,7 +1,6 @@
 import { getSessionFromCtx, isAPIError } from "better-auth/api";
 import { deleteSessionCookie, parseCookies } from "better-auth/cookies";
 
-import { assertAccountCanBeDeleted } from "./account-deletion";
 import { getLinkProblemPath, LinkKind, LinkReason } from "./link";
 import { isPageVisit } from "./link-answer";
 
@@ -41,7 +40,10 @@ const getToken = ({ path, query, body }: GenericEndpointContext) => {
  * An account that must stay for now is refused here too, so that the same link
  * works once it may go.
  */
-export const holdDeleteLink = async (ctx: HookContext) => {
+export const holdDeleteLink = async (
+  ctx: HookContext,
+  assertCanBeDeleted: (userId: string) => Promise<void>,
+) => {
   const token = getToken(ctx);
   if (!token) return;
 
@@ -49,7 +51,7 @@ export const holdDeleteLink = async (ctx: HookContext) => {
   const session =
     ownerId && (await getSessionFromCtx(ctx, { disableCookieCache: true }));
   if (session && session.user.id === ownerId) {
-    await assertAccountCanBeDeleted(ownerId);
+    await assertCanBeDeleted(ownerId);
     return;
   }
 
