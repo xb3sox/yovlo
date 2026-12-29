@@ -65,9 +65,15 @@ export const CODES: Record<string, string> = {
   FAILED_TO_UPDATE_USER: "An account change could not be saved",
   FAILED_TO_GET_SESSION: "A sign-in session could not be read",
 
+  // Storage
+  picture_not_deleted:
+    "The picture of a deleted account could not be removed: remove it by hand",
+
   // Payments
   subscription_after_deletion:
     "A payment came in while its account was deleted: check for a refund",
+  subscription_unknown_price:
+    "Someone pays for a price that no plan has: they get nothing for it",
   webhook_secret_mismatch:
     "Stripe's webhook secret is wrong: payment events are refused",
   "billing:error.checkout": "A checkout could not be started",

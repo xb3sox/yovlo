@@ -7,6 +7,7 @@ import {
   endLateSubscriptions,
   getProviderCustomerIds,
 } from "../../lib/open-subscription";
+import { deletePicture } from "../../lib/picture";
 import { syncSubscriptionSeats } from "../../lib/server";
 import { DatabaseHooks } from "../types";
 
@@ -14,9 +15,9 @@ const organizationIdsByDeletedUser = new WeakMap<object, string[]>();
 const customerIdsByDeletedUser = new WeakMap<object, string[]>();
 
 export const deleteUser = {
-  before: async (user) => {
+  before: async (user, ctx) => {
     // The last guard: whoever removes an account asks this before they start.
-    await assertDeletionMayGoOn(user.id);
+    await assertDeletionMayGoOn(user.id, ctx);
 
     customerIdsByDeletedUser.set(user, await getProviderCustomerIds(user.id));
 
@@ -33,6 +34,7 @@ export const deleteUser = {
     endDeletion(user.id);
     await endLateSubscriptions(customerIdsByDeletedUser.get(user) ?? []);
     customerIdsByDeletedUser.delete(user);
+    await deletePicture({ avatar: user.image, ownerId: user.id });
 
     const organizationIds = organizationIdsByDeletedUser.get(user);
     organizationIdsByDeletedUser.delete(user);

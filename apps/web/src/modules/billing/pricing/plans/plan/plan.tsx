@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { memo } from "react";
 
 import {
+  CLOUD_DRAFTS_A_MONTH,
   BillingModel,
   BillingReference,
   BillingType,
@@ -321,7 +322,7 @@ export const Plan = memo<PlanProps>(({ plan }) => {
                 </div>
                 <span className="text-md">
                   {isKey(feature.key, i18n, "billing")
-                    ? t(feature.key)
+                    ? t(feature.key, { drafts: CLOUD_DRAFTS_A_MONTH })
                     : feature.key}
                 </span>
               </div>

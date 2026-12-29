@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { api } from "~/lib/api";
 import { authClient } from "~/lib/auth";
 import { Message, sendMessage } from "~/lib/messaging";
@@ -67,6 +69,8 @@ const isExtensionPage = () => location.protocol === "chrome-extension:";
 /** Automatic drafts leave Cloud alone this long after it fails, doubling. */
 const FIRST_PAUSE = 60_000;
 const MAX_PAUSE = 15 * 60_000;
+/** At a used-up limit: a draft that failed elsewhere gives its place back. */
+const LIMIT_RECHECK = 60 * 60_000;
 
 const pauseCloud = async () => {
   const last = await storage.getCloudPause();
@@ -74,6 +78,19 @@ const pauseCloud = async () => {
   if (last && Date.now() < last.until) return;
   const wait = last ? Math.min(last.wait * 2, MAX_PAUSE) : FIRST_PAUSE;
   await storage.setCloudPause({ wait, until: Date.now() + wait });
+};
+
+/** When there are drafts again (ms), in our server's answer; older ones don't say. */
+const limitUntil = (answer: string) => {
+  if (!answer.includes("ai.err.limit")) return null;
+  try {
+    const { until } = z
+      .object({ until: z.iso.datetime() })
+      .parse(JSON.parse(answer));
+    return Date.parse(until);
+  } catch {
+    return null;
+  }
 };
 
 /** YOVLO Cloud needs both a plan that includes it and the user's opt-in. */
@@ -225,13 +242,15 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
 
   // The user's tap ends the pause; YOVLO's own drafting waits it out.
   let paused = false;
+  let isLimit = false;
   if (order.includes("cloud")) {
     if (options.auto) {
       const pause = await storage.getCloudPause();
       paused = pause !== null && Date.now() < pause.until;
+      isLimit = pause?.limitUntil !== undefined;
     } else await storage.setCloudPause(null);
   }
-  if (paused) failure = "cloud";
+  if (paused) failure = isLimit ? "limit" : "cloud";
 
   for (const provider of order) {
     if (paused && provider === "cloud") continue;
@@ -428,6 +447,21 @@ export async function runNetwork(
     // Busy: YOVLO Cloud's per-user cap, not the plan.
     if (response.status === 429) {
       const why = await response.text().catch(() => "");
+      const until = limitUntil(why);
+      if (until) {
+        const now = Date.now();
+        // Automatic drafts wait too, instead of asking every few seconds.
+        await storage.setCloudPause({
+          wait: FIRST_PAUSE,
+          // This computer's clock may run ahead of ours.
+          until: Math.max(
+            Math.min(until, now + LIMIT_RECHECK),
+            now + FIRST_PAUSE,
+          ),
+          limitUntil: until,
+        });
+        throw aiError("limit");
+      }
       // Free drafts only: too many tries without an answer.
       throw aiError(why.includes("ai.err.paused") ? "paused" : "rate");
     }

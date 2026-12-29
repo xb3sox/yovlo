@@ -13,7 +13,7 @@ and Chrome's built-in model cost us nothing.
 | ---------------- | --------------------------------------- | ------------------------------------------ |
 | Input per draft  | ≤ 11,500 chars, oldest messages cut     | `packages/api/src/modules/yovlo/limits.ts` |
 | Output per draft | ≤ `YOVLO_DRAFT_MAX_OUTPUT_TOKENS` (512) | `packages/api/src/modules/yovlo/router.ts` |
-| Drafts per user  | 60 / 10 min, 600 / day, 1,000 / 30 days | `packages/api/src/modules/yovlo/limits.ts` |
+| Drafts per user  | 60 / 10 min, 600 / day, 750 / 30 days   | `packages/api/src/modules/yovlo/limits.ts` |
 
 The caps are rolling windows in Postgres (`yovlo_draft_call`), shared by every
 server instance; a draft past any cap gets `429` and never reaches the model.
@@ -73,16 +73,16 @@ the cap.
 Drafts per month are estimates until we have Cloud telemetry; the cap rows
 are bounds.
 
-| User                | Drafts / month | Tokens in / out (M) | Cost                     |
-| ------------------- | -------------- | ------------------- | ------------------------ |
-| p50 (est.)          | 150            | 0.30 / 0.045        | 0.30 P_in + 0.045 P_out  |
-| p95 (est.)          | 600            | 1.20 / 0.18         | 1.20 P_in + 0.18 P_out   |
-| Cap, typical drafts | 1,000          | 2.0 / 0.30          | 2.0 P_in + 0.30 P_out    |
-| Cap, full Arabic    | 1,000          | 5.9 / 0.512         | 5.9 P_in + 0.512 P_out   |
-| Cap, hostile        | 1,000          | 11.75 / 0.512       | 11.75 P_in + 0.512 P_out |
+| User                | Drafts / month | Tokens in / out (M) | Cost                    |
+| ------------------- | -------------- | ------------------- | ----------------------- |
+| p50 (est.)          | 150            | 0.30 / 0.045        | 0.30 P_in + 0.045 P_out |
+| p95 (est.)          | 600            | 1.20 / 0.18         | 1.20 P_in + 0.18 P_out  |
+| Cap, typical drafts | 750            | 1.5 / 0.225         | 1.5 P_in + 0.225 P_out  |
+| Cap, full Arabic    | 750            | 4.43 / 0.384        | 4.43 P_in + 0.384 P_out |
+| Cap, hostile        | 750            | 8.81 / 0.384        | 8.81 P_in + 0.384 P_out |
 
 Before this guard the bound was 600/day ≈ 18,000 drafts a month with no
-output cap: 18× the current cap.
+output cap: 24× the current cap.
 
 ## Margin per plan (net of fees)
 
@@ -102,16 +102,16 @@ Fees not counted here: Stripe Billing, Stripe Tax, international cards and curre
 
 ### Cap check
 
-`gpt-6-luna` costs $0.10 / $0.50 per 1M input / output tokens. At the 1,000-draft cap:
+`gpt-6-luna` costs $0.10 / $0.50 per 1M input / output tokens. At the 750-draft cap:
 
 | Drafts          | Cost / month | Yearly budget ($1.45) | Regional yearly ($0.72) | Cap that fits yearly / regional |
 | --------------- | ------------ | --------------------- | ----------------------- | ------------------------------- |
-| Typical (est.)  | $0.35        | Fits                  | Fits                    | 4,142 / 2,057                   |
-| Full, Arabic    | $0.85        | Fits                  | **Over**                | 1,714 / 851                     |
-| Hostile (bound) | $1.43        | Fits                  | **Over**                | 1,013 / 503                     |
+| Typical (est.)  | $0.26        | Fits                  | Fits                    | 4,142 / 2,057                   |
+| Full, Arabic    | $0.63        | Fits                  | Fits                    | 1,714 / 851                     |
+| Hostile (bound) | $1.07        | Fits                  | **Over**                | 1,013 / 503                     |
 
-Every draft at full size fits the budget. On regional yearly, a user who fills all 1,000
-drafts goes over the 30% share, but still costs less than the plan earns ($2.40).
+Every draft at full size fits the budget. On regional yearly, only crafted input goes over the
+30% share, and still costs less than the plan earns ($2.40).
 
 **Open (owner):** recheck with real usage before the store launch. The lifetime plan has no monthly
 revenue: either drop Cloud from lifetime or budget it from the $199.

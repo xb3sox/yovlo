@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countSince, toSnapshot } from "./storage";
+import { countSince, storage, toSnapshot } from "./storage";
 
 import type { Conversation } from "./storage";
 
@@ -69,4 +69,15 @@ describe("toSnapshot", () => {
       Array.from({ length: 200 }, (_, i) => 204 - i),
     );
   });
+});
+
+it("a Cloud limit does not follow the user to another account", async () => {
+  const pause = { wait: 1, until: 2, limitUntil: 3 };
+  await storage.setCloudConsent("user-1");
+  await storage.setCloudPause(pause);
+  await storage.setCloudConsent("user-1");
+  expect(await storage.getCloudPause()).toEqual(pause);
+
+  await storage.setCloudConsent(null);
+  expect(await storage.getCloudPause()).toBeNull();
 });

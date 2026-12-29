@@ -51,28 +51,37 @@ export const webhookHandler = async (
   switch (event.type) {
     case "customer.subscription.created":
       await callbacks?.onSubscriptionCreated?.(event.data.object.id);
-      await subscriptionStatusChangeHandler({
-        id: event.data.object.id,
-        customerId: event.data.object.customer as string,
-      });
+      await subscriptionStatusChangeHandler(
+        {
+          id: event.data.object.id,
+          customerId: event.data.object.customer as string,
+        },
+        callbacks,
+      );
       break;
     case "customer.subscription.updated":
       await callbacks?.onSubscriptionUpdated?.(event.data.object.id);
-      await subscriptionStatusChangeHandler({
-        id: event.data.object.id,
-        customerId: event.data.object.customer as string,
-      });
+      await subscriptionStatusChangeHandler(
+        {
+          id: event.data.object.id,
+          customerId: event.data.object.customer as string,
+        },
+        callbacks,
+      );
       break;
     case "customer.subscription.deleted":
       await callbacks?.onSubscriptionDeleted?.(event.data.object.id);
-      await subscriptionStatusChangeHandler({
-        id: event.data.object.id,
-        customerId: event.data.object.customer as string,
-      });
+      await subscriptionStatusChangeHandler(
+        {
+          id: event.data.object.id,
+          customerId: event.data.object.customer as string,
+        },
+        callbacks,
+      );
       break;
     case "checkout.session.completed":
       await callbacks?.onCheckoutSessionCompleted?.(event.data.object.id);
-      await checkoutStatusChangeHandler(event.data.object);
+      await checkoutStatusChangeHandler(event.data.object, callbacks);
       break;
     case "charge.refunded":
       await chargeRevokeHandler(event.data.object, { reason: "refund" });

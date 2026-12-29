@@ -1,5 +1,6 @@
 import dayjs from "dayjs";
 
+import { findVariantById, isSubscriptionActive } from "@workspace/billing";
 import {
   getCustomerByExternalId,
   upsertSubscription,
@@ -12,6 +13,7 @@ import { BillingProvider } from "../types";
 import { toSubscriptionStatus } from "./mappers/to-billing-status";
 import { stripe } from "./sdk";
 
+import type { WebhookCallbacks } from "../types";
 import type { Stripe } from "stripe";
 
 const getSubscription = async (subscriptionId: string) => {
@@ -60,19 +62,23 @@ export const getPromotionCode = async (code: string) => {
   }
 };
 
-export const subscriptionStatusChangeHandler = async ({
-  id,
-  customerId,
-}: {
-  id: string;
-  customerId: string;
-}) => {
+/** For the alert: they pay, but no plan of ours has that price. */
+const unknownPrice = () =>
+  Object.assign(new Error("An active subscription has an unknown price"), {
+    code: "subscription_unknown_price",
+  });
+
+export const subscriptionStatusChangeHandler = async (
+  { id, customerId }: { id: string; customerId: string },
+  callbacks?: WebhookCallbacks,
+) => {
   const customer = await getCustomerByExternalId(customerId);
 
+  // Other apps share this Stripe account, and a deleted account has no
+  // customer left. Stripe must not try again.
   if (!customer) {
-    throw new HttpException(HttpStatusCode.NOT_FOUND, {
-      code: "billing:error.customerNotFound",
-    });
+    logger.info(`Subscription ${id} is not one of ours: ignored`);
+    return;
   }
 
   const subscription = await getSubscription(id);
@@ -107,6 +113,11 @@ export const subscriptionStatusChangeHandler = async ({
     trialStartsAt,
     trialEndsAt,
   });
+
+  if (isSubscriptionActive({ status }) && !findVariantById(variantId)) {
+    logger.error(`Subscription ${id} is active for an unknown price`);
+    callbacks?.onUnknownPrice?.(unknownPrice());
+  }
 
   logger.info(
     `✅ Subscription ${id} status changed for customer ${customer.id} to ${subscription.status}`,

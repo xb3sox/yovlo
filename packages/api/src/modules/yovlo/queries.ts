@@ -39,17 +39,23 @@ export interface DraftLimit {
   max: number;
 }
 
-/** Whether one more draft fits every rolling window, given past draft times. */
-export const fitsLimits = (
+/** When one more draft fits every rolling window again; null: it fits now. */
+export const limitEnds = (
   past: Date[],
   limits: readonly DraftLimit[],
   now: Date,
-) =>
-  limits.every(
-    (limit) =>
-      past.filter((at) => now.getTime() - at.getTime() < limit.window).length <
-      limit.max,
-  );
+) => {
+  const ends = limits.flatMap(({ window, max }) => {
+    const counted = past
+      .map((at) => at.getTime())
+      .filter((at) => now.getTime() - at < window)
+      .sort((a, b) => b - a);
+    // The newest `max` drafts fill the window until the oldest of them leaves.
+    const last = counted[max - 1];
+    return last === undefined ? [] : [last + window];
+  });
+  return ends.length > 0 ? new Date(Math.max(...ends)) : null;
+};
 
 /** Expired rows of other users removed per admission. */
 const EXPIRED_BATCH = 100;
@@ -79,7 +85,7 @@ const lockDrafts = (tx: Tx, userId: string) =>
  * insert. A refused draft is not recorded, so it spends no allowance.
  * Time is the database's clock, read after the lock, so instance clocks
  * never disagree (`at` is for tests). Returns the reservation's id, which
- * `releaseDraft` gives back, or false.
+ * `releaseDraft` gives back, or when there is room again.
  */
 export const admitDraft = async (
   userId: string,
@@ -102,17 +108,19 @@ export const admitDraft = async (
       .where(
         and(eq(yovloDraftCall.userId, userId), gte(yovloDraftCall.at, since)),
       );
-    const fits = fitsLimits(
+    const ends = limitEnds(
       past.map((row) => row.at),
       limits,
       now,
     );
-    if (!fits) return false;
+    if (ends) return ends;
     const [row] = await tx
       .insert(yovloDraftCall)
       .values({ userId, at: now })
       .returning({ id: yovloDraftCall.id });
-    return row?.id ?? false;
+    // Never without a counted draft.
+    if (!row) throw new Error("the draft was not counted");
+    return row.id;
   });
   await sweepExpired().catch(() => undefined);
   return admitted;
