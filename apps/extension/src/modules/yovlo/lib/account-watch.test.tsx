@@ -5,8 +5,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { appConfig } from "~/config/app";
-
 import { useAccountWatch } from "./account-watch";
 
 import type { Root } from "react-dom/client";
@@ -19,6 +17,8 @@ const { panel, server, refetch } = vi.hoisted(() => ({
 }));
 const sessionOf = (id: string | null) => (id ? { user: { id } } : null);
 
+const SITE = "https://yovlo.test";
+vi.mock("~/config/app", () => ({ appConfig: { url: "https://yovlo.test" } }));
 vi.mock("~/lib/auth", () => ({
   authClient: {
     useSession: () => ({ data: sessionOf(panel.id), refetch }),
@@ -50,7 +50,7 @@ const loaded = async (url: string) => {
   } as never);
   await settle();
 };
-const site = `${appConfig.url}/dashboard`;
+const site = `${SITE}/dashboard`;
 
 describe("the panel follows the account on the site", () => {
   beforeEach(() => {
