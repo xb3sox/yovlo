@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import { withTriage } from "./analyze";
-import { actionFor, autoText } from "./auto-draft";
+import { actionFor, autoText, needsInsight } from "./auto-draft";
 import { clearedKey } from "./meetup";
 import { DEFAULT_SETTINGS } from "./storage";
+import { mergeList, mergeThread } from "./tinder-sync";
 import { yourTurn } from "./your-turn";
 
 import type { Conversation, Settings } from "./storage";
 
 const DAY = 86_400_000;
+
+const line = (content: string) => ({
+  id: content,
+  role: "them" as const,
+  content,
+});
 
 /** A chat that Autopilot would answer, ending with these messages. */
 const chat = (
@@ -45,6 +52,11 @@ describe("Autopilot leaves these to the user", () => {
   it.each([
     "Please stop messaging me",
     "don't text me again",
+    "Don’t message me",
+    "can you stop texting me",
+    "I want to stop talking to you",
+    "if you don't stop texting me I'll report you",
+    "I told you not to text me",
     "leave me alone",
     "I'm not interested, sorry",
     "ما ابي اكمل، لا تراسلني",
@@ -113,6 +125,13 @@ describe("Autopilot leaves these to the user", () => {
     "I work at a robotics lab",
     "that movie was real good",
     "I can't stop laughing",
+    "Don't stop texting me",
+    "I can’t stop talking to you",
+    "why did you stop texting me?",
+    "you don't text me anymore",
+    "nunca deja de hablar",
+    "مو مهتم بالكورة",
+    "ما ابي اتكلم عن الشغل",
     "احب القهوة",
     "لا تنسى تسمع الاغنية",
     "ما ابي انام الحين",
@@ -128,6 +147,8 @@ describe("someone who says they are under 18", () => {
     "im 17 btw",
     "I am only 15 years old",
     "I'm a minor",
+    "I’m 16",
+    "I’m only 15 years old",
     "عمري ١٦",
     "عمري 17 سنة",
     "انا عمري ستعشر",
@@ -162,5 +183,52 @@ describe("someone who says they are under 18", () => {
     "tengo 16 plantas",
   ])("not this: %s", (text) => {
     expect(chat([["them", text]]).flags ?? []).not.toContain("underage");
+  });
+});
+
+describe("a hold outlives the message that said it", () => {
+  const listed = (preview: string, c?: Conversation) =>
+    mergeList(c ? [c] : [], [
+      { matchId: "sara", name: "Sara", preview: line(preview), isSure: true },
+    ])[0]!;
+  const identity = { matchId: "sara", name: "Sara" };
+
+  it.each([
+    ["I'm 16", "underage"],
+    ["Please stop messaging me", "stop"],
+  ])("never opened, and the list moves on: %s", (text, hold) => {
+    const later = listed("hello", listed(text));
+    expect(later.preview?.content).toBe("hello");
+    expect(later.held).toEqual([hold]);
+    expect(actionFor(later)).toBeNull();
+    // Opened at last, with only the new message in view.
+    const opened = mergeThread(later, identity, [line("hello")]);
+    expect(actionFor(opened)).toBeNull();
+    expect(sends({ ...opened, draft: { text: "hey", at: 1 } })).toBe(false);
+  });
+
+  it("the open thread never showed the list's line", () => {
+    const c = mergeThread(undefined, identity, [line("hey")]);
+    const added = listed("I'm 16", c);
+    const settled = mergeList(
+      [added],
+      [{ ...identity, preview: line("I'm 16"), isSure: true }],
+      Date.now(),
+      { matchId: "sara", isSettled: true },
+    )[0]!;
+    expect(settled.messages).toHaveLength(1);
+    expect(settled.flags).toEqual(["underage"]);
+  });
+
+  it("a chat saved before this rule, with old flags and triage", () => {
+    const c = chat([["them", "I'm 16"]]);
+    const saved: Conversation = {
+      ...c,
+      flags: undefined,
+      triage: { ...c.triage!, category: "needs_reply" },
+    };
+    expect(actionFor(saved)).toBeNull();
+    expect(sends(saved)).toBe(false);
+    expect(needsInsight(saved)).toBe(false);
   });
 });

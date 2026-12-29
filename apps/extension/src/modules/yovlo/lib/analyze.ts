@@ -76,6 +76,8 @@ const DATE =
 const normalize = (text: string) =>
   text
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    // Phones type a curly one: "I’m 16".
+    .replace(/[’‘]/g, "'")
     .replace(DATE, " ");
 
 /** Scam/safety flags found in a text (the last inbound message, or a bio). */
@@ -186,6 +188,7 @@ export const withTriage = (
       .filter((m) => m.role === "them")
       .flatMap((m) => detectFlags(m.content).filter((f) => f !== expected(m))),
   );
+  if (conversation.held?.includes("underage")) found.add("underage");
   // The user's "it's safe" decision wins over the rules, except on age.
   const flags = [...found].filter(
     (f) => !conversation.safe || f === "underage",

@@ -9,7 +9,7 @@ import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { isResting, slotOf, unloggedAuto } from "./sends";
 import { isAllOff, storage } from "./storage";
-import { yourTurn } from "./your-turn";
+import { isHandsOff, isUnderage } from "./your-turn";
 
 import type { SendRecords } from "./sends";
 import type {
@@ -39,7 +39,7 @@ const endsWithTheirGif = ({ messages }: Conversation) => {
 
 /** Which permission covers the next message in this thread (null: none due). */
 export const actionFor = (c: Conversation): keyof Actions | null =>
-  yourTurn(c)
+  isHandsOff(c)
     ? null
     : category(c) === "needs_reply"
       ? endsWithTheirGif(c)
@@ -87,6 +87,7 @@ const REFRESH_AFTER = 6;
 /** Per-match memory: notes from their first message, refreshed as it grows. */
 export const needsInsight = (c: Conversation) =>
   !c.flags?.length &&
+  !isUnderage(c) &&
   c.messages.some((m) => m.role === "them") &&
   (!c.insight ||
     c.messages.length - (c.insight.messages ?? 0) >= REFRESH_AFTER);
@@ -582,7 +583,7 @@ const maybeMeeting = (c: Conversation, text: string) =>
  * say "Friday at 8?" or agree to it. Its own permission has to allow it too.
  */
 const draftAllowed = (c: Conversation, actions: Actions) => {
-  if (!c.draft || yourTurn(c)) return false;
+  if (!c.draft || isHandsOff(c)) return false;
   if (c.draft.kind) return actions.askOut === "auto";
   const action = actionFor(c);
   return (

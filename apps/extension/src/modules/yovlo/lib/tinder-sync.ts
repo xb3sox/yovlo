@@ -2,6 +2,7 @@ import { withTriage } from "./analyze";
 import { GIF, isGif } from "./gif";
 import { activePlatform } from "./platforms";
 import { storage } from "./storage";
+import { holdsOf } from "./your-turn";
 
 import type { ListEntry } from "./platforms";
 import type { Conversation } from "./storage";
@@ -88,6 +89,7 @@ export const mergeThread = (
       ...existing,
       ...identity,
       messages,
+      held: existing && holdsOf(existing),
       // The real thread replaces the list preview (kept for text-less threads, e.g. GIFs only).
       preview: messages.length ? undefined : existing?.preview,
       // The chat moved on: the same words in the list may be new ones now.
@@ -198,6 +200,7 @@ const addListed = (
         ...c,
         listed,
         messages: c.messages.filter((m) => !m.fromList),
+        held: holdsOf(c),
         draft: undefined,
       },
       now,
@@ -218,6 +221,7 @@ const addListed = (
   return withTriage(
     {
       ...known,
+      held: holdsOf(c),
       messages: [
         ...c.messages.filter(isText),
         { ...listed, fromList: true as const },
@@ -313,6 +317,7 @@ export const mergeList = (
           matchId: e.matchId,
           name: e.name,
           messages: [],
+          held: c && holdsOf(c),
           preview: e.preview,
           photo,
           updatedAt: c && !e.preview ? c.updatedAt : now,
