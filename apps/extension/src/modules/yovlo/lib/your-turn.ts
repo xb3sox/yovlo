@@ -71,8 +71,14 @@ const holdsOf = (c: Thread): Set<Hold> => {
   return holds;
 };
 
-const mine = (messages: Message[]) =>
-  messages.filter((m) => m.role === "me").length;
+/** The user wrote after what was known. Older lines loaded above don't count. */
+const answersIn = (next: Message[], known: Message | undefined) => {
+  if (next.at(-1)?.role === "me") return true;
+  const at = next.findLastIndex(
+    (m) => m.role === known?.role && m.content === known.content,
+  );
+  return at >= 0 && next.slice(at + 1).some((m) => m.role === "me");
+};
 
 /**
  * The holds to save when `next` takes the place of these messages, so none
@@ -84,11 +90,9 @@ export const heldAfter = (
   next: Message[],
 ): Hold[] | undefined => {
   const holds = holdsOf({ messages, held });
-  const isAnswered =
-    next.at(-1)?.role === "me" ||
-    (messages.length > 0 && mine(next) > mine(messages));
   // Still in the chat: read from there.
-  if (isAnswered || next.some(saysPersonal)) holds.delete("personal");
+  if (answersIn(next, messages.at(-1)) || next.some(saysPersonal))
+    holds.delete("personal");
   return holds.size ? [...holds] : undefined;
 };
 

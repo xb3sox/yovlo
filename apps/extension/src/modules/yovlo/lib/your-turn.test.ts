@@ -235,6 +235,44 @@ describe("a hold outlives the message that said it", () => {
     expect(yourTurn(answered)).toBeNull();
   });
 
+  it("older messages loaded above are not an answer", () => {
+    const asked = listed("hello", listed("Are you a bot?"));
+    const waiting = mergeThread(asked, identity, [line("hello")]);
+    const older = mergeThread(waiting, identity, [
+      { role: "me", content: "hi there" },
+      line("hello"),
+    ]);
+    expect(older.messages).toHaveLength(2);
+    expect(yourTurn(older)).toBe("personal");
+  });
+
+  it.each([true, false])(
+    "the list says it while the chat is open (settled: %s)",
+    (isSettled) => {
+      const look = (c: Conversation, text: string) =>
+        mergeList(
+          [c],
+          [{ ...identity, preview: line(text), isSure: true }],
+          Date.now(),
+          { matchId: "sara", isSettled },
+        )[0]!;
+      const c = mergeThread(undefined, identity, [line("hey")]);
+      const later = look(look(c, "I'm 16"), "hello");
+      expect(later.messages).toHaveLength(1);
+      expect(later.flags).toEqual(["underage"]);
+      // The thread shows the question and its answer: read from there.
+      const asked = look(c, "Are you a bot?");
+      expect(yourTurn(asked)).toBe("personal");
+      const answered = mergeThread(asked, identity, [
+        line("hey"),
+        line("Are you a bot?"),
+        { role: "me", content: "haha no" },
+        line("ok"),
+      ]);
+      expect(yourTurn(answered)).toBeNull();
+    },
+  );
+
   it("a list line that may be the user's own is not kept", () => {
     const unsure = mergeList(
       [],

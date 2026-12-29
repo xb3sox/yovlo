@@ -219,7 +219,15 @@ const addListed = (
   )
     return known;
   // The open thread is read from its own page, and gets a while to show it.
-  if (open) return open.isSettled ? known : c;
+  // What the line holds is saved now: the thread may never show it.
+  if (open) {
+    const base = open.isSettled ? known : c;
+    const held = heldAfter({ messages: [listed], held: c.held }, []);
+    return c.messages.some((m) => isLine(m, listed)) ||
+      held?.length === c.held?.length
+      ? base
+      : withTriage({ ...base, held }, now);
+  }
   const messages = [
     ...c.messages.filter(isText),
     { ...listed, fromList: true as const },
