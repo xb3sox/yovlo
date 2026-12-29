@@ -4,6 +4,8 @@
  * free, instant, offline, and good enough to steer the model.
  */
 
+import type { Conversation } from "./storage";
+
 export type Dialect =
   | "gulf"
   | "egyptian"
@@ -30,7 +32,8 @@ export const arabicShare = (text: string) => {
   return ar + la ? ar / (ar + la) : 0;
 };
 
-/** Words only one dialect (mostly) uses. Spelling variants included. */
+/** Words only one dialect (mostly) uses. Spelling variants included. Shared
+ * ones ("شي", "ليش") stay out: everyday Arabic beats the wrong dialect. */
 const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
   gulf: [
     "شلونك",
@@ -102,14 +105,11 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "هيك",
     "بدي",
     "بدك",
-    "ليش",
-    "شي",
     "عنجد",
     "مبارح",
     "هون",
     "هنيك",
     "كمان",
-    "يعطيك",
     "تقبرني",
   ],
   iraqi: [
@@ -156,7 +156,8 @@ const ARABIZI =
 
 const tokens = (text: string) =>
   text
-    .replace(/[^؀-ۿ\s]/g, " ")
+    // The Arabic comma, semicolon and question mark stick to words otherwise.
+    .replace(/[^؀-ۿ\s]|[،؛؟]/g, " ")
     .split(/\s+/)
     .filter(Boolean);
 
@@ -278,6 +279,28 @@ export const detectLanguage = (
   return found ?? { lang: fallback === "ar" ? "en" : fallback };
 };
 
+/** A chat's language: the match's words decide; an opener follows the user's own. */
+export const chatLanguage = (
+  { messages }: Pick<Conversation, "messages">,
+  locale: ChatLanguage["lang"],
+): ChatLanguage =>
+  detectLanguage(
+    messages.filter((m) => m.role === "them").map((m) => m.content),
+    messages.filter((m) => m.role === "me").map((m) => m.content),
+    locale,
+  );
+
+export const isArabicChat = (
+  c: Pick<Conversation, "messages">,
+  locale: ChatLanguage["lang"],
+): boolean => chatLanguage(c, locale).lang === "ar";
+
+/** Notes are written in the panel's language, from the chat's. */
+export const hasArabicNotes = (
+  c: Pick<Conversation, "messages">,
+  locale: ChatLanguage["lang"],
+): boolean => locale === "ar" || isArabicChat(c, locale);
+
 /** One text's language, or undefined when it gives no evidence. */
 const classify = (text: string): ChatLanguage | undefined => {
   if (!text.trim()) return undefined;
@@ -307,34 +330,34 @@ export const DIALECT_NAME: Record<Dialect, string> = {
 /** How people really text in each dialect: short, informal, no gendered "you". */
 export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
   gulf: [
-    "هههه زين، والحين وش الخطة للويكند؟",
+    "هههه لا عاد، وش صار بعدها؟",
     "والله سالفة حلوة، من وين جات الفكرة؟",
-    "توني شفت الرسالة، يوم طويل 😅 وش صار معك اليوم؟",
+    "توني شفت الرسالة 😅 إيه والله معك حق",
   ],
   egyptian: [
-    "هههه بجد؟ طب وايه الخطة للويكند؟",
+    "هههه بجد؟ طب وحصل ايه بعدها؟",
     "حلو أوي ده، بدأت الحكاية دي ازاي؟",
-    "لسه شايف الرسالة، يوم طويل 😅 اليوم كان عامل ازاي؟",
+    "لسه شايف الرسالة 😅 عندك حق اوي",
   ],
   levantine: [
-    "هههه عنجد؟ وشو الخطة للويكند؟",
+    "هههه عنجد؟ وشو صار بعدين؟",
     "حلو كتير هالشي، كيف بلشت فيه؟",
-    "هلق شفت المسج، كان يوم طويل 😅 كيف كان يومك؟",
+    "هلق شفت المسج 😅 إي والله معك حق",
   ],
   iraqi: [
-    "هههه صدك؟ وشنو الخطة للويكند؟",
+    "هههه صدك؟ وشنو صار بعدين؟",
     "حلو هواية هالشي، شلون بديت بي؟",
-    "هسه شفت المسج، يوم طويل 😅 شلون كان يومك؟",
+    "هسه شفت المسج 😅 إي والله صحيح",
   ],
   maghrebi: [
-    "هههه بصح؟ وشنو البرنامج ديال الويكند؟",
+    "هههه بصح؟ وشنو وقع من بعد؟",
     "زوين بزاف هادشي، كيفاش بديتي فيه؟",
-    "دابا شفت الميساج، نهار طويل 😅 كيف داز نهارك؟",
+    "دابا شفت الميساج 😅 عندك الحق",
   ],
   msa: [
-    "هههه فعلاً؟ وما الخطة للويكند؟",
+    "هههه فعلاً؟ وماذا حدث بعدها؟",
     "حلو هذا، كيف بدأت فيه؟",
-    "الآن رأيت الرسالة، كان يوماً طويلاً 😅 كيف كان يومك؟",
+    "الآن رأيت الرسالة 😅 معك حق",
   ],
 };
 

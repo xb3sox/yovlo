@@ -2,7 +2,7 @@ import { cn } from "@workspace/ui";
 import { Button, buttonVariants } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 
-import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
+import { AiNeedContext, useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { useT } from "~/modules/yovlo/lib/hooks";
 import { isNotThere } from "~/modules/yovlo/lib/llm";
 import { markCheckout } from "~/modules/yovlo/lib/plan-refresh";
@@ -11,8 +11,10 @@ import { BILLING_URL, PRICING_URL, SIGN_IN_URL } from "./account";
 import { CloudConsent } from "./consent";
 import { HIT, useNav } from "./kit";
 
+import type { ReactNode } from "react";
 import type { AiNeed } from "~/modules/yovlo/lib/ai-need";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
+import type { Conversation } from "~/modules/yovlo/lib/storage";
 
 /** What happened, in words. */
 export const AI_NEED_TEXT = {
@@ -24,6 +26,15 @@ export const AI_NEED_TEXT = {
   paymentDue: "ai.paymentDue",
   planEnded: "ai.planEnded",
 } as const satisfies Record<AiNeed, string>;
+
+/** Everything inside is about this chat: its language decides who can write. */
+export const ChatAi = ({
+  c,
+  children,
+}: {
+  c: Conversation;
+  children: ReactNode;
+}) => <AiNeedContext value={useAiNeed(c)}>{children}</AiNeedContext>;
 
 /** That failure means nothing is set up: the notice says more than the cause. */
 export const useNeedsAi = (failed: DraftErrorKey | null) => {
@@ -61,8 +72,12 @@ export const AiNotice = ({
 }) => {
   const { t } = useT();
   const nav = useNav();
-  const { need, canTry, plusOnSale } = useAiNeed();
+  const { need, canTry, plusOnSale, skipsBrowser } = useAiNeed();
   if (!need) return null;
+  // Their AI writes the other chats: say why not this one.
+  const isArabic =
+    skipsBrowser === true &&
+    (need === "connect" || need === "signIn" || need === "cloudOff");
 
   // In the sentence, not one more row: that would push buttons out of view.
   const link =
@@ -96,16 +111,16 @@ export const AiNotice = ({
         // The switch says it on screen, until a try failed: every line here
         // moves buttons down.
         className={
-          need === "cloudOff" && !isAnswer
+          need === "cloudOff" && !isAnswer && !isArabic
             ? "sr-only"
             : "text-xs font-medium text-balance"
         }
       >
         {/* A try that found nothing must not look like nothing happened. */}
-        {isAnswer && (need === "connect" || need === "signIn")
+        {isAnswer && !isArabic && (need === "connect" || need === "signIn")
           ? `${t("ai.none")} `
           : null}
-        {t(AI_NEED_TEXT[need])}
+        {t(isArabic ? "ai.err.arabic" : AI_NEED_TEXT[need])}
         {link ? (
           <>
             {" "}
@@ -205,8 +220,8 @@ export const DraftProblem = ({
       <p id={id} role="alert" className="text-destructive text-xs">
         {t(failed)}
       </p>
-      {/* The browser asks only where this AI is set up. */}
-      {failed === "ai.err.permission" ? (
+      {/* Both are solved in Settings. */}
+      {failed === "ai.err.permission" || failed === "ai.err.arabic" ? (
         <Button
           size="sm"
           variant="outline"

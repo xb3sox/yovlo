@@ -1,11 +1,14 @@
 import { readReplyOptions } from "@workspace/api/utils";
 
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
+import { isGeneric } from "./generic";
+import { GIF } from "./gif";
 import {
   DIALECT_EXAMPLES,
   DIALECT_NAME,
-  detectLanguage,
+  chatLanguage,
   wrongLanguage,
+  hasArabicNotes,
 } from "./language";
 import { dateReady, memoryPrompt } from "./learn";
 import {
@@ -253,8 +256,8 @@ const OFF_APP_ASKS = {
     /(?<!\p{L})(snapchat|(your|my|tu|su|mi|on|por|en|add me on|agrégame en|agregame en) snap)(?!\p{L})/iu,
   instagram:
     /(?<!\p{L})(instagram|insta|(your|my|tu|su|mi|on|por|en) ig)(?!\p{L})/iu,
-  whatsapp: /(?<!\p{L})(whats ?app|wsp|wasap|guasap)(?!\p{L})/iu,
-  // No way in Take it further picks these: always off Tinder. "Signal" and
+  whatsapp: /(?<!\p{L})(whats ?app|wsp|wasap|guasap)(?!\p{L})|واتس/iu,
+  // No way in Next step picks these: always off Tinder. "Signal" and
   // "Line" are everyday words ("bad signal"), so only with a contact cue.
   other:
     /(?<!\p{L})(telegram|discord|kik|wechat|viber|(on|por|en|via|vía|add me on) (signal|line)|(signal|line) app)(?!\p{L})/iu,
@@ -275,7 +278,7 @@ const REFUSALS =
 
 /**
  * An ask to move off Tinder that the user didn't choose (they picked one way,
- * e.g. "number", in the chat's Take it further).
+ * e.g. "number", in the chat's Next step).
  */
 export const unaskedOffApp = (text: string, chosen?: string | null) => {
   const rest = text.replace(REFUSALS, " ");
@@ -287,16 +290,21 @@ export const unaskedOffApp = (text: string, chosen?: string | null) => {
 };
 
 /** AI-sounding words (or the wrong language) slip past small models: one
- * more try, then nothing rather than a draft that reads like AI. */
+ * more try, then nothing rather than a draft that reads like AI. A weak draft
+ * gets that try too, but is better than nothing. */
 export const withoutSlop = async (
-  ask: () => Promise<string>,
+  /** Gets the draft that has to be better, on the second try. */
+  ask: (tried?: string) => Promise<string>,
   bad: (text: string) => boolean = isSlop,
+  weak: (text: string) => boolean = () => false,
 ) => {
   const first = await ask();
-  if (!bad(first)) return first;
+  const isBad = bad(first);
+  if (!isBad && !weak(first)) return first;
   console.warn("[yovlo] bad draft, retrying:", first);
-  const second = await ask();
-  return bad(second) ? "" : second;
+  const second = await ask(first);
+  if (second && !bad(second)) return second;
+  return isBad ? "" : first;
 };
 
 /**
@@ -403,7 +411,7 @@ const arabicRules = (dialect: Dialect) =>
     "Avoid formal or AI phrasing: يسعدني، بكل تأكيد، عزيزتي، عزيزي، حقاً، رحلة، أتمنى لك، لا تتردد.",
     "Arabic is gendered: address them with the same gender forms the chat already uses; if unsure, phrase it so it doesn't need gender.",
     "اقرأ آخر رسالة في سياق الكلام. إذا كانت مزحة أو رد فعل قصير، رد بعفوية على نفس الموقف. لا تغيّر الموضوع ولا تضف سؤالاً عاماً لمجرد إطالة الحديث. لا تخترع مشاعر أو وقائع.",
-    "Reply to what they actually said. A brief natural reaction is enough; ask a question only if it fits. Examples of the style (do not copy):",
+    "Reply to what they actually said. A brief natural reaction is enough; ask a question only if it fits. Examples of the style, about other chats (do not copy):",
     ...DIALECT_EXAMPLES[dialect].map((e) => `- ${e}`),
   ].join("\n");
 
@@ -479,7 +487,7 @@ export const momentOf = (c: Conversation, now = new Date()) => {
         ? "It's morning."
         : "",
     (day === "Thursday" || day === "Friday") && hour >= 12
-      ? "The weekend is coming: weekend plans are a natural topic."
+      ? "The weekend is coming: mention it only if it fits what they said."
       : "",
     last?.role === "them" && gapDays >= 2
       ? `Their last message is ${gapDays} days old: the user is replying late, acknowledge it lightly (no long apology).`
@@ -499,7 +507,15 @@ export const momentOf = (c: Conversation, now = new Date()) => {
  * as prose: small models copy numbers and sample answers back as the reply.
  */
 const ANGLES =
-  "in this order, one that answers them directly and asks one easy question back, one that is playful or lightly teasing, and one that is warm and sincere. Each is short and different from the others.";
+  "in this order, one that answers them directly, one that is playful or lightly teasing, and one that is warm and sincere. Each is short, picks up what they said in its own way, and asks a question only if it fits.";
+
+/** What makes a reply theirs: it answers, and it is about this chat only. */
+const ANSWER_FIRST =
+  "Answer what they said first. Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask about the user and the answer isn't written here, don't make one up: keep it light. Ask a question only when it comes from what they said, never a stock one (how was your day, any plans).";
+
+/** Why the first try wasn't used, so the second one isn't the same. */
+const betterThan = (tried: string, why: string) =>
+  `You already wrote "${tried.slice(0, 200)}". It can't be used: ${why}. Write a different message.`;
 
 /** Ordinary replies: meeting is the user's call, never the model's. */
 const NO_PLANS =
@@ -565,14 +581,12 @@ export const draftFor = async (
   const labeled = label && !contact && !proposeDate;
   const { locale, handles } = await storage.getSettings();
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
-  // The match's words decide the language; an opener follows the user's own.
-  const language = detectLanguage(
-    c.messages.filter((m) => m.role === "them").map((m) => m.content),
-    c.messages.filter((m) => m.role === "me").map((m) => m.content),
-    locale,
-  );
+  const language = chatLanguage(c, locale);
   const lastTheirs =
     c.messages.findLast((m) => m.role === "them")?.content ?? "";
+  // People text in bursts: the answer is to all of it, not to the last line.
+  const lastMine = c.messages.findLastIndex((m) => m.role === "me");
+  const unanswered = c.messages.slice(lastMine + 1).slice(-5);
   const task =
     c.messages.length === 0
       ? `Draft ONE short, specific opener to ${c.name}, a new match. No generic "hey".`
@@ -582,13 +596,16 @@ export const draftFor = async (
           ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
           : c.triage?.category === "stale"
             ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
-            : `Draft ONE short reply (1-2 sentences) to ${c.name}. Ask something that keeps the conversation going.`;
+            : `Draft ONE short reply (1-2 sentences) to ${c.name}. ${ANSWER_FIRST}`;
   const facts = [
     c.insight
       ? `What you know about ${c.name}: ${c.insight.summary} Interests: ${c.insight.interests.join(", ")}.`
       : "",
     c.photoNote && !c.messages.length
       ? `Their main photo shows: ${c.photoNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
+      : "",
+    c.messages.some((m) => m.content === GIF)
+      ? `${GIF} is a GIF or voice note you can't see or hear: never guess what was in it.`
       : "",
     momentOf(c),
   ].join(" ");
@@ -599,7 +616,7 @@ export const draftFor = async (
   // One tap asks for one free draft at most (a failed one counts as a try),
   // and never waits for a slow Cloud again: what came back is all there is.
   let isOver = false;
-  const request = async (count: 1 | 3) => {
+  const request = async (count: 1 | 3, better = "") => {
     if (isOver) return "";
     const result = await chatResult({
       system: await voiceSystem(
@@ -617,7 +634,7 @@ export const draftFor = async (
             : labeled
               ? LABELED
               : "Output only the message text — no quotes, no explanation."
-        }`,
+        }${better && `\n${better}`}`,
         language,
         flavor,
       ),
@@ -629,7 +646,11 @@ export const draftFor = async (
                 ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
                 : ""
             }`
-          : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\nTheir last message: "${lastTheirs}"\nDraft the user's next message${
+          : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\n${
+              unanswered.length > 1
+                ? `Not answered yet, all from them:\n${unanswered.map((m) => `- ${m.content}`).join("\n")}`
+                : `Their last message: "${lastTheirs}"`
+            }\nDraft the user's next message${
               language.lang === "ar"
                 ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
                 : language.lang === "es"
@@ -641,7 +662,6 @@ export const draftFor = async (
                 : "Keep the chat on Tinder: no phone numbers or other apps."
             }`,
       temperature: language.lang === "ar" ? 0.35 : 0.8,
-      // Small on-device models write poor Arabic: try stronger ones first.
       arabic: language.lang === "ar",
       json: count === 3 || labeled,
       auto,
@@ -651,15 +671,17 @@ export const draftFor = async (
     // A refusal switches Cloud off, so the retry finds nothing set up: the
     // refusal is the reason.
     if (!(error === "plan" && result.error === "setup")) error = result.error;
-    answered = result.text !== "";
+    answered = result.text !== "" || (answered && better !== "");
     return result.text;
   };
-  let noMeeting = false;
-  const ask = async () => {
-    const raw = await request(1);
+  // Any answer that isn't a clear "no" counts for the chat: a rewrite never
+  // clears what the first try didn't.
+  let noMeeting = true;
+  const ask = async (tried?: string) => {
+    const raw = await request(1, tried && betterThan(tried, whyNot(tried)));
     if (!labeled) return cleanLine(raw);
     const answer = readLabeled(raw);
-    noMeeting = answer.noMeeting;
+    if (answer.text) noMeeting &&= answer.noMeeting;
     return answer.text;
   };
   // Off-app or risky words, except the one app the user chose to ask for.
@@ -670,9 +692,19 @@ export const draftFor = async (
     wrongLanguage(t, language) ||
     risks(t).length > 0 ||
     unaskedOffApp(t, contact);
+  // An invitation or a contact ask is about something already.
+  const weak = (t: string) => !contact && !proposeDate && isGeneric(t, c);
+  const whyNot = (t: string) =>
+    wrongLanguage(t, language)
+      ? "it is in the wrong language"
+      : unaskedOffApp(t, contact)
+        ? "it leaves Tinder"
+        : isSlop(t)
+          ? "it reads like AI, or talks about looks or photos"
+          : "it is generic and would fit any chat";
 
   // Options: one call for three angles; anything off is dropped, never shown.
-  const options = many
+  const found = many
     ? [
         ...new Set(
           readReplyOptions(await request(3).catch(() => ""))
@@ -682,13 +714,23 @@ export const draftFor = async (
         ),
       ]
     : [];
-  const text =
-    options[0] ??
-    (await withoutSlop(
-      ask,
-      (t) =>
-        isSlop(t) || wrongLanguage(t, language) || unaskedOffApp(t, contact),
-    ));
+  // The first that isn't generic; when all are, one is asked for that isn't.
+  const best = found.find((t) => !weak(t)) ?? found[0];
+  const text = await withoutSlop(
+    async (tried) => {
+      if (!tried) return best ?? (await ask());
+      const second = await ask(tried);
+      // Dropped here, so a usable first draft isn't lost with it.
+      return risks(second).length ? "" : second;
+    },
+    (t) => isSlop(t) || wrongLanguage(t, language) || unaskedOffApp(t, contact),
+    weak,
+  );
+  // In the order asked for: a send teaches YOVLO which angle the user likes.
+  const options =
+    !found.length || found.includes(text)
+      ? found
+      : [text, ...found].slice(0, 3);
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = risks(text);
@@ -835,6 +877,7 @@ export const generateInsight = async (
         strict ? '\n\nAnswer with the JSON object only, starting with "{".' : ""
       }`,
       temperature: strict ? 0.1 : 0.3,
+      arabic: hasArabicNotes(c, locale),
       json: true,
       auto,
     });

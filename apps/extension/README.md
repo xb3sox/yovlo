@@ -33,7 +33,7 @@ Click the toolbar icon to open the side panel and follow the first run.
 
 With no working AI, YOVLO drafts nothing. It never stores canned text.
 
-**Use photos for openers** (Settings → Your drafts, off by default) sends a new match's main photo to your AI once, to note what it shows (a place, an activity, a pet). The note feeds the opener only; a note about the person is dropped, so many openers have none. YOVLO notes the 5 newest matches' photos while you are on Matches, and an opener waits at most 8 seconds for a note. It needs an image-capable model, such as the Ollama model `qwen3.5:4b`.
+**Use photos for openers** (Settings → Chat style, off by default) sends a new match's main photo to your AI once, to note what it shows (a place, an activity, a pet). The note feeds the opener only; a note about the person is dropped, so many openers have none. YOVLO notes the 5 newest matches' photos while you are on Matches, and an opener waits at most 8 seconds for a note. It needs an image-capable model, such as the Ollama model `qwen3.5:4b`.
 
 ## Privacy
 

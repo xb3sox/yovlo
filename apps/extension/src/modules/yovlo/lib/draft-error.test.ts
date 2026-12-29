@@ -46,6 +46,7 @@ const CODES: AiErrorCode[] = [
   "setup",
   "empty",
   "ollama",
+  "arabic",
 ];
 
 const input = { system: "s", prompt: "p" };

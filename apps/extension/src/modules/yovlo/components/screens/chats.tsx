@@ -248,7 +248,7 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
   const isNext =
     isYours && !c.draft && !c.date && c.triage?.category === "needs_reply";
   // Writes on the tap, unless nobody can or it would spend a free draft.
-  const { writesOnOpen } = useAiNeed();
+  const { writesOnOpen } = useAiNeed(c);
   const isToWrite = isNext && writesOnOpen;
 
   return (
@@ -270,7 +270,7 @@ export const ChatRow = ({ c }: { c: Conversation }) => {
         ) : isNewMatch(c) ? (
           t("chats.newMatch")
         ) : (
-          lastLine(c, t("common.you"))
+          lastLine(c, t)
         )
       }
       right={

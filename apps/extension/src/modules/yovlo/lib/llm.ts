@@ -40,7 +40,7 @@ export interface ChatOptions {
   temperature?: number;
   /** Ask for a JSON object (Ollama enforces it; others follow the prompt). */
   json?: boolean;
-  /** An Arabic draft: the browser's small built-in model goes last. */
+  /** An Arabic chat: never the browser's own AI, which writes it poorly. */
   arabic?: boolean;
   /** Drafted on YOVLO's own, not on the user's tap: waits out a Cloud outage. */
   auto?: boolean;
@@ -154,20 +154,23 @@ const SILENT = new Set<AiErrorCode>(["offline", "ollama", "empty", "unknown"]);
 const rank = (code: AiErrorCode) =>
   ABSENT.has(code)
     ? 0
-    : SILENT.has(code)
+    : code === "arabic"
       ? 1
-      : code === "internet"
+      : SILENT.has(code)
         ? 2
-        : code === "cloud"
+        : code === "internet"
           ? 3
-          : 4;
+          : code === "cloud"
+            ? 4
+            : 5;
 
 /** Ollama is named: under a draft, "it isn't running" doesn't say what. */
 const ollamaCode = (cause: AiErrorCode, settings: Settings): AiErrorCode => {
   if (cause === "unknown") return "ollama";
-  if (cause !== "offline") return cause;
-  // Never set up: "is it running?" is not the question.
-  return isOllamaSetUp(settings) ? "ollama" : "setup";
+  if (cause !== "offline" && cause !== "permission") return cause;
+  // Never set up: neither "is it running?" nor "it needs your OK" helps.
+  if (!isOllamaSetUp(settings)) return "setup";
+  return cause === "offline" ? "ollama" : cause;
 };
 
 export type DraftErrorKey = `ai.err.${AiErrorCode}` | "ai.none";
@@ -184,6 +187,7 @@ const NOT_THERE = new Set<DraftErrorKey>([
   "ai.err.download",
   "ai.err.setup",
   "ai.err.plan",
+  "ai.err.arabic",
 ]);
 export const isNotThere = (key: DraftErrorKey) => NOT_THERE.has(key);
 
@@ -211,12 +215,7 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
   ]);
 
   const chain = chainOf(settings, cloudAi || isFree);
-  const order = options.arabic
-    ? [
-        ...chain.filter((p) => p !== "builtin"),
-        ...chain.filter((p) => p === "builtin"),
-      ]
-    : chain;
+  const order = options.arabic ? chain.filter((p) => p !== "builtin") : chain;
   const request = { ...options, arabic: undefined, auto: undefined };
   let failure: AiErrorCode | undefined;
   // The most fixable cause wins; on a tie, the provider the user put first.
@@ -259,6 +258,14 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
       console.warn(`[yovlo] ${provider} unavailable:`, code, error);
     }
   }
+
+  if (options.arabic && chain.includes("builtin")) {
+    const status = await builtinStatus();
+    const isThere = status === "available" || status === "downloading";
+    note(isThere ? "arabic" : "unavailable");
+  }
+  // The browser's AI still writes the other chats: AI is not missing.
+  if (failure === "arabic") return { text: "", error: failure };
 
   // Autopilot and notes can't use free drafts: a tap on Write still can.
   if (options.free || !(await loadFreeAllowed())) void storage.setAiOk(false);

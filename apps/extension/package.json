@@ -11,6 +11,7 @@
     "clean": "git clean -xdf build .cache .wxt .turbo node_modules",
     "dev": "dotenv -c -- pnpm dev:chrome",
     "dev:chrome": "wxt",
+    "eval:drafts": "dotenv -c -v SKIP_ENV_VALIDATION=1 -- vitest run --config vitest.eval.config.ts",
     "postinstall": "wxt prepare",
     "test": "dotenv -c -v SKIP_ENV_VALIDATION=1 -- vitest run",
     "test:e2e": "playwright test"

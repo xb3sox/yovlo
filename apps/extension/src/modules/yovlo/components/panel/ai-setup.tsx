@@ -227,83 +227,96 @@ export const AiSetup = ({ isShort = false }: { isShort?: boolean }) => {
     browserReady &&
     !hasFailure &&
     shown.every((p) => p === "builtin");
+  // Only this computer to speak of: the page before has said it.
+  const isSaidBefore =
+    !isShort &&
+    firstName === nameOf("builtin", t) &&
+    candidates.every(
+      (p) => p === "builtin" || (p === "ollama" && !isOllamaSetUp(settings)),
+    );
+  // This computer still counts in the order, under Advanced.
+  const rows = shown.filter((p) => (isShort ? !isSaid : p !== "builtin"));
 
   return (
     <div className="flex flex-col gap-3">
       {/* One answer first: is there an AI YOVLO can use right now? */}
-      <div
-        role="status"
-        className={cn(
-          "flex flex-wrap items-center gap-3 rounded-xl border p-3",
-          working
-            ? "border-success/40 bg-success/10"
-            : hasFailure && !busy
-              ? "border-destructive/40 bg-destructive/10"
-              : "bg-muted/40",
-        )}
-      >
-        <span
-          aria-hidden
+      {isSaidBefore ? null : (
+        <div
+          role="status"
           className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-lg",
+            "flex flex-wrap items-center gap-3 rounded-3xl border p-4",
             working
-              ? "bg-success text-success-foreground"
+              ? "border-success/40 bg-success/10"
               : hasFailure && !busy
-                ? "bg-destructive text-destructive-foreground"
-                : "bg-muted text-muted-foreground",
+                ? "border-destructive/40 bg-destructive/10"
+                : "bg-muted/40",
           )}
         >
-          {busy ? (
-            <Icons.Loader2 className="size-4 animate-spin" />
-          ) : working ? (
-            <Icons.Check className="size-4" />
-          ) : hasFailure ? (
-            <Icons.X className="size-4" />
-          ) : (
-            <Icons.Sparkles className="size-4" />
-          )}
-        </span>
-        <span className="flex min-w-28 flex-1 flex-col">
-          <span className="text-sm font-medium">
-            {busy
-              ? t("onb.ai.checking")
-              : working
-                ? t("ai.using", { name: nameOf(working, t) })
-                : browserReady && !tested
-                  ? t("ai.browserReady")
-                  : isFreeOn
-                    ? t("ai.using", { name: nameOf("cloud", t) })
-                    : tested
-                      ? t(isBroken ? "ai.err.unknown" : "ai.none")
-                      : isShort || !canTest
-                        ? firstName
-                        : t("ai.testConfigured")}
-          </span>
-          {!busy && tested && !working && !isFreeOn && !isBroken ? (
-            <span className="text-muted-foreground text-xs">
-              {t("ai.noneHint")}
-            </span>
-          ) : null}
-        </span>
-        {canTest ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            className={cn(HIT, "shrink-0")}
-            disabled={busy}
-            onClick={() => void testAll()}
+          <span
+            aria-hidden
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-lg",
+              working
+                ? "bg-success text-success-foreground"
+                : hasFailure && !busy
+                  ? "bg-destructive text-destructive-foreground"
+                  : "bg-muted text-muted-foreground",
+            )}
           >
-            <Icons.RefreshCw className={cn("size-4", busy && "animate-spin")} />
-            {t("settings.test")}
-          </Button>
-        ) : null}
-      </div>
+            {busy ? (
+              <Icons.Loader2 className="size-4 animate-spin" />
+            ) : working ? (
+              <Icons.Check className="size-4" />
+            ) : hasFailure ? (
+              <Icons.X className="size-4" />
+            ) : (
+              <Icons.Sparkles className="size-4" />
+            )}
+          </span>
+          <span className="flex min-w-28 flex-1 flex-col">
+            <span className="text-sm font-medium">
+              {busy
+                ? t("onb.ai.checking")
+                : working
+                  ? t("ai.using", { name: nameOf(working, t) })
+                  : isShort && browserReady && !tested
+                    ? t("ai.browserReady")
+                    : isFreeOn
+                      ? t("ai.using", { name: nameOf("cloud", t) })
+                      : tested
+                        ? t(isBroken ? "ai.err.unknown" : "ai.none")
+                        : isShort || !canTest
+                          ? firstName
+                          : t("ai.testConfigured")}
+            </span>
+            {!busy && tested && !working && !isFreeOn && !isBroken ? (
+              <span className="text-muted-foreground text-xs">
+                {t("ai.noneHint")}
+              </span>
+            ) : null}
+          </span>
+          {canTest ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              className={cn(HIT, "shrink-0")}
+              disabled={busy}
+              onClick={() => void testAll()}
+            >
+              <Icons.RefreshCw
+                className={cn("size-4", busy && "animate-spin")}
+              />
+              {t("settings.test")}
+            </Button>
+          ) : null}
+        </div>
+      )}
 
       <ul
         className="flex flex-col gap-2 empty:hidden"
         aria-label={t(isShort ? "settings.ai.title" : "ai.order")}
       >
-        {(isSaid ? [] : shown).map((p) => (
+        {rows.map((p) => (
           <ProviderRow
             key={p}
             provider={p}
@@ -512,11 +525,11 @@ const ProviderRow = ({
   const panelId = `ai-${p}`;
 
   return (
-    <li className="bg-card rounded-xl border">
+    <li className="bg-card overflow-hidden rounded-3xl border [&_button]:-outline-offset-2">
       <div className="flex min-h-12 items-center">
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-start"
+          className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2 text-start"
           aria-expanded={open}
           aria-controls={panelId}
           onClick={onToggle}

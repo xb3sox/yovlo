@@ -11,6 +11,7 @@ import { AiNeedContext, useAiNeed } from "../lib/ai-need";
 import { fakeSecrets, resetFakeSecrets } from "../lib/secrets.fake";
 import { isAllOff, KEYS, MODES, storage } from "../lib/storage";
 import { NavContext } from "./panel/kit";
+import { Autopilot } from "./screens/autopilot";
 import { SettingsScreen } from "./screens/settings";
 
 import type { Detail, Nav, SettingsPage } from "./panel/kit";
@@ -81,23 +82,29 @@ let host: HTMLElement;
 /** The page as someone sees it whose AI cannot write alone. */
 const Unready = () => (
   <AiNeedContext.Provider value={{ ...useAiNeed(), canSendAlone: false }}>
-    <SettingsScreen page="drafts" />
+    <Autopilot />
   </AiNeedContext.Provider>
 );
 
-const show = async (page?: SettingsPage, isUnready = false) => {
+const show = async (page?: SettingsPage | "autopilot", isUnready = false) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NavContext.Provider value={nav}>
-          {isUnready ? <Unready /> : <SettingsScreen page={page} />}
+          {isUnready ? (
+            <Unready />
+          ) : page === "autopilot" ? (
+            <Autopilot />
+          ) : (
+            <SettingsScreen page={page} />
+          )}
         </NavContext.Provider>
       </QueryClientProvider>,
     ),
   );
   await act(() => vi.advanceTimersByTimeAsync(500));
 };
-const row = (page: SettingsPage) =>
+const row = (page: SettingsPage | "autopilot") =>
   host.querySelector<HTMLElement>(`[data-page="${page}"]`);
 /** What is picked in the radio group with this name. */
 const picked = (group: string) =>
@@ -148,18 +155,25 @@ describe("Delete all data", () => {
 });
 
 describe("the Settings list", () => {
-  it("has five rows, each opening its page", async () => {
+  it("has its rows in three groups, each opening its page", async () => {
     await show();
     const pages = [...host.querySelectorAll<HTMLElement>("[data-page]")];
     expect(pages.map((el) => el.dataset.page)).toEqual([
       "account",
-      "drafts",
+      "goal",
+      "dealBreakers",
+      "profile",
+      "autopilot",
+      "style",
+      "ask",
       "ai",
       "data",
       "help",
     ]);
     row("data")?.click();
     expect(open).toHaveBeenCalledWith({ screen: "settings", page: "data" });
+    row("autopilot")?.click();
+    expect(open).toHaveBeenLastCalledWith({ screen: "autopilot" });
   });
 
   it("shows no drafts bar signed out, and what is left once signed in", async () => {
@@ -213,11 +227,11 @@ const upgrade = async () => {
 
 const saved = async () => (await storage.getSavedSettings()).actions;
 
-describe("Automatic drafts", () => {
+describe("Write drafts", () => {
   it("says what it needs while no AI can write alone", async () => {
-    await show("drafts");
+    await show("autopilot");
     expect(host.textContent).not.toContain(en.autopilot.needsAi);
-    await show("drafts", true);
+    await show("autopilot", true);
     expect(host.textContent).toContain(en.autopilot.needsAi);
   });
 });
@@ -226,7 +240,7 @@ describe("settings saved by 0.4.0", () => {
   beforeEach(upgrade);
 
   it("ask first where only some messages went out, Off stays off", async () => {
-    await show("drafts");
+    await show("autopilot");
     const drafts = host.querySelector('[role="switch"]');
     expect(drafts?.getAttribute("aria-checked")).toBe("true");
     expect((await storage.getSavedSettings()).actions).toEqual({
@@ -238,7 +252,7 @@ describe("settings saved by 0.4.0", () => {
   });
 
   it("stop writing by themselves with one switch, and start again", async () => {
-    await show("drafts");
+    await show("autopilot");
     const drafts = () => host.querySelector<HTMLElement>('[role="switch"]');
     await act(async () => drafts()?.click());
     await act(() => vi.advanceTimersByTimeAsync(500));
@@ -256,7 +270,7 @@ describe("settings saved by 0.4.0", () => {
         ),
       ].map((el) => el.value);
     // The list says what is set; each row opens where it changes.
-    await show("drafts");
+    await show();
     expect(row("goal")?.textContent).toContain(en.intent.casual);
     expect(row("ask")?.textContent).toContain(en.ask.instagram);
     expect(row("dealBreakers")?.textContent).toContain("smoker");
@@ -280,5 +294,22 @@ describe("settings saved by 0.4.0", () => {
       (el) => el.getAttribute("aria-controls"),
     );
     expect(names[0]).toBe("ai-groq");
+    expect(host.querySelector('[role="status"]')).not.toBeNull();
+  });
+
+  it("this computer has one place: the AI page", async () => {
+    vi.stubGlobal("LanguageModel", {
+      availability: () => Promise.resolve("available"),
+    });
+    await storage.setSettings({
+      aiProvider: "auto",
+      providers: {},
+      aiOrder: ["builtin", "ollama", "cloud", "groq"],
+    });
+    await show("ai");
+    expect(host.querySelector('[role="status"]')).not.toBeNull();
+    await show("ownAi");
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    expect(host.querySelector('[aria-controls="ai-builtin"]')).toBeNull();
   });
 });

@@ -120,10 +120,18 @@ const expectHealthy = async (page: Page, errors: string[], screen: string) => {
   expect(errors).toEqual([]);
 };
 
-const SETTINGS_PAGES = ["account", "drafts", "ai", "data", "help"] as const;
-
-/** Behind "Your drafts". */
-const DRAFT_PAGES = ["goal", "style", "dealBreakers", "ask"] as const;
+const SETTINGS_PAGES = [
+  "account",
+  "goal",
+  "dealBreakers",
+  "profile",
+  "autopilot",
+  "style",
+  "ask",
+  "ai",
+  "data",
+  "help",
+] as const;
 
 for (const [locale, l] of Object.entries(LOCALES))
   for (const mode of ["light", "dark"] as const)
@@ -241,13 +249,6 @@ for (const [locale, l] of Object.entries(LOCALES))
         await expectHealthy(page, errors, `settings/${name}`);
         await back.click();
       }
-      await page.locator('[data-page="drafts"]').click();
-      for (const name of DRAFT_PAGES) {
-        await page.locator(`[data-page="${name}"]`).click();
-        await expectHealthy(page, errors, `settings/${name}`);
-        await back.click();
-      }
-      await back.click();
       await page.locator('[data-page="ai"]').click();
       await page.locator('[data-page="ownAi"]').click();
       await expectHealthy(page, errors, "settings/ownAi");
@@ -305,6 +306,75 @@ test("checking an uncertain delivery unlocks Send without resending", async ({
   await check.click();
   await expect(send).toBeEnabled();
   expect((await read()) ?? null).toBeNull();
+});
+
+for (const [locale, copy] of [
+  ["en", en],
+  ["ar", ar],
+] as const)
+  test(`a GIF reads as one, in the list and the chat (${locale})`, async ({
+    context,
+    extensionId,
+  }, info) => {
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+    await page.evaluate((data) => chrome.storage.local.set(data), {
+      ...seed,
+      uiLocale: locale,
+      settings: { ...seed.settings, locale },
+      conversations: [
+        {
+          matchId: "m-chat",
+          name: "Lea",
+          messages: [
+            { role: "me", content: "hey" },
+            { role: "them", content: "[GIF]" },
+          ],
+          updatedAt: Date.now(),
+        },
+      ],
+    });
+    await page.reload();
+    const row = page.locator('[data-match="m-chat"]');
+    await expect(row).toContainText(copy.chat.gif);
+    await row.click();
+    await expect(page.getByText(copy.chat.gif)).toBeVisible();
+    await expect(page.getByText("[GIF]")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("gif.png") });
+  });
+
+test("Try another shows every option before a new draft", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  const chat = seed.conversations.find((c) => c.matchId === "m-chat");
+  await page.evaluate((data) => chrome.storage.local.set(data), {
+    ...seed,
+    uiLocale: "en",
+    settings: { ...seed.settings, locale: "en" },
+    conversations: [
+      {
+        ...chat,
+        updatedAt: Date.now(),
+        // The best one is last: the others still come before a new draft.
+        draft: {
+          text: "Third",
+          at: Date.now() - 1_000,
+          options: ["First", "Second", "Third"],
+        },
+      },
+    ],
+  });
+  await page.reload();
+  await page.locator('[data-match="m-chat"]').click();
+  const draft = page.getByRole("textbox", { name: en.chat.suggested });
+  await expect(draft).toHaveValue("Third");
+  for (const next of ["First", "Second"]) {
+    await page.getByRole("button", { name: en.chat.redo }).click();
+    await expect(draft).toHaveValue(next);
+  }
 });
 
 test("an option that went out is not sent twice from a reopened panel", async ({

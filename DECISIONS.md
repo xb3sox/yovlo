@@ -2,6 +2,12 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-28 - The user sets how many likes a day
+
+- **Status:** Accepted (owner). Changes "At most 25 likes a day" below.
+- **Decision:** any whole number, 25 to start. The first time it goes over 25 the panel says the risk grows and asks for a yes. Still one like a minute at most, so a day holds no more than 1,440. Skips a day: 75, or three times the likes when that is more.
+- **Why:** the owner wants the number to be the user's. The pace, Pause, the kill switch and the region rule stay as they were.
+
 ## 2026-12-27 - Automatic likes come back as their own switch
 
 - **Status:** Accepted (owner). Replaces "No auto-swipe" (2026-12-26).

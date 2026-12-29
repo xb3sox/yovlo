@@ -19,15 +19,14 @@ import {
   CloudConsent,
   UsageConsent,
 } from "~/modules/yovlo/components/panel/consent";
+import { useAutopilotLine } from "~/modules/yovlo/components/panel/dock";
 import {
   Card,
   ConfirmInline,
-  HIT,
   ROWS,
   ScreenHeader,
   Section,
   Segmented,
-  SettingRow,
   SwitchRow,
   Tile,
   useNav,
@@ -43,28 +42,23 @@ import {
 import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
 import { YourData } from "~/modules/yovlo/components/panel/your-data";
 import { useAccount } from "~/modules/yovlo/lib/account";
-import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { dealBreakerLabel } from "~/modules/yovlo/lib/deal-breakers";
 import { downloadExport } from "~/modules/yovlo/lib/export";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import { helpUrl } from "~/modules/yovlo/lib/help";
-import { useProfile, useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import {
-  isAllOff,
-  modeOf,
-  sendsReplies,
-  storage,
-  withDrafts,
-} from "~/modules/yovlo/lib/storage";
+  useAutomation,
+  useProfile,
+  useSettings,
+  useT,
+} from "~/modules/yovlo/lib/hooks";
+import { storage } from "~/modules/yovlo/lib/storage";
 import {
   deleteAllData,
   setCloudSync,
   useCloudCopy,
 } from "~/modules/yovlo/lib/sync";
-import {
-  reportRestriction,
-  trackModeChange,
-} from "~/modules/yovlo/lib/telemetry";
+import { reportRestriction } from "~/modules/yovlo/lib/telemetry";
 
 import type { ReactNode } from "react";
 import type { SettingsPage } from "~/modules/yovlo/components/panel/kit";
@@ -84,7 +78,7 @@ export const SettingsScreen = ({ page }: { page?: SettingsPage }) => {
 
 const TITLES = {
   account: "account.title",
-  drafts: "settings.drafts",
+  profile: "settings.profile",
   goal: "goal.title",
   style: "style.title",
   dealBreakers: "prefs.boundaries",
@@ -93,13 +87,18 @@ const TITLES = {
   data: "settings.privacy",
   help: "settings.helpTitle",
   ownAi: "settings.ownAi",
-} as const satisfies Record<SettingsPage, string>;
+  autopilot: "mode.autopilot",
+} as const satisfies Record<SettingsPage | "autopilot", string>;
 
 const Hub = () => {
   const { t } = useT();
   const { data: theme, set: setTheme } = useStorage(StorageKey.THEME);
   const { user, cloudAi, freeDrafts, isPending } = useAccount();
   const aiName = useAiName();
+  const { askWay, boundaries, intent, tone } = useSettings();
+  const profile = useProfile();
+  const { paused } = useAutomation();
+  const { isOn } = useAutopilotLine();
   return (
     <div className="flex flex-col gap-5">
       <ScreenHeader title={t("settings.title")} />
@@ -121,7 +120,50 @@ const Hub = () => {
                   )
             }
           />
-          <PageRow page="drafts" icon={<Icons.Pencil />} />
+          <PageRow
+            page="goal"
+            icon={<Icons.Heart />}
+            value={t(`intent.${intent}`)}
+          />
+          <PageRow
+            page="dealBreakers"
+            icon={<Icons.Ban />}
+            value={
+              boundaries.length
+                ? boundaries.map((b) => dealBreakerLabel(b, t)).join(", ")
+                : t("settings.data.none")
+            }
+          />
+          <PageRow
+            page="profile"
+            icon={<Icons.Flame />}
+            value={profile?.name ?? t("settings.noProfile")}
+          />
+        </ul>
+      </Section>
+      <Section title={t("settings.does")}>
+        <ul className={ROWS}>
+          <PageRow
+            page="autopilot"
+            icon={<Icons.Zap />}
+            value={t(
+              paused
+                ? "status.paused"
+                : isOn
+                  ? "settings.isOn"
+                  : "settings.isOff",
+            )}
+          />
+          <PageRow
+            page="style"
+            icon={<Icons.MessageCircle />}
+            value={t(`style.${tone}`)}
+          />
+          <PageRow
+            page="ask"
+            icon={<Icons.CalendarHeart />}
+            value={t(`ask.${askWay}`)}
+          />
           <PageRow page="ai" icon={<Icons.Sparkles />} value={aiName} />
         </ul>
       </Section>
@@ -168,7 +210,7 @@ const ControlRow = ({
   label: string;
   children: ReactNode;
 }) => (
-  <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
+  <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
     <Tile>{icon}</Tile>
     <span className="flex-1 text-sm font-semibold">{label}</span>
     {children}
@@ -181,7 +223,8 @@ const PageRow = ({
   icon,
   value,
 }: {
-  page: SettingsPage;
+  /** Autopilot has its own screen: the bar on Chats opens it too. */
+  page: SettingsPage | "autopilot";
   icon: ReactNode;
   value?: ReactNode;
 }) => {
@@ -192,8 +235,14 @@ const PageRow = ({
       <button
         type="button"
         data-page={page}
-        onClick={() => nav.open({ screen: "settings", page })}
-        className="hover:bg-muted flex min-h-14 w-full items-center gap-3 rounded-[1.25rem] px-3 py-2 text-start transition-colors"
+        onClick={() =>
+          nav.open(
+            page === "autopilot"
+              ? { screen: "autopilot" }
+              : { screen: "settings", page },
+          )
+        }
+        className="hover:bg-muted flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors"
       >
         <Tile>{icon}</Tile>
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
@@ -229,76 +278,48 @@ const DraftsLeft = ({ left }: { left: number }) => {
   );
 };
 
-const AccountPage = () => <AccountCard />;
-
-/** Everything that shapes a draft: what is set now, one tap from changing it. */
-const DraftsPage = () => {
+const AccountPage = () => {
   const { t } = useT();
-  const settings = useSettings();
-  const { actions, askWay, boundaries, intent, tone } = settings;
-  const profile = useProfile();
-  const { canSendAlone } = useAiNeed();
+  const { user } = useAccount();
+  const { isOn: isSyncing } = useCloudCopy();
   return (
     <>
-      <ul className={ROWS}>
-        <PageRow
-          page="goal"
-          icon={<Icons.Heart />}
-          value={t(`intent.${intent}`)}
-        />
-        <PageRow
-          page="style"
-          icon={<Icons.MessageCircle />}
-          value={t(`style.${tone}`)}
-        />
-        <PageRow
-          page="dealBreakers"
-          icon={<Icons.Ban />}
-          value={
-            boundaries.length
-              ? boundaries.map((b) => dealBreakerLabel(b, t)).join(", ")
-              : t("settings.data.none")
-          }
-        />
-        <PageRow
-          page="ask"
-          icon={<Icons.CalendarHeart />}
-          value={t(`ask.${askWay}`)}
-        />
-      </ul>
-      <Card className="flex flex-col gap-4">
-        <SettingRow
-          label={t("settings.profile")}
-          desc={profile?.name ?? t("settings.noProfile")}
-        >
-          <Button
-            size="sm"
-            variant="outline"
-            className={HIT}
-            onClick={openTinderProfile}
-          >
-            {t(profile ? "settings.reimport" : "settings.import")}
-          </Button>
-        </SettingRow>
-        <SwitchRow
-          id="write-drafts"
-          label={t("autopilot.drafts")}
-          desc={t(
-            !canSendAlone
-              ? "autopilot.needsAi"
-              : sendsReplies(settings)
-                ? "autopilot.draftsDescAuto"
-                : "autopilot.draftsDesc",
-          )}
-          checked={!isAllOff(actions)}
-          onCheckedChange={(on) => {
-            const next = withDrafts(actions, on);
-            trackModeChange(modeOf(actions), modeOf(next));
-            void storage.setSettings({ actions: next });
-          }}
-        />
-      </Card>
+      <AccountCard />
+      {/* Sync needs an account: no dead switch without one. */}
+      {user ? (
+        <Card>
+          <SwitchRow
+            id="cloud-sync"
+            label={t("settings.sync")}
+            desc={t("settings.syncDesc")}
+            checked={isSyncing}
+            onCheckedChange={(on) => void setCloudSync(user.id, on)}
+          />
+        </Card>
+      ) : null}
     </>
+  );
+};
+
+const ProfilePage = () => {
+  const { t } = useT();
+  const profile = useProfile();
+  return (
+    <Card className="flex flex-col gap-3">
+      <p className="flex flex-col text-sm font-medium">
+        {profile?.name ?? t("settings.noProfile")}
+        <span className="text-muted-foreground text-xs font-normal">
+          {t("settings.profileDesc")}
+        </span>
+      </p>
+      <Button
+        variant={profile ? "outline" : "default"}
+        className="h-11 w-full"
+        onClick={openTinderProfile}
+      >
+        {t(profile ? "settings.reimport" : "settings.import")}
+      </Button>
+    </Card>
   );
 };
 
@@ -379,7 +400,7 @@ const DataPage = () => {
   const { t } = useT();
   const nav = useNav();
   const { user } = useAccount();
-  const { place: cloud, isOn: isSyncing } = useCloudCopy();
+  const { place: cloud } = useCloudCopy();
   const [wipe, setWipe] = useState(false);
 
   /** The panel goes back to first run after this: a failure is a toast. */
@@ -413,18 +434,6 @@ const DataPage = () => {
             ? t("settings.privacySynced")
             : t(`settings.data.${cloud}`)}
       </p>
-      {/* Sync needs an account: no dead switch without one. */}
-      {user ? (
-        <Card>
-          <SwitchRow
-            id="cloud-sync"
-            label={t("settings.sync")}
-            desc={t("settings.syncDesc")}
-            checked={isSyncing}
-            onCheckedChange={(on) => void setCloudSync(user.id, on)}
-          />
-        </Card>
-      ) : null}
       <UsageConsent />
       <YourData cloud={cloud} />
       <Card className="flex flex-col gap-3">
@@ -527,7 +536,7 @@ const OwnAiPage = () => <AiSetup />;
 
 const PAGES = {
   account: AccountPage,
-  drafts: DraftsPage,
+  profile: ProfilePage,
   goal: GoalPicker,
   style: StylePage,
   dealBreakers: Boundaries,

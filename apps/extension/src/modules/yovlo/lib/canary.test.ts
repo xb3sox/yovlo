@@ -103,6 +103,34 @@ describe("selectorHealth", () => {
     expect(selectorHealth(page(empty), CHAT).thread).toBe(true);
   });
 
+  const NEW_MATCH = `
+    <section aria-labelledby="chat-conversation-history-heading-:r0:">
+      <h2 id="chat-conversation-history-heading-:r0:">Conversation history with Sam</h2>
+      <h3>You Matched with <span>Sam</span></h3>
+      <time>2 days ago</time>
+      <div role="img" aria-label="Sam"></div>
+    </section>`;
+  const newMatch = (more = "") =>
+    page(
+      CHAT_HTML.replace(
+        /<ol[\s\S]*<\/ol>/,
+        NEW_MATCH.replace("</section>", `${more}</section>`),
+      ),
+    );
+
+  it("says nothing about a new match with no list at all", () => {
+    expect(selectorHealth(newMatch(), CHAT)).toEqual({
+      main: true,
+      composer: true,
+      thread: undefined,
+    });
+  });
+
+  it("fails messages without a list, under a new match's heading", () => {
+    const message = "<div><span>Hi there</span><time>now</time></div>";
+    expect(selectorHealth(newMatch(message), CHAT).thread).toBe(false);
+  });
+
   it("says nothing about a chat of photos and GIFs only", () => {
     const media = CHAT_HTML.replace(
       '<div class="msg"><span class="text">hey</span></div>',

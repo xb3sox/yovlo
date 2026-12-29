@@ -1,3 +1,4 @@
+import { isGif } from "./gif";
 import { isSpanish } from "./language";
 
 import type { Conversation, Message } from "./storage";
@@ -56,7 +57,7 @@ export const learnStyle = (conversations: Conversation[]): Style | null => {
   // Every message the user ever sent in a synced chat, old and new.
   const mine = conversations
     .flatMap((c) => c.messages)
-    .filter((m) => m.role === "me")
+    .filter((m) => m.role === "me" && !isGif(m))
     .map((m) => m.content.trim())
     .filter(Boolean)
     .slice(-500);

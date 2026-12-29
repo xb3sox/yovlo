@@ -7,9 +7,11 @@ import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import {
   useActivity,
   useAutomation,
+  useLikeState,
   useSettings,
   useT,
 } from "~/modules/yovlo/lib/hooks";
+import { likesToday } from "~/modules/yovlo/lib/likes";
 import { isAllOff, sendsReplies } from "~/modules/yovlo/lib/storage";
 
 import { HoldCard } from "./auto-hold";
@@ -18,10 +20,11 @@ import { useAutoStop } from "./notices";
 import { PauseButton, useHold } from "./pause";
 
 /** What YOVLO does by itself right now, in two short lines. */
-const useAutopilotLine = () => {
+export const useAutopilotLine = () => {
   const { t } = useT();
   const settings = useSettings();
   const { paused } = useAutomation();
+  const likeState = useLikeState();
   const { canSendAlone } = useAiNeed();
   const isStopped = useAutoStop() !== null;
   if (paused)
@@ -42,7 +45,7 @@ const useAutopilotLine = () => {
       likes
         ? replies
           ? "autopilot.both"
-          : "autopilot.likes"
+          : "like.count"
         : replies
           ? "autopilot.replies"
           : wantsReplies
@@ -50,6 +53,7 @@ const useAutopilotLine = () => {
             : isAllOff(settings.actions)
               ? "autopilot.nothing"
               : "autopilot.draftsOnly",
+      { n: likesToday(likeState).likes, max: settings.likesPerDay },
     ),
   };
 };

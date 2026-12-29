@@ -59,13 +59,9 @@ const REPLIES_ON_AUTO = {
   askOut: "ask",
 };
 
-/** Replies on Auto where that is allowed, in both copies (`lib/secrets.ts`). */
-export const saveRepliesOnAuto = async (
-  context: BrowserContext,
-  page: Page,
-) => {
-  await answerRegion(context, page, true);
-  await page.evaluate(async (actions) => {
+/** Settings only the panel may change, in both copies (`lib/secrets.ts`). */
+export const savePanelOnly = (page: Page, patch: Record<string, unknown>) =>
+  page.evaluate(async (changes) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open("yovlo-secrets", 1);
       open.addEventListener("upgradeneeded", () =>
@@ -80,7 +76,7 @@ export const saveRepliesOnAuto = async (
       const saved = keys.get("settings");
       saved.addEventListener("success", () =>
         keys.put(
-          { ...(saved.result as object | undefined), actions },
+          { ...(saved.result as object | undefined), ...changes },
           "settings",
         ),
       );
@@ -90,7 +86,15 @@ export const saveRepliesOnAuto = async (
     db.close();
     const { settings } = await chrome.storage.local.get("settings");
     await chrome.storage.local.set({
-      settings: { ...(settings as object | undefined), actions },
+      settings: { ...(settings as object | undefined), ...changes },
     });
-  }, REPLIES_ON_AUTO);
+  }, patch);
+
+/** Replies on Auto where that is allowed. */
+export const saveRepliesOnAuto = async (
+  context: BrowserContext,
+  page: Page,
+) => {
+  await answerRegion(context, page, true);
+  await savePanelOnly(page, { actions: REPLIES_ON_AUTO });
 };

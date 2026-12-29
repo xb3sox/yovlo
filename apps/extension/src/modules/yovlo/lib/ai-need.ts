@@ -7,6 +7,7 @@ import {
   useFreeConsent,
   useSettings,
 } from "./hooks";
+import { isArabicChat } from "./language";
 import {
   builtinStatus,
   chainOf,
@@ -17,7 +18,7 @@ import {
 
 import type { useAccount } from "./account";
 import type { BuiltinStatus } from "./llm";
-import type { Settings } from "./storage";
+import type { Conversation, Settings } from "./storage";
 
 /**
  * What someone without a working AI has to do before YOVLO can draft:
@@ -58,6 +59,10 @@ export interface AiNeedInput {
   /** The opt-in that is only for free drafts. */
   freeConsent?: string | null;
 }
+
+/** The same for an Arabic chat, which the browser's AI doesn't write. */
+export const forArabic = (input: AiNeedInput): AiNeedInput =>
+  input.builtin === null ? input : { ...input, builtin: "unavailable" };
 
 /** Drafts asked for by hand may use this account's free ones. */
 const canUseFree = ({ account, consent, freeConsent }: AiNeedInput): boolean =>
@@ -151,7 +156,39 @@ export interface AiNeedState {
   /** Opening a chat may start its draft (`canWriteOnOpen`). */
   writesOnOpen: boolean;
   plusOnSale: boolean;
+  /** The same, by the chat's language (`useAiNeed(c)`). */
+  byChat?: {
+    locale: Settings["locale"];
+    arabic: AiNeedState;
+    others: AiNeedState;
+  };
+  /** The browser's AI is there, but not for this chat: it is in Arabic. */
+  skipsBrowser?: boolean;
 }
+
+/** Each side knows the other: one chat's screen leads on to the next. */
+export const withArabic = (
+  others: AiNeedState,
+  arabic: AiNeedState,
+  locale: Settings["locale"] = "en",
+): AiNeedState => {
+  const byChat = { locale, arabic: { ...arabic }, others: { ...others } };
+  byChat.arabic.byChat = byChat;
+  byChat.others.byChat = byChat;
+  return byChat.others;
+};
+
+const stateOf = (input: AiNeedInput, plusOnSale: boolean): AiNeedState => ({
+  need: aiNeed(input),
+  canTry: canTryAnyway(
+    input.settings,
+    cloudAllowed(input.cloudAi, input.consent),
+  ),
+  freeDrafts: freeDraftsShown(input),
+  canSendAlone: canSendAlone(input),
+  writesOnOpen: canWriteOnOpen(input),
+  plusOnSale,
+});
 
 /**
  * For the app shell. `screen` changes on navigation and asks the browser again,
@@ -177,31 +214,55 @@ export const useAiNeedState = (
     placeholderData: keepPreviousData,
   });
 
-  const input = {
+  const {
+    isPending,
+    cloudAi: hasPlan,
+    hasOpenSubscription,
+    hasEndedPlan,
+    freeDrafts,
+    plusOnSale,
+  } = account;
+  const userId = account.user?.id ?? null;
+  return useMemo(() => {
+    const input: AiNeedInput = {
+      settings,
+      builtin,
+      account: {
+        userId,
+        isPending,
+        cloudAi: hasPlan,
+        hasOpenSubscription,
+        hasEndedPlan,
+        freeDrafts,
+      },
+      cloudAi,
+      consent,
+      freeConsent,
+    };
+    return withArabic(
+      stateOf(input, plusOnSale),
+      {
+        ...stateOf(forArabic(input), plusOnSale),
+        skipsBrowser:
+          (builtin === "available" || builtin === "downloading") &&
+          chainOf(settings, false).includes("builtin"),
+      },
+      settings.locale,
+    );
+  }, [
     settings,
     builtin,
-    account: { ...account, userId: account.user?.id ?? null },
+    userId,
+    isPending,
+    hasPlan,
+    hasOpenSubscription,
+    hasEndedPlan,
+    freeDrafts,
+    plusOnSale,
     cloudAi,
     consent,
     freeConsent,
-  };
-  const need = aiNeed(input);
-  const freeDrafts = freeDraftsShown(input);
-  const { plusOnSale } = account;
-  const isAloneReady = canSendAlone(input);
-  const writesOnOpen = canWriteOnOpen(input);
-  const canTry = canTryAnyway(settings, cloudAllowed(cloudAi, consent));
-  return useMemo(
-    () => ({
-      need,
-      canTry,
-      freeDrafts,
-      canSendAlone: isAloneReady,
-      writesOnOpen,
-      plusOnSale,
-    }),
-    [need, canTry, freeDrafts, isAloneReady, writesOnOpen, plusOnSale],
-  );
+  ]);
 };
 
 /** Set once by the app shell, read wherever a draft can be asked for. */
@@ -213,4 +274,10 @@ export const AiNeedContext = createContext<AiNeedState>({
   writesOnOpen: true,
   plusOnSale: false,
 });
-export const useAiNeed = () => useContext(AiNeedContext);
+/** `c`: for this chat, whose language decides who can write it. */
+export const useAiNeed = (c?: Conversation): AiNeedState => {
+  const state = useContext(AiNeedContext);
+  const { byChat } = state;
+  if (!c || !byChat) return state;
+  return isArabicChat(c, byChat.locale) ? byChat.arabic : byChat.others;
+};

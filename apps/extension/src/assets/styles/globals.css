@@ -13,6 +13,8 @@
   --font-sans: "Plus Jakarta Sans Variable", sans-serif;
   --font-serif: serif;
   --font-mono: "Geist Mono Variable", monospace;
+  /* Cards (docs/BRAND.md, Shapes). A box inside one is 2xl, 8 px less. */
+  --radius-3xl: 1.75rem;
 }
 
 /* YOVLO: Arabic UI swaps in the Arabic typeface. */
@@ -30,6 +32,20 @@
 :lang(ar) {
   --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans Variable", sans-serif;
   letter-spacing: 0;
+}
+
+/* A field's words are as big as the words around it. */
+[data-slot="input"],
+[data-slot="textarea"] {
+  font-size: var(--text-sm);
+}
+/* 14 px corners and a full tap height, unless the field has its own shape. */
+[data-slot="input"].rounded-md,
+[data-slot="textarea"].rounded-md {
+  border-radius: 0.875rem;
+}
+[data-slot="input"].rounded-md {
+  min-height: 2.75rem;
 }
 
 /* Menus open outside the panel's own element. */
@@ -215,11 +231,24 @@ body {
   transform: scale(0.985);
 }
 
-/* Reduced motion: the light stops travelling; the glow only breathes. */
+/* Reduced motion: nothing travels. An even edge that slowly fades in and out,
+   like on the Tinder tab. */
+@keyframes yovlo-fade {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .yovlo-live {
+    animation: none;
+  }
   .yovlo-live::before,
   .yovlo-live::after {
-    animation: none;
+    background: var(--primary);
+    animation: yovlo-fade 2.8s ease-in-out infinite alternate;
   }
   .yovlo-screen[data-arrival],
   .yovlo-swap-a,
@@ -240,19 +269,36 @@ body {
 html {
   background: var(--background);
   scrollbar-gutter: auto;
+  /* Clear of the fixed header. */
+  scroll-padding-block-start: 5rem;
   scroll-padding-block-end: 6rem;
 }
 .yovlo-screen {
   overflow-wrap: anywhere;
 }
+/* The header stays while the page scrolls under it, fading out at its edge.
+   Not in a very short window (zoomed in), where it would cover the page. */
+@media (min-height: 24rem) {
+  .yovlo-top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--background);
+  }
+  .yovlo-top::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.75rem;
+    pointer-events: none;
+    background: linear-gradient(var(--background), transparent);
+  }
+}
 :lang(ar) :is(h1, h2, h3, button) {
   letter-spacing: normal;
 }
 @media (prefers-reduced-motion: reduce) {
-  .yovlo-screen,
-  .yovlo-live,
-  .yovlo-live::before,
-  .yovlo-live::after {
+  .yovlo-screen {
     animation: none;
   }
 }

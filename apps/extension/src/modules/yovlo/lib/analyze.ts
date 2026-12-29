@@ -23,7 +23,12 @@ export type FlagCode =
   | "pressure"
   | "link";
 
-const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp }> = [
+/** WhatsApp as a topic, not a way out of Tinder. Anything unclear is flagged:
+ * the user can mark a chat safe, but nothing undoes a missed scam. */
+const WHATSAPP_TALK =
+  /\bwhats\s?app\s+(?:is|was|went|keeps)\s+(?:so\s+)?(?:down|broken|slow|crashing)\b|\bwhats\s?app\s+stickers?\b|\b(?:family|school|office)\s+whats\s?app\s+group\b|(?:ستيكر|ملصق)[ء-ي]*\s(?:[ء-ي]+\s){0,2}[ء-ي]*واتس[ء-ي]*|واتس[ء-ي]*\s(?:طاح|معطل|خربان|واقف)/gi;
+
+const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp; not?: RegExp }> = [
   // 8+ digits with at most one separator between them (dates are stripped first).
   { code: "phone", re: /(?:\+?\d[\s().-]?){7,}\d/ },
   {
@@ -38,7 +43,7 @@ const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp }> = [
     code: "telegram",
     re: /\btelegram\b[^.]{0,24}(@|\badd\b|\bjoin\b|اسمي)|@\w+\s*\btelegram|تيليجرام|تلغرام/i,
   },
-  { code: "whatsapp", re: /\bwhats\s?app\b|واتس/i },
+  { code: "whatsapp", re: /\bwhats\s?app\b|واتس/i, not: WHATSAPP_TALK },
   {
     code: "crypto",
     re: /\b(?:crypto|bitcoin|usdt|binance|forex|trading signals?)\b|كريبتو|بيتكوين/i,
@@ -49,7 +54,7 @@ const SCAM_PATTERNS: Array<{ code: FlagCode; re: RegExp }> = [
   },
   {
     code: "money",
-    re: /\b(?:send|lend|need|borrow)\b[^.]{0,24}\b(?:money|cash|\$\s?\d+)|\bgift ?cards?\b|\bwestern union\b|\bpaypal\b|\bcash ?app\b|حوال[ةه]|فلوس|سلف[ةه]?|تحويل/i,
+    re: /\b(?:send|lend|need|borrow)\b[^.]{0,24}(?:\b(?:money|cash)|\$\s?\d+)|\bgift ?cards?\b|\bwestern union\b|\bpaypal\b|\bcash ?app\b|حوال[ةه]|فلوس|سلف[ةه]?|تحويل/i,
   },
   {
     code: "pressure",
@@ -71,7 +76,9 @@ const normalize = (text: string) =>
 export const detectFlags = (text: string): FlagCode[] => {
   const clean = normalize(text);
 
-  return SCAM_PATTERNS.filter((p) => p.re.test(clean)).map((p) => p.code);
+  return SCAM_PATTERNS.filter(({ re, not }) =>
+    re.test(not ? clean.replace(not, " ") : clean),
+  ).map((p) => p.code);
 };
 
 const DAY = 86_400_000;

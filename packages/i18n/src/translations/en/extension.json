@@ -46,7 +46,7 @@
     "cloudDesc": "Runs on our servers. It gets names, chats, profiles (yours too), notes, plans, and your goal, deal-breakers, handles and style. We never store them. 20 free drafts per account.",
     "ollamaHint": "Free and private on this computer. If it's blocked, start Ollama with OLLAMA_ORIGINS=chrome-extension://*",
     "builtin": {
-      "available": "Ready. Runs privately in this browser.",
+      "available": "Ready. Runs privately in this browser. Not for Arabic.",
       "downloadable": "Needs a one-time download.",
       "downloading": "Downloading the model…",
       "unavailable": "Not available in this browser."
@@ -66,6 +66,7 @@
       "cloud": "YOVLO Cloud has a problem on our side. Try again in a moment, or pick another AI.",
       "credit": "The key's account has no credit left. Add credit, or pick another AI.",
       "empty": "The AI sent back an empty answer. Try again, or pick another AI.",
+      "arabic": "This browser's AI writes poor Arabic. Use YOVLO Cloud or your own AI.",
       "unusable": "The AI answered, but not with a usable reply. Try again, or pick a stronger AI in Settings.",
       "setup": "Not set up yet.",
       "unknown": "The AI had a problem. Try again, or pick another AI.",
@@ -282,6 +283,7 @@
     "typeOwn": "Type your reply",
     "draftUnsent": "Draft, not sent",
     "write": "Write a reply",
+    "gif": "GIF or voice note",
     "writeOpener": "Write an opener",
     "writing": "Writing…",
     "redo": "Try another",
@@ -400,7 +402,8 @@
     "restriction": "Report a Tinder restriction",
     "restrictionDone": "Thank you. It goes out with your usage stats; we will look into it.",
     "restrictionOff": "Not sent: usage stats are off. Turn them on in Privacy and data to send it.",
-    "profile": "Your profile",
+    "profile": "Your Tinder profile",
+    "profileDesc": "Your bio and interests, for drafts that sound like you.",
     "reimport": "Re-import",
     "noProfile": "Not imported",
     "ai": {
@@ -450,7 +453,9 @@
     "useCloudSignIn": "Sign in for 20 free drafts.",
     "you": "You",
     "app": "App",
-    "drafts": "Your drafts",
+    "does": "What YOVLO does",
+    "isOn": "On",
+    "isOff": "Off",
     "privacyHint": "Export, delete",
     "helpTitle": "Help",
     "notSetUp": "Not set up",
@@ -476,7 +481,7 @@
     "dismiss": "Dismiss"
   },
   "ask": {
-    "title": "Take it further",
+    "title": "Next step",
     "sub": "Your go-to when a chat goes well.",
     "date": "Ask out",
     "number": "Ask for the number",
@@ -627,13 +632,19 @@
   "like": {
     "title": "Like people",
     "desc": "Up to {{max}} a day",
+    "perDay": "Likes a day",
     "count": "{{n}} of {{max}} likes today",
     "warn": "Up to {{max}} likes a day. Skips profiles that mention a deal-breaker, a different goal or scam signs.",
     "waiting": "Open Tinder's main page and keep it visible",
     "done": "Done for today",
     "outOfLikes": "Tinder is out of likes",
     "stuck": "Stopped. Check Tinder",
-    "ask": "Like people for you?"
+    "ask": "Like people for you?",
+    "moreAsk": "More than {{max}} likes a day?",
+    "moreWarn": "The more YOVLO likes for you, the higher the risk. It still likes one person a minute at most.",
+    "moreYes": "Like up to {{max}}",
+    "fewer": "Fewer likes",
+    "more": "More likes"
   },
   "swipeOff": {
     "title": "Automatic likes are off",
@@ -648,8 +659,7 @@
   "autopilot": {
     "on": "Autopilot on",
     "off": "Autopilot off",
-    "both": "Likes and replies",
-    "likes": "Likes",
+    "both": "{{n}} of {{max}} likes, replies on",
     "replies": "Sending replies",
     "draftsOnly": "Drafts only",
     "nothing": "Nothing is automatic",
@@ -666,7 +676,7 @@
     "regionDesc": "Or we can't tell your country. You press send on every message.",
     "changed": "Autopilot changed",
     "changedDesc": "Some messages that went out by themselves now wait for you to send them.",
-    "drafts": "Automatic drafts",
+    "drafts": "Write drafts",
     "draftsDesc": "Ready when someone is waiting. You press send.",
     "draftsDescAuto": "Ready when someone is waiting."
   }

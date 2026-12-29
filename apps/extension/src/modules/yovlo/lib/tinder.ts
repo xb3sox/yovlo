@@ -4,6 +4,8 @@
  * except `sendIntoComposer` and the four keys under "Like for me".
  */
 
+import { GIF, isGif } from "./gif";
+
 /** The chat box: the textarea in the form that has a Send (submit) button.
  * Structure, not the English placeholder, so any Tinder language works. */
 const findComposer = (doc: Document) =>
@@ -61,35 +63,43 @@ export const currentMatchName = (doc: Document) => {
 export const tinderMatchId = (url: string) =>
   url.match(/\/app\/messages\/([0-9a-fA-F]{24,})/)?.[1] ?? "";
 
-/** Extracts the visible thread of the open conversation, oldest first. */
+/**
+ * Extracts the visible thread of the open conversation, oldest first. A GIF
+ * has no words, but as the latest message it says whose turn it is: only
+ * those count, so saved chats without the older ones still line up.
+ */
 export const extractThread = (doc: Document) => {
   const articles = [
     // The list's label is translated ("Messages" only in English Tinder).
     ...doc.querySelectorAll('ol[aria-label] div[role="article"]'),
   ].slice(-100);
 
-  return articles.flatMap((article) => {
-    const content = article
-      .querySelector("div.msg span.text")
-      ?.textContent?.trim();
+  const name = currentMatchName(doc);
+  const messages = articles.flatMap((article) => {
+    const content =
+      article.querySelector("div.msg span.text")?.textContent?.trim() ||
+      (article.querySelector("div.msg :is(img, video, audio)") ? GIF : "");
 
     if (!content) {
       return [];
     }
 
-    const marker =
-      article.querySelector("strong.Hidden")?.textContent?.trim() ?? "";
-    const role: "me" | "them" = marker.startsWith("You")
-      ? "me"
-      : article.querySelector('[class*="msgBackground--received"]')
-        ? "them"
-        : "me";
+    // Not the hidden "You:": it is translated, and Youssef starts with it too.
+    const marker = article.querySelector("strong.Hidden")?.textContent?.trim();
+    const isTheirs =
+      article.querySelector(
+        '[class*="msgBackground--received"], .msg--received',
+      ) !== null ||
+      (name !== "" && [" ", ":"].some((end) => marker?.startsWith(name + end)));
+    const role: "me" | "them" = isTheirs ? "them" : "me";
     const sentAt =
       article.querySelector("time[datetime]")?.getAttribute("datetime") ??
       undefined;
 
     return [{ role, content, sentAt }];
   });
+  const lastText = messages.findLastIndex((m) => !isGif(m));
+  return messages.filter((m, i) => i > lastText || !isGif(m));
 };
 
 export const isOwnProfilePage = (url: string) =>

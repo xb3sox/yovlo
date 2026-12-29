@@ -8,6 +8,7 @@ import { Input } from "@workspace/ui-web/input";
 
 import {
   AiNotice,
+  ChatAi,
   DraftProblem,
   FreeDraftsLeft,
   useNeedsAi,
@@ -86,7 +87,14 @@ export const PlanDate = ({
   const conversations = useConversations();
   const c = conversations.find((x) => x.matchId === matchId);
   return c ? (
-    <PlanForm key={matchId} c={c} conversations={conversations} retry={retry} />
+    <ChatAi c={c}>
+      <PlanForm
+        key={matchId}
+        c={c}
+        conversations={conversations}
+        retry={retry}
+      />
+    </ChatAi>
   ) : (
     <ScreenHeader title="" />
   );
@@ -366,7 +374,7 @@ const PlanForm = ({
               aria-checked={kind === k}
               onClick={() => setKind(k)}
               className={cn(
-                "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-xs font-medium transition-colors",
+                "flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-xs font-medium transition-colors",
                 kind === k
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-muted-foreground hover:border-primary/50",

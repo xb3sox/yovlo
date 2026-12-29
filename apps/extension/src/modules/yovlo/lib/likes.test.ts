@@ -5,16 +5,10 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
 import { checkDone } from "./checked.fake";
-import {
-  DAILY_LIKES,
-  LIKE_GAP_MS,
-  dayOf,
-  decideCard,
-  likeTick,
-  likesToday,
-} from "./likes";
+import { LIKE_GAP_MS, dayOf, decideCard, likeTick, likesToday } from "./likes";
 import { resetFakeSecrets } from "./secrets.fake";
 import {
+  DEFAULT_SETTINGS,
   KEYS,
   MODES,
   isAllOff,
@@ -229,7 +223,11 @@ describe("Like for me on Tinder's stack", () => {
     ["under a popup", () => popup("It's a match!")],
     [
       "done for the day",
-      () => storage.setLikeState({ day: dayOf(), likes: DAILY_LIKES }),
+      () =>
+        storage.setLikeState({
+          day: dayOf(),
+          likes: DEFAULT_SETTINGS.likesPerDay,
+        }),
     ],
   ])("presses nothing when %s", async (_, setup) => {
     await run(setup());
@@ -326,7 +324,12 @@ describe("Like for me on Tinder's stack", () => {
   });
 
   it("two Tinder windows send one like between them", async () => {
-    await run(storage.setLikeState({ day: dayOf(), likes: DAILY_LIKES - 1 }));
+    await run(
+      storage.setLikeState({
+        day: dayOf(),
+        likes: DEFAULT_SETTINGS.likesPerDay - 1,
+      }),
+    );
     await run(
       Promise.all([
         likeTick(document, () => false),
@@ -334,18 +337,85 @@ describe("Like for me on Tinder's stack", () => {
       ]),
     );
     expect(keys.filter((k) => k === "ArrowRight")).toHaveLength(1);
-    expect((await state()).likes).toBe(DAILY_LIKES);
+    expect((await state()).likes).toBe(DEFAULT_SETTINGS.likesPerDay);
   });
 
   it("stops at 25 likes, and starts over the next day", async () => {
-    for (let i = 0; i < DAILY_LIKES + 3; i++) {
+    for (let i = 0; i < DEFAULT_SETTINGS.likesPerDay + 3; i++) {
       await tick();
       vi.setSystemTime(Date.now() + LIKE_GAP_MS);
     }
-    expect(keys.filter((k) => k === "ArrowRight")).toHaveLength(DAILY_LIKES);
+    expect(keys.filter((k) => k === "ArrowRight")).toHaveLength(
+      DEFAULT_SETTINGS.likesPerDay,
+    );
     expect((await state()).status).toBe("done");
     const tomorrow = Date.now() + 24 * 60 * 60_000;
     expect(likesToday(await state(), tomorrow).likes).toBe(0);
+  });
+
+  it("stops at the number the user picked, and goes on after a higher one", async () => {
+    await run(storage.setSettings({ likesPerDay: 10 }));
+    await run(storage.setLikeState({ day: dayOf(), likes: 10 }));
+    await tick();
+    expect(keys).toEqual([]);
+    expect((await state()).status).toBe("done");
+    await run(storage.setSettings({ likesPerDay: 15 }));
+    await tick();
+    expect((await state()).likes).toBe(11);
+  });
+
+  it("a lower number picked while the profile is open stops the like", async () => {
+    await run(storage.setLikeState({ day: dayOf(), likes: 10 }));
+    onKey = (key) => {
+      if (key === "ArrowUp") void storage.setSettings({ likesPerDay: 10 });
+    };
+    await tick();
+    expect(keys).not.toContain("ArrowRight");
+    expect(await state()).toMatchObject({ status: "done", likes: 10 });
+  });
+
+  it.each([1, 7, 60, 1440])("takes %i likes a day", async (likesPerDay) => {
+    await run(storage.setSettings({ likesPerDay }));
+    expect((await storage.getSettings()).likesPerDay).toBe(likesPerDay);
+  });
+
+  it.each([0, -3, 2.5, 1441, Number.NaN, "60", null])(
+    "goes back to 25 when %s is stored",
+    async (likesPerDay) => {
+      await run(storage.setSettings({ likesPerDay: likesPerDay as never }));
+      expect((await storage.getSettings()).likesPerDay).toBe(25);
+    },
+  );
+
+  it("looks at more people when more likes are wanted", async () => {
+    await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 75 }));
+    await tick();
+    expect((await state()).status).toBe("done");
+    await run(storage.setSettings({ likesPerDay: 60, manyLikes: true }));
+    await tick();
+    expect((await state()).likes).toBe(1);
+  });
+
+  it("stops at 25 whatever is stored, until the user said yes to more", async () => {
+    await run(storage.setSettings({ likesPerDay: 60 }));
+    await run(storage.setLikeState({ day: dayOf(), likes: 25 }));
+    await tick();
+    expect(keys).toEqual([]);
+    expect((await state()).status).toBe("done");
+    await run(storage.setSettings({ manyLikes: true }));
+    await tick();
+    expect((await state()).likes).toBe(26);
+  });
+
+  it("a lower number also lowers how many people it looks at, at once", async () => {
+    await run(storage.setSettings({ likesPerDay: 60, manyLikes: true }));
+    await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 80 }));
+    onKey = (key) => {
+      if (key === "ArrowUp") void storage.setSettings({ likesPerDay: 20 });
+    };
+    await tick();
+    expect(keys).not.toContain("ArrowRight");
+    expect((await state()).status).toBe("done");
   });
 
   it("waits when Tinder runs out of likes, and counts no like for it", async () => {

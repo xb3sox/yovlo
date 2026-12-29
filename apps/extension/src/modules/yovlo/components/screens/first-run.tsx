@@ -198,7 +198,7 @@ const Welcome = ({ onNext }: { onNext: () => void }) => {
             <span className="font-semibold">{t("onb.example.message")}</span>
           </span>
         </Card>
-        <div className="bg-draft text-draft-foreground shadow-float flex max-w-[88%] flex-col gap-0.5 self-end rounded-3xl rounded-ee-lg px-4 py-3">
+        <div className="bg-draft text-draft-foreground shadow-float flex max-w-[88%] flex-col gap-0.5 self-end rounded-3xl rounded-ee-md px-4 py-3">
           <span className="flex items-center gap-1 text-xs font-semibold">
             <Icons.Pencil aria-hidden className="size-3" />
             {t("chat.draftUnsent")}
@@ -330,7 +330,7 @@ const WhoWrites = ({
       onClick={user ? onCloud : () => setIsSigningIn(true)}
     />
   );
-  // Small models write Arabic poorly, and a download is a wait.
+  // The browser's AI doesn't write Arabic, and a download is a wait.
   const isCloudFirst = locale === "ar" || browser !== "available";
 
   return (

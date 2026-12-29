@@ -99,6 +99,9 @@ const show = async (region: AutoRegion | null, children?: ReactNode) => {
 };
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const switches = () => [...host.querySelectorAll('[role="switch"]')];
+/** The id sits on the hidden input beside the switch. */
+const isSwitch = (el: Element, id: string) =>
+  !!el.parentElement?.querySelector(`#${id}`);
 const saved = async () => (await storage.getSavedSettings()).actions;
 
 const INSIDE = { allowed: false, at: NOW };
@@ -122,7 +125,10 @@ describe("where automatic actions are not offered", () => {
   });
 
   /** Are replies sent by themselves? Likes come first. undefined: not offered. */
-  const isRepliesAuto = () => switches()[1]?.getAttribute("aria-checked");
+  const isRepliesAuto = () =>
+    switches()
+      .find((el) => isSwitch(el, "send-replies"))
+      ?.getAttribute("aria-checked");
 
   it.each([
     ["the server said no", INSIDE],
@@ -130,7 +136,10 @@ describe("where automatic actions are not offered", () => {
     ["the last yes is too old", { allowed: true, at: NOW - 2 * HOUR }],
   ])("offers no automatic action and says why: %s", async (_, region) => {
     await show(region, <Autopilot />);
-    expect(switches()).toHaveLength(0);
+    // Only drafts, which wait for the user's own Send.
+    expect(switches().map((el) => isSwitch(el, "write-drafts"))).toEqual([
+      true,
+    ]);
     expect((await storage.getSettings()).actions).toEqual(MODES.copilot);
     expect(host.textContent).toContain(en.autopilot.regionTitle);
     expect(host.textContent).toContain(en.autopilot.regionDesc);

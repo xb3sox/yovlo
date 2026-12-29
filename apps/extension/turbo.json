@@ -23,6 +23,10 @@
     "dev": {
       "persistent": true
     },
+    "eval:drafts": {
+      "cache": false,
+      "env": ["VITE_*", "EVAL_*", "OPENAI_API_KEY"]
+    },
     "test:e2e": {
       "cache": false,
       "env": [
