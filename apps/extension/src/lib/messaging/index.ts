@@ -9,6 +9,8 @@ export const Message = {
   AI_CHAT: "yovlo:aiChat",
   /** Panel → tinder tab: show this /app/… page in place (no reload). */
   OPEN_PATH: "yovlo:openPath",
+  /** Panel → tinder tab: does this tab still run YOVLO? */
+  PING: "yovlo:ping",
   /** Tinder tab → panel: the user clicked this chat in Tinder. */
   CHAT_OPENED: "yovlo:chatOpened",
   /** Panel or tinder tab → background: one outbox change, run in order. */
@@ -22,6 +24,7 @@ export type Message = (typeof Message)[keyof typeof Message];
 interface Messages {
   [Message.AI_CHAT]: (request: AiChatRequest) => string;
   [Message.OPEN_PATH]: (path: string) => boolean;
+  [Message.PING]: () => boolean;
   [Message.CHAT_OPENED]: (matchId: string) => void;
   [Message.OUTBOX]: (op: OutboxOp) => boolean;
   [Message.SETTINGS]: (patch: Partial<Settings>) => boolean;

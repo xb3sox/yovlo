@@ -83,6 +83,7 @@ const LOCALES = {
     dates: en.tab.dates,
     search: en.chats.search,
     settings: "Settings",
+    ask: en.chat.ask,
     askOut: en.chat.askOut,
     when: "When",
     sent: "Messages sent",
@@ -97,6 +98,7 @@ const LOCALES = {
     dates: ar.tab.dates,
     search: ar.chats.search,
     settings: "الإعدادات",
+    ask: ar.chat.ask,
     askOut: ar.chat.askOut,
     when: "متى",
     sent: "رسائل مرسلة",
@@ -203,10 +205,10 @@ for (const [locale, l] of Object.entries(LOCALES))
       await expect(draft).toHaveValue("My unfinished reply");
       await expectHealthy(page, errors, "chat");
 
-      // Plan a date, from the chat's Ask out.
-      await page
-        .getByRole("button", { name: new RegExp(`^${l.askOut}`) })
-        .click();
+      // Plan a date, from the chat's Ask.
+      await page.getByRole("button", { name: l.ask, exact: true }).click();
+      await expectHealthy(page, errors, "ask");
+      await page.getByRole("menuitem", { name: l.askOut }).click();
       await expect(
         page.getByText(l.when, { exact: true }).first(),
       ).toBeVisible();
@@ -343,7 +345,7 @@ for (const [locale, copy] of [
     await page.screenshot({ path: info.outputPath("gif.png") });
   });
 
-test("Try another shows every option before a new draft", async ({
+test("Another shows every option before a new draft", async ({
   context,
   extensionId,
 }) => {
@@ -412,7 +414,7 @@ test("an option that went out is not sent twice from a reopened panel", async ({
   });
   await page.reload();
   await page.locator('[data-match="m-chat"]').click();
-  await page.getByRole("button", { name: "Try another" }).click();
+  await page.getByRole("button", { name: "Another", exact: true }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator("#state-m-chat")).toHaveText(/Sending/);
   // Tinder takes it, but YOVLO never reads the chat again.
@@ -507,9 +509,12 @@ const paintedIn = (page: Page, token: string) =>
     probe.remove();
     return [...document.querySelectorAll<HTMLElement>("body *")]
       .filter((el) => getComputedStyle(el).backgroundColor === color)
-      .map((el) =>
-        el instanceof HTMLTextAreaElement ? el.value : el.innerText.trim(),
-      );
+      .map((el) => {
+        // The reply box is a card around its text and links.
+        const box =
+          el instanceof HTMLTextAreaElement ? el : el.querySelector("textarea");
+        return box ? box.value : el.innerText.trim();
+      });
   }, token);
 
 /** Controls that are whole on the screen, above the dock. */
@@ -706,8 +711,9 @@ for (const [locale, l] of Object.entries({ en, ar }))
     // Forced colors drop every fill: the pick must show without one.
     await page.emulateMedia({ forcedColors: "active" });
     await page.locator('[data-match="m-chat"]').click();
-    const { askOut } = LOCALES[locale as keyof typeof LOCALES];
-    await page.getByRole("button", { name: new RegExp(`^${askOut}`) }).click();
+    const { ask, askOut } = LOCALES[locale as keyof typeof LOCALES];
+    await page.getByRole("button", { name: ask, exact: true }).click();
+    await page.getByRole("menuitem", { name: askOut }).click();
     const groups = page.getByRole("radiogroup");
     await expect(groups).toHaveCount(3);
     for (const group of await groups.all()) {
@@ -828,9 +834,7 @@ for (const [locale, l] of Object.entries({ en, ar }))
         name: l.chat.write,
         exact: true,
       });
-      const askOut = page.getByRole("button", {
-        name: l.chat.askOut,
-      });
+      const ask = page.getByRole("button", { name: l.chat.ask, exact: true });
       const says = {
         connect: l.ai.pick,
         signIn: l.ai.pick,
@@ -912,8 +916,8 @@ for (const [locale, l] of Object.entries({ en, ar }))
       await expect(write).toBeEnabled();
 
       // Asking for their number fails the same way, and Chats then says it.
-      await page.getByRole("button", { name: l.chat.more }).click();
-      await page.getByRole("menuitem", { name: l.ask.number }).click();
+      await ask.click();
+      await page.getByRole("menuitem", { name: l.ask.short.number }).click();
       await expect(page.getByRole("alert").getByText(says)).toBeVisible();
       await page
         .getByRole("button", { name: l.common.back, exact: true })
@@ -942,7 +946,8 @@ for (const [locale, l] of Object.entries({ en, ar }))
           .click();
 
       await openChat();
-      await askOut.click();
+      await ask.click();
+      await page.getByRole("menuitem", { name: l.chat.askOut }).click();
       await page.getByRole("button", { name: l.plan.write }).click();
       await expectStep("plan");
       expect(drafts).toEqual([]);

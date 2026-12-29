@@ -81,6 +81,33 @@ describe("a message that arrives just before autopilot sends", () => {
     expect(click).toHaveBeenCalledOnce();
   });
 
+  it("waits while their message was only seen in Tinder's list", async () => {
+    const listed: Message[] = [
+      ...messages,
+      { role: "them", content: "Mostly old records", fromList: true },
+    ];
+    await storage.updateConversations(() => [
+      {
+        ...c,
+        messages: listed,
+        draft: {
+          text: TEXT,
+          at: 0,
+          cleared: clearedKey({ messages: listed }, TEXT),
+        },
+      },
+    ]);
+    await sendTick(document);
+    // Not even its 10-second window opens.
+    expect(await storage.getAutoHold()).toBeNull();
+    expect(click).not.toHaveBeenCalled();
+    // The thread shows it: the same reply goes out.
+    arrives("them", "Mostly old records");
+    await ready();
+    await sendTick(document);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
   it("never sends by itself where that is not offered", async () => {
     await storage.setAutoRegion(false);
     for (let i = 0; i < 3; i += 1) {

@@ -184,11 +184,11 @@ export const AiNotice = ({
 };
 
 /** How many free drafts are left, where the next one would take one. */
-export const FreeDraftsLeft = () => {
+export const FreeDraftsLeft = ({ className }: { className?: string }) => {
   const { t } = useT();
   const { freeDrafts } = useAiNeed();
   return freeDrafts === null ? null : (
-    <p className="text-muted-foreground text-center text-xs">
+    <p className={cn("text-muted-foreground text-center text-xs", className)}>
       {t("ai.freeLeft", { count: freeDrafts })}
     </p>
   );
