@@ -2,6 +2,7 @@ import { readReplyOptions } from "@workspace/api/utils";
 
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import { isGeneric } from "./generic";
+import { GIF } from "./gif";
 import {
   DIALECT_EXAMPLES,
   DIALECT_NAME,
@@ -255,7 +256,7 @@ const OFF_APP_ASKS = {
     /(?<!\p{L})(snapchat|(your|my|tu|su|mi|on|por|en|add me on|agrégame en|agregame en) snap)(?!\p{L})/iu,
   instagram:
     /(?<!\p{L})(instagram|insta|(your|my|tu|su|mi|on|por|en) ig)(?!\p{L})/iu,
-  whatsapp: /(?<!\p{L})(whats ?app|wsp|wasap|guasap)(?!\p{L})/iu,
+  whatsapp: /(?<!\p{L})(whats ?app|wsp|wasap|guasap)(?!\p{L})|واتس/iu,
   // No way in Next step picks these: always off Tinder. "Signal" and
   // "Line" are everyday words ("bad signal"), so only with a contact cue.
   other:
@@ -602,6 +603,9 @@ export const draftFor = async (
       : "",
     c.photoNote && !c.messages.length
       ? `Their main photo shows: ${c.photoNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
+      : "",
+    c.messages.some((m) => m.content === GIF)
+      ? `${GIF} is a GIF you can't see: never guess or say what it showed.`
       : "",
     momentOf(c),
   ].join(" ");

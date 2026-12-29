@@ -17,7 +17,7 @@ const STOCK = [
 
 /** Reactions and joining words: nothing in them is about this chat. */
 const FILLER = new Set(
-  "ha haha hahaha lol lmao oh ooh ok okay wow omg yeah yes nice cool great awesome good fine hey hi hello well so and but then just really very btw you u i im me too same love that it is this true fair sounds هلا اهلا والله زين حلو حلوه جميل تمام طيب اوكي اي ايه نعم صح يعني طب عنجد بجد فعلا رهيب ممتاز و بس مساء صباح الخير النور الحمدلله انت انتي".split(
+  "gif ha haha hahaha lol lmao oh ooh ok okay wow omg yeah yes nice cool great awesome good fine hey hi hello well so and but then just really very btw you u i im me too same love that it is this true fair sounds هلا اهلا والله زين حلو حلوه جميل تمام طيب اوكي اي ايه نعم صح يعني طب عنجد بجد فعلا رهيب ممتاز و بس مساء صباح الخير النور الحمدلله انت انتي".split(
     " ",
   ),
 );

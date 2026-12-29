@@ -1,6 +1,7 @@
 import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
+import { isGif } from "./gif";
 import { hasArabicNotes, isArabicChat } from "./language";
 import { dateReady } from "./learn";
 import { clearedKey, planInChat } from "./meetup";
@@ -29,12 +30,20 @@ const category = (c: Conversation) => c.triage?.category;
 export const isStub = (c: Conversation) =>
   c.messages.length === 0 && Boolean(c.preview);
 
+/** Their latest message is a GIF: the user answers it, YOVLO can't see it. */
+const endsWithTheirGif = ({ messages }: Conversation) => {
+  const last = messages.at(-1);
+  return last?.role === "them" && isGif(last);
+};
+
 /** Which permission covers the next message in this thread (null: none due). */
 export const actionFor = (c: Conversation): keyof Actions | null =>
   category(c) === "needs_reply"
-    ? dateReady(c)
-      ? "askOut"
-      : "chat"
+    ? endsWithTheirGif(c)
+      ? null
+      : dateReady(c)
+        ? "askOut"
+        : "chat"
     : category(c) === "stale" && !c.followedUp
       ? "followUp"
       : null;

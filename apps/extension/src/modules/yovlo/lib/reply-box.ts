@@ -1,3 +1,5 @@
+import { isGif } from "./gif";
+
 /** What the reply box holds: the text shown and the option it started from. */
 export interface ReplyBox {
   text: string;
@@ -24,10 +26,20 @@ const isAt = (part: Thread, whole: Thread, i: number) =>
   );
 
 /**
- * What came after `known`. Older history may since have loaded above it, or
- * this thread may start later than `known` does.
+ * What came after `known`. A GIF is only read as the latest message, so one in
+ * `known` may be gone by now: the words are matched, then its GIFs taken off.
  */
 export const newerThan = (thread: Thread, known: Thread) => {
+  let gifs = known.filter(isGif).length;
+  return wordsAfter(
+    thread,
+    known.filter((m) => !isGif(m)),
+  ).filter((m) => !isGif(m) || gifs-- <= 0);
+};
+
+/** Older history may since have loaded above `known`, or `thread` may start
+ * later than it does. */
+const wordsAfter = (thread: Thread, known: Thread) => {
   // Nothing was known yet: only the end of the thread can be new.
   if (!known.length) return thread.slice(-3);
   const at = thread.findIndex((_, i) => isAt(known, thread, i));

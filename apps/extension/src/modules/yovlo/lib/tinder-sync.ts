@@ -1,4 +1,5 @@
 import { withTriage } from "./analyze";
+import { isGif } from "./gif";
 import { activePlatform } from "./platforms";
 import { storage } from "./storage";
 
@@ -39,6 +40,7 @@ export const syncOpenThread = async (doc: Document, url: string) => {
   if (
     existing &&
     imported === 0 &&
+    sameEnd(existing.messages, preview.messages) &&
     existing.triage?.category === preview.triage?.category
   ) {
     return { matchId, name, imported }; // nothing changed — skip the write
@@ -60,8 +62,15 @@ export const mergeThread = (
   now = Date.now(),
 ): Conversation => {
   const before = existing?.messages ?? [];
-  const messages = mergeMessages(before, visible);
-  const changed = messages.length !== before.length;
+  // Only the latest GIFs are kept: a text after one takes its place.
+  const messages = visible.length
+    ? [
+        ...mergeMessages(before.filter(isText), visible.filter(isText)),
+        ...visible.filter(isGif),
+      ]
+    : before;
+  const changed =
+    messages.length !== before.length || !sameEnd(messages, before);
 
   return withTriage(
     {
@@ -87,6 +96,14 @@ type Messages = Conversation["messages"];
 
 const same = (a: Messages[number], b: Messages[number]) =>
   a.role === b.role && a.content === b.content;
+
+const isText = (m: Messages[number]) => !isGif(m);
+
+/** Both end with the same message (or are both empty). */
+const sameEnd = (a: Messages, b: Messages) => {
+  const [x, y] = [a.at(-1), b.at(-1)];
+  return x && y ? same(x, y) : x === y;
+};
 
 /** Index where `needle` occurs contiguously in `hay`, or -1. */
 const indexOfRun = (hay: Messages, needle: Messages) => {
