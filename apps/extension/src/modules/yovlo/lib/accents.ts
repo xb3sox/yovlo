@@ -1,6 +1,9 @@
-import { browser } from "wxt/browser";
-
-import { chatLanguage, detectDialect, languageOfText } from "./language";
+import {
+  chatLanguage,
+  detectDialect,
+  otherLanguageOf,
+  textLanguage,
+} from "./language";
 import { isOwn } from "./own";
 
 import type { ChatLanguage, Dialect } from "./language";
@@ -59,9 +62,6 @@ const COUNTRY: Record<Dialect, string> = {
   maghrebi: "MA",
   msa: "SA",
 };
-
-/** What the browser's detector calls languages we name differently. */
-const DETECTED_AS: Record<string, string> = { iw: "he", tl: "fil" };
 
 export const languageOf = (tag: string) => tag.split("-")[0]!;
 export const countryOf = (tag: string) => tag.split("-")[1];
@@ -122,14 +122,24 @@ export const dialectOf = (tag: string): Dialect => {
  * A chat's language, written in the user's own accent. This chat's own pick
  * comes first, then the one from Settings; with neither, the chat decides.
  */
-export const spokenLanguage = async (
+export const spokenLanguage = (
   c: Pick<Conversation, "messages" | "accent">,
   { locale, accents }: Pick<Settings, "locale" | "accents">,
-): Promise<ChatLanguage> => {
+): ChatLanguage => {
   const language = chatLanguage(c, locale);
-  const other = language.arabizi ? undefined : await otherLanguage(c, accents);
+  const other = language.arabizi
+    ? undefined
+    : otherLanguageOf(
+        c.messages.filter((m) => m.role === "them").map((m) => m.content),
+      );
+  // Not on the user's list: followed all the same, in no accent.
   if (other)
-    return { ...language, dialect: undefined, accent: other, isOther: true };
+    return {
+      ...language,
+      dialect: undefined,
+      accent: accents.find((tag) => languageOf(tag) === other) ?? other,
+      isOther: true,
+    };
 
   const spoken = language.arabizi ? "ar" : language.lang;
   const isSpoken = (tag: string) =>
@@ -145,56 +155,11 @@ export const spokenLanguage = async (
   };
 };
 
-/** How many of these the word lists can't tell apart. */
-export const othersIn = (accents: string[]) =>
-  accents.filter((tag) => !LISTED.has(languageOf(tag))).length;
-
 /** A waiting Arabic draft in another dialect than the user now writes. */
 export const isOldAccent = (text: string, accents: string[]) => {
   const own = accents.find((tag) => languageOf(tag) === "ar" && countryOf(tag));
   const written = detectDialect(text);
   return own !== undefined && written !== "msa" && written !== dialectOf(own);
-};
-
-/** Languages the word lists in `language.ts` tell apart themselves. */
-const LISTED = new Set(["ar", "en", "es"]);
-
-/** Fewer letters than this say too little about a language nobody listed. */
-const ENOUGH = 20;
-
-/**
- * Another language the match writes in, in the user's accent when they listed
- * it. The browser tells which, on this computer. For a listed one, a guess it
- * isn't sure of counts when the words say nothing else; for the rest it must
- * be sure, and the words must not be Arabic or English.
- */
-const otherLanguage = async (
-  { messages }: Pick<Conversation, "messages">,
-  accents: string[],
-): Promise<string | undefined> => {
-  const mine = accents.filter((tag) => !LISTED.has(languageOf(tag)));
-  const theirs = messages
-    .filter((m) => m.role === "them")
-    .slice(-3)
-    .map((m) => m.content);
-  if (!theirs.length) return undefined;
-  const text = theirs.join("\n");
-  const known = languageOfText(text);
-  try {
-    const { isReliable, languages } = await browser.i18n.detectLanguage(text);
-    const detected = languages[0]?.language.split("-")[0] ?? "";
-    const code = DETECTED_AS[detected] ?? detected;
-    const found = mine.find((tag) => languageOf(tag) === code);
-    if (found) return isReliable || !known ? found : undefined;
-    const isSure =
-      isReliable &&
-      known !== "ar" &&
-      known !== "en" &&
-      (text.match(/\p{L}/gu)?.length ?? 0) >= ENOUGH;
-    return isSure && isAccent(code) && !LISTED.has(code) ? code : undefined;
-  } catch {
-    return undefined;
-  }
 };
 
 /**
@@ -225,7 +190,7 @@ export const writtenDialect = (
   const mine = conversations
     .flatMap((c) => c.messages.filter((m) => isOwn(c, m)))
     .map((m) => m.content)
-    .filter((text) => languageOfText(text) === "ar")
+    .filter((text) => textLanguage(text) === "ar")
     .slice(-200);
   const dialect = detectDialect(mine.join("\n"));
   return mine.length < 3 || dialect === "msa" ? undefined : dialect;

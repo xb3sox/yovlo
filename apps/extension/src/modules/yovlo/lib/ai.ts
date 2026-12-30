@@ -1,6 +1,6 @@
 import { readReplyOptions } from "@workspace/api/utils";
 
-import { accentForAi, countryOf, othersIn, spokenLanguage } from "./accents";
+import { accentForAi, countryOf, languageOf, spokenLanguage } from "./accents";
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import { isGeneric } from "./generic";
 import { GIF } from "./gif";
@@ -343,7 +343,7 @@ export const voiceSystem = async (
   gender?: Conversation["gender"],
 ): Promise<string> => {
   const [
-    { tone, intent, goalNote, boundaries, styleNotes, accents },
+    { tone, intent, goalNote, boundaries, styleNotes },
     profile,
     conversations,
     stats,
@@ -355,10 +355,10 @@ export const voiceSystem = async (
   ]);
   // The user's own accent sorts out their Arabic; the chat's dialect doesn't.
   const lesson = {
-    lang: language.isOther ? ("other" as const) : language.lang,
+    // Another language is always named by its accent.
+    lang: language.isOther ? languageOf(language.accent!) : language.lang,
     dialect: language.accent ? language.dialect : undefined,
     since: stats.since,
-    others: othersIn(accents),
   };
   const edits = latest(stats.edits, (e) => e.to, lesson);
   const disliked = latest(stats.disliked, (d) => d, lesson);
@@ -666,7 +666,7 @@ export const draftFor = async (
   const settings = await storage.getSettings();
   const { handles } = settings;
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
-  const language = await spokenLanguage(c, settings);
+  const language = spokenLanguage(c, settings);
   const arabic = isArabic(language);
   const lastTheirs =
     c.messages.findLast((m) => m.role === "them")?.content ?? "";

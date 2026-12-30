@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { storage as browserStorage } from "wxt/utils/storage";
 
@@ -12,6 +11,7 @@ import {
   withAccent,
 } from "./accents";
 import { voiceSystem } from "./ai";
+import { wrongLanguage } from "./language";
 import { learnStyle, memoryPrompt } from "./learn";
 import { MAX_SYSTEM } from "./llm";
 import {
@@ -43,12 +43,6 @@ const chat = (
   })),
   ...extra,
 });
-
-const detects = (language: string, isReliable = true) =>
-  vi.spyOn(browser.i18n, "detectLanguage").mockImplementation((async () => ({
-    isReliable,
-    languages: [{ language, percentage: 95 }],
-  })) as never);
 
 const EGYPTIAN = chat([["them", "ازيك عامل ايه دلوقتي؟ عايز اعرف"]]);
 
@@ -88,7 +82,7 @@ describe("spokenLanguage", () => {
   const settings = { locale: "en" as const, accents: ["ar-SA", "en-GB"] };
 
   it("writes the user's accent, whatever dialect the match writes", async () => {
-    expect(await spokenLanguage(EGYPTIAN, settings)).toEqual({
+    expect(spokenLanguage(EGYPTIAN, settings)).toEqual({
       lang: "ar",
       accent: "ar-SA",
       dialect: "gulf",
@@ -96,62 +90,97 @@ describe("spokenLanguage", () => {
   });
 
   it("follows the match's dialect when no accent was picked", async () => {
-    expect(
-      await spokenLanguage(EGYPTIAN, { locale: "en", accents: [] }),
-    ).toEqual({ lang: "ar", dialect: "egyptian" });
+    expect(spokenLanguage(EGYPTIAN, { locale: "en", accents: [] })).toEqual({
+      lang: "ar",
+      dialect: "egyptian",
+    });
   });
 
   it("lets one chat use another accent", async () => {
     const c = { ...EGYPTIAN, accent: "ar-EG" };
-    expect((await spokenLanguage(c, settings)).accent).toBe("ar-EG");
+    expect(spokenLanguage(c, settings).accent).toBe("ar-EG");
   });
 
   it("answers in the match's language, not in the first one listed", async () => {
     const c = chat([["them", "how was your weekend?"]]);
-    expect(await spokenLanguage(c, settings)).toEqual({
+    expect(spokenLanguage(c, settings)).toEqual({
       lang: "en",
       accent: "en-GB",
     });
   });
 
-  it("knows the user's other languages from the browser", async () => {
-    const accents = ["ar-SA", "fr-CA"];
+  it("takes the user's accent for another language, else follows it", () => {
     const c = chat([["them", "Salut, tu fais quoi de beau ce soir ?"]]);
-    detects("fr");
-    expect(await spokenLanguage(c, { locale: "en", accents })).toMatchObject({
+    const accents = ["ar-SA", "fr-CA"];
+    expect(spokenLanguage(c, { locale: "en", accents })).toMatchObject({
       accent: "fr-CA",
       isOther: true,
     });
-    // Not on the list: followed as it is, in no accent.
-    const long = chat([["them", "tu fais quoi ce soir ? je regarde un film"]]);
-    const none = { locale: "en" as const, accents: [] };
-    expect(await spokenLanguage(long, none)).toMatchObject({
-      accent: "fr",
-      isOther: true,
-    });
+    expect(spokenLanguage(c, { locale: "en", accents: [] }).accent).toBe("fr");
+  });
+
+  it("follows a match who goes back to English", () => {
+    const c = chat([
+      ["them", "coucou ! tu fais quoi ce soir ?"],
+      ["them", "sorry, what are you doing tonight?"],
+    ]);
+    expect(spokenLanguage(c, settings).lang).toBe("en");
+    expect(spokenLanguage(c, settings).isOther).toBeUndefined();
   });
 
   it.each([
-    ["too short to tell", "ça va toi ?", "fr", true],
-    ["unsure", "tu fais quoi ce soir ? je regarde un film", "fr", false],
-    ["clear English", "what are you up to tonight then?", "nl", true],
-    ["Arabic", "ازيك عامل ايه دلوقتي؟ عايز اعرف", "fa", true],
-    ["not on offer", "tu fais quoi ce soir ? je regarde un film", "co", true],
-  ])("leaves a chat as it was: %s", async (_, text, code, isReliable) => {
-    detects(code, isReliable);
+    ["fr", "coucou ! tu fais quoi ce soir ? je regarde une série"],
+    ["de", "ich komme gerade nach Hause und bin total müde"],
+    ["pt", "oi tudo bem? eu tô vendo um filme agora"],
+    ["it", "ciao! sto guardando un film con il mio gatto"],
+    ["tr", "ne yapıyorsun bu akşam, ben evdeyim"],
+    ["nl", "ik kijk een film met mijn kat, en jij?"],
+    ["pl", "cześć, co dziś robisz? ja nie mam planów"],
+    ["sv", "hej! vad gör du ikväll? jag är hemma och kollar på film"],
+    ["ru", "привет, как дела? что делаешь сегодня вечером"],
+    ["uk", "привіт, як справи? що робиш сьогодні"],
+    ["fa", "سلام خوبی؟ امشب چیکار می‌کنی؟"],
+    ["ja", "今日は何してるの？"],
+    ["zh", "你今天晚上做什么"],
+    ["ko", "오늘 저녁에 뭐해?"],
+  ])("knows %s", (language, text) => {
     const c = chat([["them", text]]);
-    const { isOther } = await spokenLanguage(c, { locale: "en", accents: [] });
-    expect(isOther).toBeUndefined();
+    expect(spokenLanguage(c, settings).accent).toBe(language);
   });
 
-  it("does not let an unsure guess beat clear English", async () => {
-    detects("fr", false);
-    const c = chat([["them", "what are you up to tonight?"]]);
-    const language = await spokenLanguage(c, {
-      locale: "en",
-      accents: ["fr-CA"],
-    });
-    expect(language.isOther).toBeUndefined();
+  it.each([
+    "lol same tbh nm just chillin wbu",
+    "gym then netflix then sleep",
+    "haha fr fr no cap that slaps",
+    "tacos or sushi tho",
+    "Berlin! Moved from Lisbon last summer",
+    "just landed in Paris bonjour haha",
+    "how far is it from the van der Berg place, is it warm",
+    "I was in die hard mode lol ¯\\_(ツ)_/¯",
+    "jajaja que risa contigo, me encanta",
+    "pues nada aqui viendo una peli y tu",
+    "soy de Medellin pero vivo en Madrid",
+    "me gusta bailar salsa y comer rico",
+    "vale, mañana te digo algo entonces",
+    "holaa guapo como va el finde, tudo bien?",
+    "shu 3am ta3mel halla2 habibi",
+    "ana kaman ju3ana ktir wallah",
+    "kifak enta mnih hamdillah",
+    "ابي اطلع شوي بس تعبانه مره",
+    "شو عم تعمل هلق انا جوعانة كتير",
+    "گلت لج چان زين، شلونك",
+    "كيف يعني",
+  ])("does not take this for another language: %s", (text) => {
+    const c = chat([["them", text]]);
+    expect(spokenLanguage(c, settings).isOther).toBeUndefined();
+  });
+
+  it("catches a draft in the wrong language there too", () => {
+    const c = chat([["them", "coucou ! tu fais quoi ce soir ?"]]);
+    const french = spokenLanguage(c, settings);
+    expect(wrongLanguage("what are you up to tonight?", french)).toBe(true);
+    expect(wrongLanguage("وش تسوي الليلة", french)).toBe(true);
+    expect(wrongLanguage("haha et toi alors", french)).toBe(false);
   });
 });
 
@@ -184,7 +213,7 @@ describe("what the AI is told", () => {
     await storage.setSettings({ accents: ["ar-SA", "en-GB"] });
     const arabic = await voiceSystem(
       "TASK",
-      await spokenLanguage(EGYPTIAN, await storage.getSettings()),
+      spokenLanguage(EGYPTIAN, await storage.getSettings()),
     );
     expect(arabic).toContain(accentForAi("ar-SA"));
     expect(arabic).toMatch(/even if the match writes another/);
@@ -291,23 +320,24 @@ describe("after the user starts over or edits the list", () => {
     expect(memoryPrompt([c], "en")).toContain("old first line here");
   });
 
-  it("does not learn German as English, nor two such languages as one", () => {
+  it("learns German as German, short texts included, not as English", () => {
     const german = chat(
       [
         "ich komme gerade nach Hause",
         "nicht schlecht, das klingt gut",
         "was machst du denn morgen",
-        "das war ein langer Tag heute",
-        "ich mag das auch sehr gerne",
+        "das war ein langer Tag",
+        "super",
       ].map((text) => ["me", text] as ["me", string]),
     );
-    expect(learnStyle([german], { lang: "en", others: 1 })).toBeNull();
-    expect(learnStyle([german], { lang: "other", others: 2 })).toBeNull();
+    expect(learnStyle([german], { lang: "en" })).toBeNull();
+    expect(learnStyle([german], { lang: "it" })).toBeNull();
+    expect(learnStyle([german], { lang: "de" })?.sample).toBe(5);
   });
 
   it("drops a chat's pick once Arabic is off the list", async () => {
     const c = { ...EGYPTIAN, accent: "ar-EG" };
-    const { accent } = await spokenLanguage(c, { locale: "en", accents: [] });
+    const { accent } = spokenLanguage(c, { locale: "en", accents: [] });
     expect(accent).toBeUndefined();
   });
 

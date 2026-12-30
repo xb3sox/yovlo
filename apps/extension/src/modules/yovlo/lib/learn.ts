@@ -1,7 +1,7 @@
-import { detectDialect, isSpanish, languageOfText } from "./language";
+import { detectDialect, isSpanish, textLanguage } from "./language";
 import { isOwn } from "./own";
 
-import type { ChatLanguage, Dialect } from "./language";
+import type { Dialect } from "./language";
 import type { Conversation, Message } from "./storage";
 
 /**
@@ -56,28 +56,22 @@ const top = (map: Map<string, number>, min: number, n: number) =>
 
 /** Which of the user's messages count. */
 export interface Lesson {
-  /** Only this language; "other" is any the word lists don't know. */
-  lang?: ChatLanguage["lang"] | "other";
+  /** Only this language ("ar", "de"). */
+  lang?: string;
   /** Arabic: nothing in another dialect than this one. */
   dialect?: Dialect;
   /** Only messages sent after this: the user had YOVLO start over. */
   since?: number;
-  /** How many languages the user writes that the word lists don't know. */
-  others?: number;
 }
 
-/** A text in the lesson's language, and in no other Arabic dialect. */
-const fits = (text: string, { lang, dialect, others = 0 }: Lesson) => {
+/**
+ * A text in the lesson's language, and in no other Arabic dialect. `around`:
+ * the user's other texts in that chat, for one too short to tell.
+ */
+const fits = (text: string, { lang, dialect }: Lesson, around?: string) => {
   if (!lang) return true;
-  // Two such languages can't be told apart: better nothing than the wrong one.
-  if (lang === "other") return others === 1 && !languageOfText(text);
-  // Unknown words are likely one of those, not English.
-  if (lang === "en" && others) return languageOfText(text) === "en";
-  // Arabic by script; Spanish and English told apart, so no other-language
-  // example pulls the draft away from the chat's language.
-  if (lang !== "ar")
-    return !ARABIC.test(text) && isSpanish(text) === (lang === "es");
-  if (!ARABIC.test(text)) return false;
+  if (textLanguage(text, around) !== lang) return false;
+  if (lang !== "ar") return true;
   const written = detectDialect(text);
   return (
     !dialect || dialect === "msa" || written === "msa" || written === dialect
@@ -103,7 +97,7 @@ export const learnStyle = (
   lesson: Lesson = {},
 ): Style | null => {
   const chats = ownChats(conversations, lesson.since).map((texts) =>
-    texts.filter((text) => fits(text, lesson)),
+    texts.filter((text) => fits(text, lesson, texts.slice(-20).join("\n"))),
   );
   const mine = chats.flat().slice(-RECENT);
 

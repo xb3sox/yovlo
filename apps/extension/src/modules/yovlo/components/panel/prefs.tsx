@@ -8,7 +8,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Textarea } from "@workspace/ui-web/textarea";
 
-import { languageName, othersIn } from "~/modules/yovlo/lib/accents";
+import { languageName, languageOf } from "~/modules/yovlo/lib/accents";
 import { ASK_WAYS, askStats } from "~/modules/yovlo/lib/ask";
 import {
   dealBreakerLabel,
@@ -247,8 +247,6 @@ export const Boundaries = () => {
   );
 };
 
-const LISTED = ["ar", "en", "es"] as const;
-
 /**
  * What YOVLO learned about how the user writes, language by language, from
  * the messages they sent. Theirs to erase: it then learns from new ones.
@@ -259,12 +257,9 @@ export const LearnedStyle = () => {
   const conversations = useConversations();
   const { since, edits, disliked } = useStats();
   const [asks, setAsks] = useState(false);
-  const learned = LISTED.flatMap((lang) => {
-    const style = learnStyle(conversations, {
-      lang,
-      since,
-      others: othersIn(accents),
-    });
+  const written = new Set(["ar", "en", "es", ...accents.map(languageOf)]);
+  const learned = [...written].flatMap((lang) => {
+    const style = learnStyle(conversations, { lang, since });
     return style ? [{ lang, style }] : [];
   });
 

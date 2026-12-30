@@ -4,6 +4,8 @@
  * free, instant, offline, and good enough to steer the model.
  */
 
+import { bestOther } from "./other-language";
+
 import type { Conversation } from "./storage";
 
 export type Dialect =
@@ -344,8 +346,45 @@ const classify = (text: string): ChatLanguage | undefined => {
   return undefined;
 };
 
-/** One text's language, or undefined when its words don't say. */
-export const languageOfText = (text: string) => classify(text)?.lang;
+/**
+ * A language beyond Arabic, English and Spanish: two of its words at least,
+ * and more than either of those has.
+ */
+export const otherLanguage = (text: string): string | undefined => {
+  const best = bestOther(text);
+  if (!best || best.count < 2) return undefined;
+  const { es, en } = score(text);
+  return best.count > Math.max(es, en) ? best.language : undefined;
+};
+
+/** The other language the match writes in now, if any. */
+export const otherLanguageOf = (theirs: string[]): string | undefined => {
+  const recent = theirs.slice(-3);
+  const last = recent.at(-1) ?? "";
+  if (isClearly("en", last)) return undefined;
+  return otherLanguage(last) ?? otherLanguage(recent.join("\n"));
+};
+
+/** One word can be anyone's ("was" is German too); two are a choice. */
+const isClearly = (lang: "en" | "es", text: string) => {
+  const { es, en } = score(text);
+  return lang === "en" ? en > 1 && en > es : es > 1 && es > en;
+};
+
+/**
+ * The language of one of the user's texts. Too short to say: that of the
+ * others around it, else English.
+ */
+export const textLanguage = (text: string, around = ""): string => {
+  const other = otherLanguage(text);
+  if (other) return other;
+  if (arabicShare(text) >= 0.5) return "ar";
+  const theirs =
+    isClearly("en", text) || isClearly("es", text)
+      ? undefined
+      : otherLanguage(around);
+  return theirs ?? (isSpanish(text) ? "es" : "en");
+};
 
 /** How the dialect is named to the model. */
 export const DIALECT_NAME: Record<Dialect, string> = {
@@ -393,9 +432,16 @@ export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
 
 /** A draft in the wrong language for this chat (small models drift to English). */
 export const wrongLanguage = (text: string, target: ChatLanguage) => {
-  // No word lists for the user's other languages.
-  if (!text.trim() || target.isOther) return false;
+  if (!text.trim()) return false;
   const share = arabicShare(text);
+  if (target.isOther) {
+    const language = target.accent?.split("-")[0];
+    if (otherLanguage(text) === language) return false;
+    return (
+      isClearly("en", text) ||
+      (share > 0.5 && language !== "fa" && language !== "ur")
+    );
+  }
   if (target.lang === "ar") return share < 0.5;
   // A Spanish chat: Arabic, or English words leading (even with a Spanish
   // greeting or "¿"). Unknown words are not evidence ("Me apetece salir").
