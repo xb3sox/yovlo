@@ -2,6 +2,16 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-31 - Automatic likes like everyone, at the user's pace
+
+- **Status:** Accepted (owner). Replaces "Automatic likes skip only for the user's own rules" (2026-12-29), the one like a minute of 2026-12-28, and "no learning" of 2026-12-27.
+- **Who:** everyone Tinder shows. Deal-breakers, goals and scam words are for drafts and chats only. One skip stays: someone who says they are 13 to 17.
+- **My type:** the user can pick it instead of Everyone. It counts what the profiles they swipe by hand say, in Tinder's own words (goal, lifestyle, interests), and passes only on a clear no: seen in at least 4 people, liked in fewer than one in five of them, and too rarely for the user's usual rate to be luck (5% for everything it learned together). Unsure is a like, and before 20 swipes everyone is.
+- **Pace:** 1, 5 (the start) or 15 likes a minute; a pass takes its turn too. 15 takes the same extra yes as more than 25 a day. No random waits or other tricks to look human.
+- **Privacy:** it learns only while My type is picked, and never from YOVLO's own likes. Counts only, on the device: no names, photos, looks or bios, nothing about faith, politics, origin, orientation or health. No AI, sync or usage stats read them (`taste.test.ts`). **Forget** clears them.
+- **Upgrade:** likes that were on are switched off once, with a notice: that yes was to other rules.
+- **Why:** the owner saw people skipped that they like, and one a minute is too slow. Both raise the account risk; the panel says so before it turns on.
+
 ## 2026-12-30 - Some chats are never automatic
 
 - **Status:** Proposed, waits for the owner's merge. Adds one skip to "Automatic likes skip only for the user's own rules" below.

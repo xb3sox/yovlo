@@ -44,7 +44,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
   or is paused (`one-pause.test.tsx`).
 - After Send: "Sent to Noa", Write more and "Next: Lina". On their turn: "Waiting for Noa" and the same buttons, until
   they answer or have been quiet for days.
-- Autopilot has everything about likes in one card: the switch, today's count, the number a day, and who gets one.
+- Autopilot has everything about likes in one card: the switch, today's count, the number a day, the pace, and who gets one.
 - Dates leads with the next confirmed date as one pale green ticket, then "Did you meet?" once per date, then what waits,
   "This week", and past dates on tap.
 - Moods are words, never emoji.

@@ -18,10 +18,11 @@ const OLD_AUTOPILOT: Actions = {
 };
 
 /** Saved by the old version in both places: chrome.storage and the panel's own store. */
-const upgrade = async (actions: Actions) => {
+const upgrade = async (actions: Actions, more: Partial<Settings> = {}) => {
   await browserStorage.setItem(`local:${KEYS.settings}`, {
     onboarded: true,
     actions,
+    ...more,
   });
   secrets.guarded = { actions };
 };
@@ -78,6 +79,65 @@ describe("auto-swipe is gone", () => {
   it("says nothing to people who never used it", async () => {
     await upgrade({ ...OLD_AUTOPILOT, swipe: "off" });
     await storage.getSavedSettings();
+    expect(await notice()).toBeNull();
+  });
+});
+
+describe("likes that were on before they liked everyone", () => {
+  /** Their yes was to one a minute, minus deal-breakers and other goals. */
+  const OLD_LIKES: Actions = { ...MODES.copilot, like: "auto" };
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+    resetFakeSecrets();
+  });
+
+  it("go off once in both copies, and say so", async () => {
+    await upgrade(OLD_LIKES, { likesPerDay: 60 });
+    await storage.setLikeState({ why: { "@goal": 2, smoker: 1 } });
+    const settings = await storage.getSavedSettings();
+
+    expect(settings.actions).toEqual(MODES.copilot);
+    expect(await inChromeStorage()).toEqual(MODES.copilot);
+    expect(secrets.guarded?.actions).toEqual(MODES.copilot);
+    expect(await notice()).toBe(true);
+    expect(settings.likesPerDay).toBe(60);
+    expect((await storage.getLikeState()).why).toEqual({});
+  });
+
+  it("are off in the Tinder tab before the panel ever opened", async () => {
+    await upgrade(OLD_LIKES);
+    secrets.trusted = false;
+    expect((await storage.getSettings()).actions.like).toBeUndefined();
+  });
+
+  it("leave automatic replies on", async () => {
+    await upgrade({ ...MODES.autopilot, like: "auto" });
+    expect((await storage.getSavedSettings()).actions).toEqual(MODES.autopilot);
+  });
+
+  it("stay on after a new yes, also through a heal from the panel's copy", async () => {
+    await upgrade(OLD_LIKES);
+    await storage.getSavedSettings();
+    await storage.setSwipeNotice(false);
+    await storage.setSettings({ actions: OLD_LIKES, likeWho: "everyone" });
+    // The Tinder tab's copy loses both: the panel's own one puts them back.
+    await browserStorage.setItem(`local:${KEYS.settings}`, {
+      onboarded: true,
+      actions: MODES.copilot,
+    });
+    expect(await storage.getSavedSettings()).toMatchObject({
+      actions: { like: "auto" },
+      likeWho: "everyone",
+    });
+    expect(await notice()).toBe(false);
+  });
+
+  it("picking who gets a like turns nothing on", async () => {
+    await upgrade(MODES.copilot);
+    await storage.setSettings({ likeWho: "myType" });
+    const { actions } = await storage.getSavedSettings();
+    expect(actions.like).toBeUndefined();
     expect(await notice()).toBeNull();
   });
 });

@@ -19,6 +19,7 @@ import {
 import { mayReadPage } from "~/modules/yovlo/lib/disclosure";
 import { removeGlow, setGlow } from "~/modules/yovlo/lib/glow";
 import { LIKE_IDLE_MS, likeTick } from "~/modules/yovlo/lib/likes";
+import { learnsNow, watchOwnSwipes } from "~/modules/yovlo/lib/own-swipes";
 import {
   DEFAULT_PLATFORM,
   PLATFORMS,
@@ -27,6 +28,7 @@ import {
   waitFor,
 } from "~/modules/yovlo/lib/platforms";
 import { hasAuto, storage } from "~/modules/yovlo/lib/storage";
+import { cardTraits } from "~/modules/yovlo/lib/taste";
 import { syncMatchList, syncOpenThread } from "~/modules/yovlo/lib/tinder-sync";
 
 import type { Platform } from "~/modules/yovlo/lib/platforms";
@@ -88,19 +90,34 @@ export default defineContentScript({
 
   main() {
     platform = activePlatform(location.href);
+    // "My type" learns from the user's own swipes, only while it is picked.
+    let isLearning = false;
+    const stopWatching = watchOwnSwipes(document, {
+      isOn: () => isLearning,
+      onSwipe: (text, isLike) =>
+        void storage
+          .learnSwipe(cardTraits(text), isLike)
+          .catch(() => undefined),
+    });
+
     // The edge glow: on while YOVLO acts by itself, off when paused.
-    // Follows storage changes (no polling); gone once the extension reloads.
-    const syncGlow = () => {
+    // Both follow storage changes (no polling) and end once the extension reloads.
+    const syncState = () => {
       if (!alive()) {
         chrome.storage.onChanged.removeListener(onStorage);
+        stopWatching();
         removeGlow();
         return;
       }
-      void Promise.all([storage.getSettings(), storage.getAutomation()])
-        .then(([settings, { paused }]) =>
-          setGlow(!paused && hasAuto(settings.actions)),
-        )
-        .catch(() => undefined);
+      void (async () => {
+        const [settings, automation] = await Promise.all([
+          storage.getSettings(),
+          storage.getAutomation(),
+        ]);
+        isLearning =
+          platform.id === "tinder" && learnsNow(settings, automation);
+        setGlow(!automation.paused && hasAuto(settings.actions));
+      })().catch(() => undefined);
     };
     const onStorage = (changes: Record<string, unknown>, area: string) => {
       if (
@@ -112,12 +129,12 @@ export default defineContentScript({
           "checkedFor" in changes ||
           "tinderChanged" in changes)
       )
-        syncGlow();
+        syncState();
     };
     chrome.storage.onChanged.addListener(onStorage);
-    syncGlow();
+    syncState();
     // A region answer also runs out with no storage change.
-    every(60_000, "glow", () => Promise.resolve(syncGlow()));
+    every(60_000, "state", () => Promise.resolve(syncState()));
 
     // Panel → "are you there?": no answer means this tab needs a refresh.
     onMessage(Message.PING, () => true);
@@ -179,6 +196,7 @@ export default defineContentScript({
     // One pair of hands: no chat opens while a card is being read.
     let isLiking = false;
     every(45_000, "chat round", async () => {
+      await waitFor(() => !isLiking, 15_000);
       if (
         isLiking ||
         document.hidden ||
@@ -230,8 +248,9 @@ export default defineContentScript({
 
     every(20_000, "auto-draft", autoDraftTick);
 
-    // Like for me: one card at a time, and never while the user is on it.
-    every(8000, "like", async () => {
+    // Like for me: one card at a time, at the pace the user picked (`likeGap`),
+    // and never while they are on it.
+    every(1000, "like", async () => {
       if (platform.id !== "tinder") return;
       isLiking = true;
       await likeTick(

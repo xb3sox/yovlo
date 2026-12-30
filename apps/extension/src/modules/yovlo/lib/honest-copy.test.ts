@@ -6,7 +6,7 @@ import en from "../../../../../../packages/i18n/src/translations/en/extension.js
 /** Promises the brand guide bans, in the panel's two languages. */
 const BANNED = /better matches|unlock|مطابقات أفضل|فتح قفل/i;
 
-/** YOVLO never swipes. Allowed: counts of the past, and Tinder's own screen. */
+/** YOVLO never swipes. Allowed: Tinder's own screen, and swipes by the user. */
 const SWIPES = {
   en: /swip/i,
   ar: /سحب|سحبة/,
@@ -14,8 +14,9 @@ const SWIPES = {
 const MAY_SAY_SWIPE = new Set([
   "insights.swiped",
   "impression.noCard",
-  "swipeOff.title",
-  "swipeOff.desc",
+  "like.learning",
+  "like.learned",
+  "like.noPattern",
 ]);
 
 const textsOf = (value: unknown, path = ""): [string, string][] =>

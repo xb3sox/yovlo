@@ -211,7 +211,8 @@ test("Sam lets Autopilot like and reply, within limits", async ({
   await setUp(page, en);
   await button(page, en.onb.ai.skip).click();
 
-  // Nobody who smokes, and two likes a day.
+  // Smokers are a deal-breaker for drafts only: likes go to everyone. Two a
+  // day, one a minute.
   await button(page, en.settings.title).click();
   await page
     .getByRole("button", { name: new RegExp(`^${en.prefs.boundaries}`) })
@@ -226,18 +227,22 @@ test("Sam lets Autopilot like and reply, within limits", async ({
     if (isFirst)
       await page.getByRole("checkbox", { name: en.mode.riskAck }).click();
     await button(page, en.mode.autoOn).click();
-    await expect(page.getByRole("switch", { name })).toBeChecked();
+    // Saved in two places first: seconds on a busy computer.
+    await expect(page.getByRole("switch", { name })).toBeChecked({
+      timeout: 20_000,
+    });
   };
   await toAutopilot();
   const perDay = page.getByRole("textbox", { name: en.like.perDay });
   await perDay.fill("2");
   await perDay.press("Enter");
+  await page
+    .getByRole("radiogroup", { name: en.like.perMinute })
+    .getByRole("radio", { name: "1", exact: true })
+    .click();
   await turnOn(en.like.title, true);
   await tinder.page.bringToFront();
-  await expect.poll(tinder.swiped, { timeout: 60_000 }).toEqual([
-    [0, "skip"],
-    [1, "like"],
-  ]);
+  await expect.poll(tinder.swiped, { timeout: 60_000 }).toEqual([[0, "like"]]);
   // Saved a moment after the card moves; time passes only after that.
   const counted = () =>
     page.evaluate(async () => {
@@ -248,12 +253,12 @@ test("Sam lets Autopilot like and reply, within limits", async ({
     });
   await expect.poll(counted).toBe(1);
   await letTimePass(page, 61_000);
-  await expect.poll(tinder.swiped, { timeout: 40_000 }).toHaveLength(3);
+  await expect.poll(tinder.swiped, { timeout: 40_000 }).toHaveLength(2);
   await expect.poll(counted).toBe(2);
   // The limit holds, however long ago the last like was.
   await letTimePass(page, 61_000);
-  await tinder.page.waitForTimeout(20_000);
-  expect(await tinder.swiped()).toHaveLength(3);
+  await tinder.page.waitForTimeout(12_000);
+  expect(await tinder.swiped()).toHaveLength(2);
 
   // Replies too. Lea's draft is from before: it still waits for Send. Her
   // chat, new and empty, is no reason to stop.

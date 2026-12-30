@@ -141,12 +141,12 @@ export const letTimePass = async (page: Page, ms: number) => {
   await page.evaluate(async (by) => {
     const { activity = [], likeState } = await chrome.storage.local.get<{
       activity?: { at: number }[];
-      likeState?: { likedAt?: number };
+      likeState?: { swipedAt?: number };
     }>(["activity", "likeState"]);
     await chrome.storage.local.set({
       activity: activity.map((a) => ({ ...a, at: a.at - by })),
-      ...(likeState?.likedAt && {
-        likeState: { ...likeState, likedAt: likeState.likedAt - by },
+      ...(likeState?.swipedAt && {
+        likeState: { ...likeState, swipedAt: likeState.swipedAt - by },
       }),
     });
   }, ms);
