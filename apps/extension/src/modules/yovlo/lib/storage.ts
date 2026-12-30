@@ -324,6 +324,13 @@ export interface Fact {
   quote: string;
 }
 
+/** A fact the user removed. */
+export interface Forgotten extends Fact {
+  at: number;
+  /** Other facts from the same words, that stayed. */
+  kept?: string[];
+}
+
 export interface Insight {
   summary: string;
   interests: string[];
@@ -365,7 +372,7 @@ export interface Conversation {
   /** AI profile — generated on demand in the panel. */
   insight?: Insight;
   /** Facts the user removed as wrong: never shown or used again. Local. */
-  forgotten?: (Fact & { at: number })[];
+  forgotten?: Forgotten[];
   /** Latest drafted reply — dropped when new messages arrive. */
   draft?: {
     text: string;

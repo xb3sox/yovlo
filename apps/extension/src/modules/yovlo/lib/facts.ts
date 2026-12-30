@@ -1,6 +1,12 @@
 import { isGif } from "./gif";
 
-import type { Conversation, Fact, Insight, Message } from "./storage";
+import type {
+  Conversation,
+  Fact,
+  Forgotten,
+  Insight,
+  Message,
+} from "./storage";
 
 /** Shown at once: what helps with the next reply, not a file on them. */
 export const MAX_FACTS = 3;
@@ -29,20 +35,36 @@ const JOINED = ["", "و", "ف"];
 
 /** Before the words, these turn them around: "I don't like coffee". */
 const NOT =
-  /^(?:not|no|never|cant|cannot|dont|doesnt|didnt|isnt|arent|wasnt|wont|without|ما|مو|مب|موب|مش|مهو|لا|لست|ليس|ماني|مني|بدون|بلا)$/;
+  /^(?:not|no|nor|never|cant|cannot|dont|doesnt|didnt|isnt|arent|aint|wasnt|wont|havent|hasnt|hadnt|couldnt|wouldnt|shouldnt|without|[وف]?(?:ما|مو|مب|موب|مش|مهو|لا|لست|ليس|ماني|مني|بدون|بلا))$/;
+
+/** Persian says so after them: "قهوه دوست ندارم". */
+const NOT_AFTER = /^(?:ندارم|نداره|ندارد|نیستم|نیست|نمی.*)$/;
+
+/** "No I love coffee" answers something else: "I" starts anew. */
+const ANSWERS_NO = /^(?:no|not|لا)$/;
+const STARTS_ANEW = /^(?:i|im|ive|ill|انا|اني|توني)$/;
 
 /** And these make them about the user: "do you love hiking?" */
 const YOU = /^(?:you|u|your|ur|انت|انتي|انتا)$/;
 
+/** In a question, only what comes with one of these is about themselves. */
+const ME =
+  /^(?:i|im|ive|ill|id|my|me|we|our|انا|اني|توني|عندي|احب|ابي|ابغي|عايز|عايزه|بحب)$/;
+
+interface Clause {
+  start: number;
+  isQuestion: boolean;
+}
+
 /** Its words in order, and where each clause starts. */
 const wordsOf = (text: string) => {
   const words: string[] = [];
-  const starts: number[] = [];
-  for (const clause of text.split(/[.,!?;:\n،؛؟…]+/)) {
-    starts.push(words.length);
+  const clauses: Clause[] = [];
+  for (const clause of text.split(/(?<=[.,!?;:\n،؛؟…])/)) {
+    clauses.push({ start: words.length, isQuestion: /[?؟]$/.test(clause) });
     words.push(...plain(clause).split(" ").filter(Boolean));
   }
-  return { words, starts };
+  return { words, clauses };
 };
 
 /** Where these words are in the text, one after the other. */
@@ -59,14 +81,25 @@ const placesOf = (whole: string[], part: string[]) =>
       )
     : [];
 
-/** They say it of themselves here, and don't deny it. */
+/** They say it of themselves here, and don't ask or deny it. */
 const claims = (text: string, quote: string[]) => {
-  const { words, starts } = wordsOf(text);
+  const { words, clauses } = wordsOf(text);
+  const isAnew = STARTS_ANEW.test(quote[0] ?? "");
   return placesOf(words, quote).some((at) => {
-    const clause = starts.findLast((start) => start <= at) ?? 0;
-    const before = words.slice(Math.max(clause, at - 2), at);
+    const last = at + quote.length;
+    const start = clauses.findLast((c) => c.start <= at)?.start ?? 0;
+    const next = clauses.find((c) => c.start >= last)?.start ?? words.length;
+    const { isQuestion } = clauses.findLast((c) => c.start < last) ?? {};
+    const before = words.slice(Math.max(start, at - 2), at);
     return (
-      !before.some((word) => NOT.test(word)) && !YOU.test(before.at(-1) ?? "")
+      !before.some(
+        (word) => NOT.test(word) && !(isAnew && ANSWERS_NO.test(word)),
+      ) &&
+      !words
+        .slice(last, Math.min(next, last + 2))
+        .some((w) => NOT_AFTER.test(w)) &&
+      !YOU.test(before.at(-1) ?? "") &&
+      (!isQuestion || words.slice(start, last).some((w) => ME.test(w)))
     );
   });
 };
@@ -97,14 +130,38 @@ const topicOf = ({ text, quote }: Fact) => {
 };
 
 /**
- * The same fact, even when the notes now word it differently. "I love coffee
- * and hiking" is two, though: each is about another word of it.
+ * Two ways to say one thing in the same notes. "I love coffee and hiking" is
+ * two facts, though: each is about another word of it.
  */
-const isSame = (a: Fact, b: Fact) => {
-  if (plain(a.text) === plain(b.text)) return true;
-  if (!isSameQuote(a.quote, b.quote)) return false;
-  const [x, y] = [topicOf(a), topicOf(b)];
-  return !x.length || !y.length || x.some((word) => y.includes(word));
+const isTwice = (a: Fact, b: Fact) =>
+  plain(a.text) === plain(b.text) ||
+  (isSameQuote(a.quote, b.quote) &&
+    topicOf(a).some((word) => topicOf(b).includes(word)));
+
+/**
+ * What the user removed, however new notes word it: the same quote is enough,
+ * except for what stood beside it as another fact and was kept.
+ */
+const isRemoved = (fact: Fact, gone: Forgotten) => {
+  const isNamed = (text: string) => plain(text) === plain(fact.text);
+  return (
+    isNamed(gone.text) ||
+    (isSameQuote(gone.quote, fact.quote) && !gone.kept?.some(isNamed))
+  );
+};
+
+/** A line about them that brings up what the user removed. */
+export const namesRemoved = (
+  { forgotten = [] }: Conversation,
+  line: string,
+  quote: string,
+) => {
+  const { words } = wordsOf(line);
+  return forgotten.some(
+    (gone) =>
+      isSameQuote(gone.quote, quote) ||
+      wordsOf(gone.text).words.some((w) => w.length > 3 && words.includes(w)),
+  );
 };
 
 export interface ShownFact extends Fact {
@@ -117,8 +174,8 @@ const provenFacts = (c: Conversation): ShownFact[] =>
   (c.insight?.facts ?? []).flatMap((fact, i, all) => {
     const message = saidIn(c, fact.quote);
     return message &&
-      !c.forgotten?.some((gone) => isSame(gone, fact)) &&
-      all.findIndex((other) => isSame(other, fact)) === i
+      !c.forgotten?.some((gone) => isRemoved(fact, gone)) &&
+      all.findIndex((other) => isTwice(other, fact)) === i
       ? [{ ...fact, message }]
       : [];
   });
@@ -144,7 +201,7 @@ export const knownOf = (c: Conversation) => {
           insight.facts?.every(
             (fact) =>
               fact.text !== interest ||
-              !forgotten.some((gone) => isSame(gone, fact)),
+              !forgotten.some((gone) => isRemoved(fact, gone)),
           ),
         )
       : (insight?.interests ?? []),
@@ -158,21 +215,37 @@ export const isSameMemory = (
   b: Pick<Conversation, "forgotten">,
 ) => JSON.stringify(a?.forgotten ?? []) === JSON.stringify(b.forgotten ?? []);
 
+/** A fact that is known again, first on the list. */
+const withFact = (insight: Insight, { text, quote }: Fact): Insight =>
+  insight.facts?.every((f) => f.text !== text)
+    ? {
+        ...insight,
+        facts: [{ text, quote }, ...insight.facts],
+        interests: [text, ...insight.interests],
+      }
+    : insight;
+
+const isIn = (list: Forgotten[] | undefined, fact: Fact) =>
+  Boolean(list?.some((f) => f.text === fact.text && f.quote === fact.quote));
+
 /**
- * Saves notes that were written from `seen`. What the user removed meanwhile
- * may be in them: they count as older than that, so they are written again.
+ * Saves notes that were written from `seen`. A fact removed meanwhile may be
+ * in them: they count as older than that, so they are written again. One
+ * brought back meanwhile is missing from them: it is put in.
  */
 export const withNotes = (
   c: Conversation,
   insight: Insight,
   seen: Conversation,
 ): Conversation => {
-  const at = Math.max(0, ...(c.forgotten ?? []).map((f) => f.at));
+  const removed = (c.forgotten ?? []).filter((f) => !isIn(seen.forgotten, f));
+  const back = (seen.forgotten ?? []).filter((f) => !isIn(c.forgotten, f));
   return {
     ...c,
-    insight: isSameMemory(c, seen)
-      ? insight
-      : { ...insight, at: Math.min(insight.at, at - 1) },
+    insight: back.reduce(withFact, {
+      ...insight,
+      at: Math.min(insight.at, ...removed.map((f) => f.at - 1)),
+    }),
   };
 };
 
@@ -181,40 +254,32 @@ export const forgetFact = (
   c: Conversation,
   { text, quote }: Fact,
   at = Date.now(),
-): Conversation =>
-  // A save that is tried again never adds it twice.
-  c.forgotten?.some((f) => f.text === text && f.quote === quote)
-    ? c
-    : {
-        ...c,
-        forgotten: [...(c.forgotten ?? []), { text, quote, at }].slice(
-          -MAX_FORGOTTEN,
-        ),
-        // The waiting reply may be about it. One Autopilot could send is
-        // written again; any other is the user's to judge.
-        draft:
-          c.draft?.cleared === undefined
-            ? c.draft && { ...c.draft, why: undefined }
-            : undefined,
-      };
-
-/** Back on the screen, even when the notes were written again without it. */
-export const undoForget = (
-  c: Conversation,
-  { text, quote }: Fact,
+  /** YOVLO is at work, so a reply taken back is soon written again. */
+  isWorking = false,
 ): Conversation => {
-  const { insight } = c;
-  const isGone = insight?.facts?.every((f) => f.text !== text);
+  // A save that is tried again never adds it twice.
+  if (isIn(c.forgotten, { text, quote })) return c;
+  const kept = provenFacts(c)
+    .filter((f) => f.text !== text && isSameQuote(f.quote, quote))
+    .map((f) => f.text);
   return {
     ...c,
-    forgotten: c.forgotten?.filter((f) => f.text !== text || f.quote !== quote),
-    insight:
-      insight && isGone
-        ? {
-            ...insight,
-            facts: [{ text, quote }, ...(insight.facts ?? [])],
-            interests: [text, ...insight.interests],
-          }
-        : insight,
+    forgotten: [
+      ...(c.forgotten ?? []),
+      { text, quote, at, ...(kept.length && { kept }) },
+    ].slice(-MAX_FORGOTTEN),
+    // The waiting reply may be about it: the user's to judge, never
+    // Autopilot's to send.
+    draft:
+      c.draft && !(isWorking && c.draft.cleared !== undefined)
+        ? { ...c.draft, why: undefined, cleared: undefined }
+        : undefined,
   };
 };
+
+/** Back on the screen, even when the notes were written again without it. */
+export const undoForget = (c: Conversation, fact: Fact): Conversation => ({
+  ...c,
+  forgotten: c.forgotten?.filter((f) => !isIn([f], fact)),
+  insight: c.insight && withFact(c.insight, fact),
+});

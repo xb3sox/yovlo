@@ -79,6 +79,12 @@ describe("saidIn", () => {
     ["do you love hiking?", "love hiking"],
     ["ما أحب القهوة", "أحب القهوة"],
     ["مو نباتية", "نباتية"],
+    ["I haven't been to Italy", "been to Italy"],
+    ["أحب الشاي وما أحب القهوة", "أحب القهوة"],
+    ["لا أحب الشاي ولا القهوة", "القهوة"],
+    ["do you like to go hiking?", "go hiking"],
+    ["تحب القهوة؟", "تحب القهوة"],
+    ["قهوه دوست ندارم", "قهوه دوست"],
   ])("never proves the opposite: %s", (content, quote) => {
     const c = chat({ messages: [{ role: "them", content }] });
     expect(saidIn(c, quote)).toBeUndefined();
@@ -88,6 +94,11 @@ describe("saidIn", () => {
     ["No way, I love coffee", "I love coffee"],
     ["how about you? love hiking here", "love hiking"],
     ["I don't like coffee", "I don't like coffee"],
+    ["no I just moved here", "I just moved here"],
+    ["not yet I just moved here", "I just moved here"],
+    ["لا توني نقلت هنا", "توني نقلت هنا"],
+    ["I love coffee and you?", "love coffee"],
+    ["قهوه دوست دارم", "قهوه دوست دارم"],
   ])("still hears it in: %s", (content, quote) => {
     const c = chat({ messages: [{ role: "them", content }] });
     expect(saidIn(c, quote)).toBeDefined();
@@ -157,6 +168,21 @@ describe("factsOf", () => {
     expect(knownOf(without).interests).toEqual(["Loves hiking"]);
   });
 
+  it("does so when the notes are in another language than the chat", () => {
+    const quote = "I love coffee and hiking";
+    const facts = [
+      { text: "حب القهوة", quote },
+      { text: "حب المشي", quote },
+    ];
+    const c = chat({
+      messages: [{ role: "them", content: quote }],
+      insight: { ...chat().insight!, facts, interests: [] },
+    });
+    expect(factsOf(c)).toHaveLength(2);
+    const without = forgetFact(c, facts[0]!, 200);
+    expect(factsOf(without).map((f) => f.text)).toEqual(["حب المشي"]);
+  });
+
   it("shows nothing for a flagged chat, or notes from before facts", () => {
     expect(factsOf(chat({ flags: ["phone"] }))).toEqual([]);
     const { facts: _, ...old } = chat().insight!;
@@ -181,7 +207,12 @@ describe("a fact the user removed", () => {
 
   it("takes back a reply Autopilot could have sent", () => {
     const draft = { text: "Coffee?", at: 1, cleared: "x" };
-    expect(forgetFact(chat({ draft }), COFFEE).draft).toBeUndefined();
+    const c = chat({ draft });
+    expect(forgetFact(c, COFFEE, 200, true).draft).toBeUndefined();
+    // Paused, nobody would write another: it stays, for the user only.
+    const paused = forgetFact(c, COFFEE, 200, false).draft;
+    expect(paused?.text).toBe("Coffee?");
+    expect(paused?.cleared).toBeUndefined();
   });
 
   it("is kept once, however often the save is tried", () => {
@@ -214,6 +245,21 @@ describe("a fact the user removed", () => {
     };
     expect(factsOf(again).map((f) => f.text)).toEqual(["New in town"]);
     expect(knownOf(again).interests).toEqual(["New in town"]);
+  });
+
+  it("stays gone when no word of it is the same", () => {
+    const quote = "I just moved here";
+    const c = forgetFact(chat(), { text: "Moved recently", quote }, 200);
+    const facts = [{ text: "New here", quote }];
+    const again = { ...c, insight: { ...c.insight!, facts, at: 300 } };
+    expect(factsOf(again)).toEqual([]);
+  });
+
+  it("comes back with Undo while the notes are being written without it", () => {
+    const late = { ...chat().insight!, facts: [], interests: [], at: 900 };
+    const saved = withNotes(undoForget(removed, COFFEE), late, removed);
+    expect(factsOf(saved).map((f) => f.text)).toEqual(["Loves coffee"]);
+    expect(knownOf(saved).interests).toEqual(["Loves coffee"]);
   });
 
   it("is not told to the AI as true, but as wrong", () => {

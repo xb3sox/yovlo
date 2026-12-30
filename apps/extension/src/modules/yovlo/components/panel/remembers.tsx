@@ -30,6 +30,11 @@ import type { Conversation, Fact } from "~/modules/yovlo/lib/storage";
 export const Remembers = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const [removed, setRemoved] = useState<Fact>();
+  const [isUndone, setIsUndone] = useState(false);
+  const { actions } = useSettings();
+  const { paused } = useAutomation();
+  const { need } = useAiNeed(c);
+  const isWorking = !paused && !isAllOff(actions) && need === null;
   const undo = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useProof(c);
@@ -62,8 +67,9 @@ export const Remembers = ({ c }: { c: Conversation }) => {
                 onRemove={() => {
                   const at = Date.now();
                   setRemoved({ text: fact.text, quote: fact.quote });
+                  setIsUndone(false);
                   void storage.updateConversation(c.matchId, (x) =>
-                    forgetFact(x, fact, at),
+                    forgetFact(x, fact, at, isWorking),
                   );
                 }}
               />
@@ -71,7 +77,7 @@ export const Remembers = ({ c }: { c: Conversation }) => {
           ))}
         </ul>
       ) : null}
-      {removed ? (
+      {removed && !isUndone ? (
         <p
           role="status"
           className="text-muted-foreground flex flex-wrap items-center gap-x-1 px-1 text-sm"
@@ -84,7 +90,7 @@ export const Remembers = ({ c }: { c: Conversation }) => {
             onClick={() => {
               // This button goes away: the keyboard goes on from the list.
               title.current?.focus();
-              setRemoved(undefined);
+              setIsUndone(true);
               void storage.updateConversation(c.matchId, (x) =>
                 undoForget(x, removed),
               );

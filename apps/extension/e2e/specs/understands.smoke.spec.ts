@@ -168,6 +168,35 @@ for (const [locale, copy] of [
     expect(errors).toEqual([]);
   });
 
+  test(`undoing the only fact keeps the keyboard in place (${locale})`, async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await context.newPage();
+    await open(page, extensionId, locale);
+    await page.evaluate(async () => {
+      const { conversations } = await chrome.storage.local.get<{
+        conversations: { insight: { facts: unknown[] } }[];
+      }>("conversations");
+      const [c] = conversations;
+      c!.insight.facts = c!.insight.facts.slice(0, 1);
+      await chrome.storage.local.set({ conversations });
+    });
+    const known = page.getByRole("region", { name: copy.chat.remembers });
+    await expect(known.getByRole("listitem")).toHaveCount(1);
+    await button(page, l.facts[0][0]).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: copy.chat.removeFact })
+      .click();
+    await expect(known.getByRole("listitem")).toHaveCount(0);
+    await known.getByRole("button", { name: copy.chat.undoChoice }).click();
+    await expect(known.getByRole("listitem")).toHaveCount(1);
+    await expect(
+      known.getByRole("heading", { name: copy.chat.remembers }),
+    ).toBeFocused();
+  });
+
   test(`the reason stays with its own words (${locale})`, async ({
     context,
     extensionId,

@@ -8,7 +8,7 @@ import {
   spokenLanguage,
 } from "./accents";
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
-import { isSameQuote, knownOf, saidIn } from "./facts";
+import { knownOf, namesRemoved, saidIn } from "./facts";
 import { isGeneric } from "./generic";
 import { GIF } from "./gif";
 import {
@@ -655,9 +655,7 @@ export const readReason = (
     !why.includes("\n") &&
     /\p{Script=Arabic}/u.test(why) === (locale === "ar") &&
     saidIn(c, from) &&
-    !c.forgotten?.some(
-      (gone) => why.includes(gone.text) || isSameQuote(gone.quote, from),
-    )
+    !namesRemoved(c, why, from)
     ? why
     : "";
 };

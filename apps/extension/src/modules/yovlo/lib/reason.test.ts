@@ -107,6 +107,10 @@ describe("why this reply", () => {
     const raw = JSON.stringify({ from: FROM, why: "They love coffee" });
     expect(readReason(raw, chat(), "en")).toBe("They love coffee");
     expect(readReason(raw, c, "en")).toBe("");
+    const aside = { from: "Not yet", why: "They love coffee, no spot yet" };
+    expect(readReason(JSON.stringify(aside), c, "en")).toBe("");
+    const other = { from: "Not yet", why: "They haven't found a spot" };
+    expect(readReason(JSON.stringify(other), c, "en")).toBe(other.why);
   });
 
   it("a reply isn't saved when a fact is removed while it is written", async () => {
