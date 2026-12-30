@@ -7,6 +7,7 @@ import {
   DIALECT_EXAMPLES,
   DIALECT_NAME,
   chatLanguage,
+  detectDialect,
   wrongLanguage,
   hasArabicNotes,
 } from "./language";
@@ -374,7 +375,7 @@ export const voiceSystem = async (
           }`,
     profile
       ? // Bio stays out: small models quote it verbatim into openers.
-        `Background on the user (never quote it): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
+        `Background on the user (never quote it, and never say they just did any of it; it matters only if the match brings it up): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
       : "",
     `The user is looking for: ${INTENT[intent] ?? INTENT.open}.`,
     goalNote.trim()
@@ -494,7 +495,7 @@ export const momentOf = (c: Conversation, now = new Date()) => {
   const planned = c.date?.when ? new Date(c.date.when) : null;
 
   return [
-    `Right now it's ${day}, ${time} for the user.`,
+    `Right now it's ${day}, ${time} for the user (so nothing clashes: don't mention it unless they do).`,
     hour >= 23 || hour < 5
       ? "It's late at night: keep it light and short; saying goodnight is fine."
       : hour < 11
@@ -533,6 +534,20 @@ const ANSWER_FIRST =
 /** Why the first try wasn't used, so the second one isn't the same. */
 const betterThan = (tried: string, why: string) =>
   `You already wrote "${tried.slice(0, 200)}". It can't be used: ${why}. Write a different message.`;
+
+/**
+ * A rule for the AI, said back to the match: "no need for a number, Tinder is
+ * fine" to someone who only named a song. Fine when this chat did bring it up.
+ */
+const RULE_TALK =
+  /(?<!\p{L})(tinder|phone number|(ال|ب|بال)?(تيندر|تندر|تيندار)|(ال|ب|بال)?رقم(ك|ي|ج)?)(?!\p{L})/iu;
+export const saysRules = (text: string, { messages }: Conversation) =>
+  RULE_TALK.test(text) &&
+  !messages.slice(-6).some(({ content }) => RULE_TALK.test(content));
+
+/** Said first, so the reply is about what they meant. Never shown. */
+const READ_FIRST =
+  '"meaning", one short sentence on what their last message means in this chat: what it answers or refers to, and any slang, name, place or music genre in it (Arabic often spells English words: جيم is gym, فونك is phonk music)';
 
 /** Ordinary replies: meeting is the user's call, never the model's. */
 const NO_PLANS =
@@ -604,6 +619,8 @@ export const draftFor = async (
   // People text in bursts: the answer is to all of it, not to the last line.
   const lastMine = c.messages.findLastIndex((m) => m.role === "me");
   const unanswered = c.messages.slice(lastMine + 1).slice(-5);
+  // The user wrote last: there is nothing of theirs left to answer.
+  const isWaiting = c.messages.length > 0 && !unanswered.length;
   const task =
     c.messages.length === 0
       ? `Draft ONE short, specific opener to ${c.name}, a new match. No generic "hey".`
@@ -644,10 +661,10 @@ export const draftFor = async (
         } Use plain, everyday words like a real text message — no poetic metaphors. ${
           contact
             ? `Only the ${WAY_NAME[contact]} may come up: no other apps, links or money.`
-            : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps; keep the chat on Tinder."
+            : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps. That is a rule for you, not a topic: don't mention it, or Tinder, unless they just asked for one; then turn it down lightly."
         } ${contact || proposeDate ? "" : NO_PLANS} ${
           count === 3
-            ? 'Output only a JSON object with one key, "options": an array of the three messages, each written out in full and ready to send.'
+            ? `Output only a JSON object with two keys, in this order: ${c.messages.length ? READ_FIRST : '"meaning", an empty string'}; then "options", an array of the three messages, each written out in full and ready to send.`
             : labeled
               ? LABELED
               : "Output only the message text — no quotes, no explanation."
@@ -665,20 +682,22 @@ export const draftFor = async (
                 : ""
             }`
           : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\n${
-              unanswered.length > 1
-                ? `Not answered yet, all from them:\n${unanswered.map((m) => `- ${m.content}`).join("\n")}`
-                : `Their last message: "${lastTheirs}"`
+              isWaiting
+                ? `The user wrote last ("${c.messages.at(-1)?.content}") and got no answer yet.`
+                : unanswered.length > 1
+                  ? `Not answered yet, all from them:\n${unanswered.map((m) => `- ${m.content}`).join("\n")}`
+                  : `Their last message: "${lastTheirs}"`
             }\nDraft the user's next message${
               language.lang === "ar"
                 ? `, in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic,`
                 : language.lang === "es"
                   ? ", in Spanish,"
                   : ""
-            } as an answer to that. ${
-              contact
-                ? `In it, ask for their ${WAY_NAME[contact]}.`
-                : "Keep the chat on Tinder: no phone numbers or other apps."
-            }`,
+            } ${
+              isWaiting
+                ? "to follow their own: something new or an earlier topic of this chat. Don't answer or repeat what the user already said."
+                : "as an answer to that."
+            }${contact ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}`,
       temperature: language.lang === "ar" ? 0.35 : 0.8,
       arabic: language.lang === "ar",
       json: count === 3 || labeled,
@@ -711,21 +730,32 @@ export const draftFor = async (
     !t ||
     isRejected(t) ||
     isSlop(t) ||
+    saysRules(t, c) ||
     wrongLanguage(t, language) ||
     risks(t).length > 0 ||
     unaskedOffApp(t, contact);
+  const otherDialect = (t: string) => {
+    if (!language.dialect || language.dialect === "msa") return false;
+    const written = detectDialect(t);
+    return written !== "msa" && written !== language.dialect;
+  };
   // An invitation or a contact ask is about something already.
-  const weak = (t: string) => !contact && !proposeDate && isGeneric(t, c);
+  const weak = (t: string) =>
+    (!contact && !proposeDate && isGeneric(t, c)) || otherDialect(t);
   const whyNot = (t: string) =>
-    wrongLanguage(t, language)
-      ? "it is in the wrong language"
-      : isRejected(t)
-        ? "the user already rejected it"
-        : unaskedOffApp(t, contact)
-          ? "it leaves Tinder"
-          : isSlop(t)
-            ? "it reads like AI, or talks about looks or photos"
-            : "it is generic and would fit any chat";
+    otherDialect(t)
+      ? `it is not in ${DIALECT_NAME[language.dialect ?? "msa"]} Arabic`
+      : wrongLanguage(t, language)
+        ? "it is in the wrong language"
+        : isRejected(t)
+          ? "the user already rejected it"
+          : unaskedOffApp(t, contact)
+            ? "it leaves Tinder"
+            : saysRules(t, c)
+              ? "it talks about Tinder or numbers, which they never brought up"
+              : isSlop(t)
+                ? "it reads like AI, or talks about looks or photos"
+                : "it is generic and would fit any chat";
 
   // Options: one call for three angles; anything off is dropped, never shown.
   const found = many
@@ -750,6 +780,7 @@ export const draftFor = async (
     (t) =>
       isRejected(t) ||
       isSlop(t) ||
+      saysRules(t, c) ||
       wrongLanguage(t, language) ||
       unaskedOffApp(t, contact),
     weak,

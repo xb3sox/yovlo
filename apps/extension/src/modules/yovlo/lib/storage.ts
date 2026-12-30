@@ -8,6 +8,7 @@ import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import {
   DEFAULT_ORDER,
+  OLD_ORDER,
   OLLAMA_URL,
   OWN_URL,
   isPreset,
@@ -1479,9 +1480,13 @@ export const normalizeSettings = (settings: Settings): Settings => {
 };
 
 export function normalizeAi(settings: Settings): Settings {
+  const saved =
+    settings.aiOrder.join() === OLD_ORDER.join()
+      ? DEFAULT_ORDER
+      : settings.aiOrder;
   const order = [
-    ...settings.aiOrder.filter((p) => DEFAULT_ORDER.includes(p)),
-    ...DEFAULT_ORDER.filter((p) => !settings.aiOrder.includes(p)),
+    ...saved.filter((p) => DEFAULT_ORDER.includes(p)),
+    ...DEFAULT_ORDER.filter((p) => !saved.includes(p)),
   ];
   const pinned =
     settings.aiProvider === "auto" ||
