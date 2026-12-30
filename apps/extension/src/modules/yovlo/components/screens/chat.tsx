@@ -53,7 +53,7 @@ import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { bestWay } from "~/modules/yovlo/lib/ask";
 import { isStub, waitsForPlan } from "~/modules/yovlo/lib/auto-draft";
-import { knownOf } from "~/modules/yovlo/lib/facts";
+import { isSameMemory, knownOf, withNotes } from "~/modules/yovlo/lib/facts";
 import {
   NEW_ACCOUNT_DAYS,
   accountCreated,
@@ -813,6 +813,9 @@ const Suggestion = ({
         mood ?? undefined,
       );
       if (run.current !== mine) return;
+      const now = (await storage.getConversations()).find(
+        (x) => x.matchId === c.matchId,
+      );
       if (result.text)
         await storage.setDraft(
           c.matchId,
@@ -822,7 +825,8 @@ const Suggestion = ({
           result.options,
           undefined,
           pastFor(result, c.draft, rejected),
-          result.why,
+          // It may name a fact that was removed meanwhile.
+          isSameMemory(now, chat) ? result.why : undefined,
         );
       else setFailed(draftErrorKey(result.error));
       // Nothing new will show: the request is over.
@@ -1404,10 +1408,9 @@ const Memory = ({ c }: { c: Conversation }) => {
           result.error === "noAi" ? draftErrorKey(result.code) : result.error,
         );
       else
-        await storage.updateConversation(c.matchId, (x) => ({
-          ...x,
-          insight: result.insight,
-        }));
+        await storage.updateConversation(c.matchId, (x) =>
+          withNotes(x, result.insight, c),
+        );
     } finally {
       setBusy(false);
     }

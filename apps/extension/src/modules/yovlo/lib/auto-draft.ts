@@ -2,7 +2,7 @@ import { arabicIn } from "./accents";
 import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
-import { hasStaleNotes } from "./facts";
+import { hasStaleNotes, isSameMemory, withNotes } from "./facts";
 import { isGif } from "./gif";
 import { hasArabicNotes, isArabicChat } from "./language";
 import { dateReady } from "./learn";
@@ -83,8 +83,13 @@ const needsDraft = (c: Conversation, actions: Actions) => {
   );
 };
 
-/** Notes are refreshed once the chat grew by this many messages. */
+/**
+ * Notes are refreshed once the chat grew by this many messages: sooner in a
+ * young chat, where each message tells the most.
+ */
 const REFRESH_AFTER = 6;
+const refreshAfter = (known: number) =>
+  Math.min(REFRESH_AFTER, Math.max(2, known));
 
 /** Per-match memory: notes from their first message, refreshed as it grows. */
 export const needsInsight = (c: Conversation) =>
@@ -93,7 +98,8 @@ export const needsInsight = (c: Conversation) =>
   c.messages.some((m) => m.role === "them") &&
   (!c.insight ||
     hasStaleNotes(c) ||
-    c.messages.length - (c.insight.messages ?? 0) >= REFRESH_AFTER);
+    c.messages.length - (c.insight.messages ?? 0) >=
+      refreshAfter(c.insight.messages ?? 0));
 
 /** The settings while YOVLO may work by itself; null when paused, hidden or all off. */
 const settingsToRun = async () => {
@@ -138,10 +144,9 @@ export const autoDraftTick = async () => {
       if (result.error === "noAi") return; // try again next tick
       continue;
     }
-    await storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      insight: result.insight,
-    }));
+    await storage.updateConversation(c.matchId, (x) =>
+      withNotes(x, result.insight, c),
+    );
   }
 
   const fresh = await storage.getConversations();
@@ -184,6 +189,8 @@ export const autoDraftTick = async () => {
       (x) => x.matchId === c.matchId,
     );
     if (now?.accent !== c.accent) continue;
+    // Nor one written with a fact the user has just removed.
+    if (!isSameMemory(now, c)) continue;
     await storage.setDraft(
       c.matchId,
       text,

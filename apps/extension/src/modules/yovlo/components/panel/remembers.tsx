@@ -12,20 +12,26 @@ import {
 
 import { generateInsight } from "~/modules/yovlo/lib/ai";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
-import { factsOf, forgetFact, undoForget } from "~/modules/yovlo/lib/facts";
+import {
+  factsOf,
+  forgetFact,
+  undoForget,
+  withNotes,
+} from "~/modules/yovlo/lib/facts";
 import { useAutomation, useSettings, useT } from "~/modules/yovlo/lib/hooks";
 import { isAllOff, storage } from "~/modules/yovlo/lib/storage";
 
 import { HIT } from "./kit";
 
 import type { ShownFact } from "~/modules/yovlo/lib/facts";
-import type { Conversation } from "~/modules/yovlo/lib/storage";
+import type { Conversation, Fact } from "~/modules/yovlo/lib/storage";
 
 /** What YOVLO knows about them, each with the message that says so. */
 export const Remembers = ({ c }: { c: Conversation }) => {
   const { t } = useT();
-  const [removed, setRemoved] = useState<string>();
+  const [removed, setRemoved] = useState<Fact>();
   const undo = useRef<HTMLButtonElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   useProof(c);
   const facts = factsOf(c);
   if (!facts.length && !removed) return null;
@@ -36,9 +42,11 @@ export const Remembers = ({ c }: { c: Conversation }) => {
       className="flex flex-col gap-3"
     >
       <h2
+        ref={title}
         id={`remembers-${c.matchId}`}
+        tabIndex={-1}
         // A short panel needs the room for the reply.
-        className="text-muted-foreground px-1 text-sm font-medium [@media(max-height:619px)]:sr-only"
+        className="text-muted-foreground px-1 text-sm font-medium outline-none [@media(max-height:619px)]:sr-only"
       >
         {t("chat.remembers")}
       </h2>
@@ -52,9 +60,10 @@ export const Remembers = ({ c }: { c: Conversation }) => {
                 // The chip is gone: the keyboard goes on from Undo.
                 goTo={() => undo.current}
                 onRemove={() => {
-                  setRemoved(fact.text);
+                  const at = Date.now();
+                  setRemoved({ text: fact.text, quote: fact.quote });
                   void storage.updateConversation(c.matchId, (x) =>
-                    forgetFact(x, fact),
+                    forgetFact(x, fact, at),
                   );
                 }}
               />
@@ -73,6 +82,8 @@ export const Remembers = ({ c }: { c: Conversation }) => {
             variant="ghost"
             className="text-foreground h-11 rounded-full px-3 text-sm"
             onClick={() => {
+              // This button goes away: the keyboard goes on from the list.
+              title.current?.focus();
               setRemoved(undefined);
               void storage.updateConversation(c.matchId, (x) =>
                 undoForget(x, removed),
@@ -99,6 +110,7 @@ const FactChip = ({
   onRemove: () => void;
 }) => {
   const { t } = useT();
+  const isRemoved = useRef(false);
   return (
     <Popover>
       <PopoverTrigger
@@ -114,7 +126,7 @@ const FactChip = ({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        finalFocus={() => goTo() ?? true}
+        finalFocus={() => (isRemoved.current && goTo()) || true}
         className="w-72 max-w-[calc(100vw-2rem)] gap-2 rounded-2xl p-4"
       >
         <PopoverTitle className="text-muted-foreground text-sm font-medium wrap-anywhere">
@@ -129,7 +141,10 @@ const FactChip = ({
         <Button
           variant="outline"
           className="mt-1 h-11 self-start rounded-full px-4"
-          onClick={onRemove}
+          onClick={() => {
+            isRemoved.current = true;
+            onRemove();
+          }}
         >
           <Icons.X /> {t("chat.removeFact")}
         </Button>
@@ -163,10 +178,9 @@ const useProof = (c: Conversation) => {
     asked.add(c.matchId);
     void generateInsight(c, true).then((result) =>
       "insight" in result
-        ? storage.updateConversation(c.matchId, (x) => ({
-            ...x,
-            insight: result.insight,
-          }))
+        ? storage.updateConversation(c.matchId, (x) =>
+            withNotes(x, result.insight, c),
+          )
         : undefined,
     );
   }, [c, isWanted]);

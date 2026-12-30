@@ -144,9 +144,18 @@ for (const [locale, copy] of [
     await expect(undo).toBeFocused();
     await expectNoA11yViolations(page, `removed ${locale}`);
     await page.screenshot({ path: info.outputPath(`removed-${locale}.png`) });
+    // Looking at another fact goes back to that one, not to Undo.
+    const [second] = l.facts[1];
+    await button(page, second).click();
+    await expect(proof).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(button(page, second)).toBeFocused();
     await undo.click();
     await expect(button(page, fact)).toBeVisible();
     await expect(undo).toHaveCount(0);
+    await expect(
+      known.getByRole("heading", { name: copy.chat.remembers }),
+    ).toBeFocused();
 
     // Tone lives in Adjust.
     await button(page, copy.chat.adjust).click();

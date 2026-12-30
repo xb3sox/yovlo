@@ -75,8 +75,12 @@ export const nextStep = (
   if (!c.messages.length) return c.preview ? null : "open";
   if (c.triage?.category === "stale") return "revive";
   if (c.messages.at(-1)?.role !== "them") return null;
-  if (c.date) return "time";
-  if (dateReady(c, now)) return "askOut";
+  const { draft } = c;
+  // A waiting reply is about what it was written for, whatever the hour.
+  if (draft?.kind) return draft.kind === "date" ? "askOut" : null;
+  // Replies leave the plan to the user, so next to one there is no hint.
+  if (c.date) return draft ? null : "time";
+  if (!draft && dateReady(c, now)) return "askOut";
   return ({ start: "common", warm: "know", fading: "light" } as const)[
     stageOf(c, now)
   ];

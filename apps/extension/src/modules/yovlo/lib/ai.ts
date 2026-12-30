@@ -8,7 +8,7 @@ import {
   spokenLanguage,
 } from "./accents";
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
-import { knownOf, saidIn } from "./facts";
+import { isSameQuote, knownOf, saidIn } from "./facts";
 import { isGeneric } from "./generic";
 import { GIF } from "./gif";
 import {
@@ -612,10 +612,13 @@ export const saysRules = (text: string, { messages }: Conversation) =>
 const READ_FIRST =
   '"meaning", one short sentence on what their last message means in this chat: what it answers or refers to, and any slang, name, place or music genre in it (Arabic often spells English words: جيم is gym, فونك is phonk music)';
 
-/** What the user said is wrong about them. */
+/** What the user said is wrong about them: the latest, kept short. */
 const notTrue = (wrong: string[]) =>
   wrong.length
-    ? `The user says this is NOT true about them, so never use it: ${wrong.join("; ")}.`
+    ? `The user says this is NOT true about them, so never use it: ${wrong
+        .slice(-10)
+        .map((text) => text.slice(0, 60))
+        .join("; ")}.`
     : "";
 
 const LANGUAGE_NAME: Record<Settings["locale"], string> = {
@@ -646,12 +649,15 @@ export const readReason = (
   if (typeof parsed?.why !== "string" || typeof parsed.from !== "string")
     return "";
   const why = parsed.why.trim();
+  const { from } = parsed;
   return why &&
     why.length <= MAX_REASON &&
     !why.includes("\n") &&
     /\p{Script=Arabic}/u.test(why) === (locale === "ar") &&
-    saidIn(c, parsed.from) &&
-    !c.forgotten?.some((gone) => why.includes(gone.text))
+    saidIn(c, from) &&
+    !c.forgotten?.some(
+      (gone) => why.includes(gone.text) || isSameQuote(gone.quote, from),
+    )
     ? why
     : "";
 };
@@ -722,10 +728,15 @@ export const draftFor = async (
   const labeled = label && !contact && !proposeDate;
   const settings = await storage.getSettings();
   const known = knownOf(c);
-  // With one reply only; three come with theirs, and a labeled one is read
-  // too strictly to carry more.
+  // For one reply YOVLO writes by itself. Three come with theirs, a labeled
+  // one is read too strictly to carry more, and a tap may spend a free draft:
+  // there the server takes JSON with "options" only.
   const explained =
-    !many && !labeled && !contact && c.messages.some((m) => m.role === "them");
+    auto &&
+    !many &&
+    !labeled &&
+    !contact &&
+    c.messages.some((m) => m.role === "them");
   const { handles } = settings;
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
   const language = spokenLanguage(c, settings);
@@ -955,7 +966,7 @@ const asObject = <T>(raw: string): T | null => {
 /** The message's text up to the next key or the end, even when it isn't valid
  * JSON (quotes or line breaks inside, single quotes, no closing brace). */
 const MESSAGE =
-  /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|$)/;
+  /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|(?:,\s*(?:["']\w*["']?)?\s*)?$)/;
 
 const STRING = '"(?:[^"\\\\]|\\\\.)*"';
 const MESSAGE_KEY = `"message"\\s*:\\s*${STRING}`;
@@ -1006,6 +1017,13 @@ const messageIn = (raw: string) => {
     return quoted.replace(/\\n/g, "\n").replace(/\\(["'\\/])/g, "$1");
   const plain = raw
     .replace(/```\w*/g, "")
+    // The reason, after a message that came without its own quotes.
+    .replace(/\s*\{\s*"(from|why)"\s*:[^]*$/, "")
+    .replace(/\n\s*"?(from|why)"?\s*:[^]*$/i, "")
+    .replace(
+      /^(\s*"?(?:message|reply)"?\s*:[^]*?)[\s,]*"?from"?\s*:[^]*$/i,
+      "$1",
+    )
     .replace(/[\s,]*"?meeting"?\s*[:=]\s*"?(yes|no|true|false)\b[^]*$/i, "")
     .replace(/^\s*"?(message|reply)"?\s*:\s*/i, "")
     .trim();

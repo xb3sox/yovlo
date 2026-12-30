@@ -6,7 +6,7 @@ import { readReplyOptions } from "@workspace/api/utils";
 import { draftFor, generateInsight, readReason } from "./ai";
 import { autoDraftTick, needsInsight } from "./auto-draft";
 import { forgetFact } from "./facts";
-import { chatResult } from "./llm";
+import { MAX_SYSTEM, chatResult } from "./llm";
 import { nextStep } from "./stage";
 import { MODES, storage, toSnapshot } from "./storage";
 
@@ -53,6 +53,9 @@ const answers = (...texts: unknown[]) => {
       text: typeof text === "string" ? text : JSON.stringify(text),
     });
 };
+/** One reply YOVLO writes before the user looks. */
+const byItself = (c: Conversation) =>
+  draftFor(c, "auto", undefined, false, undefined, false, true);
 const asked = (at = 0) => {
   const { system, prompt } = vi.mocked(chatResult).mock.calls[at]![0];
   return `${system}\n${prompt}`;
@@ -74,8 +77,83 @@ describe("why this reply", () => {
 
   it("comes with a reply written before the user looks", async () => {
     answers({ message: REPLY, from: FROM, why: WHY });
-    expect(await draftFor(chat())).toMatchObject({ text: REPLY, why: WHY });
+    expect(await byItself(chat())).toMatchObject({ text: REPLY, why: WHY });
     expect(chatResult).toHaveBeenCalledTimes(1);
+  });
+
+  it("never asks the server for JSON it can't read on a free draft", async () => {
+    answers(REPLY);
+    expect((await draftFor(chat(), "date", "coffee, Saturday")).text).toBe(
+      REPLY,
+    );
+    const [sent] = vi.mocked(chatResult).mock.calls[0]!;
+    expect(sent).toMatchObject({ free: true, json: false });
+    expect(sent.system).toContain("Output only the message text");
+  });
+
+  it.each([
+    ["cut after the message", `{"message": "${REPLY}", "from"`],
+    ["cut in the next key", `{"message": "${REPLY}", "`],
+    ["without quotes", `message: ${REPLY}, from: i love coffee, why: They do`],
+    ["with the reason on its own", `${REPLY}\n{"from": "x", "why": "y"}`],
+    ["in lines", `${REPLY}\nfrom: i love coffee\nwhy: They do`],
+  ])("never shows the answer's format: %s", async (_, raw) => {
+    answers(raw);
+    expect((await byItself(chat())).text).toBe(REPLY);
+  });
+
+  it("never names a removed fact in other words", () => {
+    const c = forgetFact(chat(), NOTES.facts![0]!);
+    const raw = JSON.stringify({ from: FROM, why: "They love coffee" });
+    expect(readReason(raw, chat(), "en")).toBe("They love coffee");
+    expect(readReason(raw, c, "en")).toBe("");
+  });
+
+  it("a reply isn't saved when a fact is removed while it is written", async () => {
+    await storage.setSettings({ actions: MODES.autopilot });
+    await storage.updateConversations(() => [chat()]);
+    vi.mocked(chatResult).mockImplementationOnce(async () => {
+      await storage.updateConversation("m1", (x) =>
+        forgetFact(x, NOTES.facts![0]!),
+      );
+      return { text: JSON.stringify({ message: REPLY, meeting: "no" }) };
+    });
+    await autoDraftTick();
+    const [c] = await storage.getConversations();
+    expect(c?.forgotten).toHaveLength(1);
+    expect(c?.draft).toBeUndefined();
+  });
+
+  it("the way to answer survives a long style, Arabic and many removals", async () => {
+    const forgotten = Array.from({ length: 20 }, (_, i) => ({
+      text: `${"شيء طويل جدا ".repeat(12)}${i}`,
+      quote: `q${i}`,
+      at: i,
+    }));
+    const long = "كلام طويل بأسلوبي أنا وما أحب الاختصار أبد ".repeat(12);
+    await storage.updateConversations(() => [
+      {
+        ...chat(),
+        matchId: "m2",
+        messages: Array.from({ length: 60 }, (_, i) => ({
+          role: i % 2 ? ("them" as const) : ("me" as const),
+          content: `${long}${i}`,
+        })),
+      },
+    ]);
+    vi.mocked(chatResult).mockResolvedValue({ text: "" });
+    await draftFor(
+      chat({
+        forgotten,
+        messages: [{ role: "them", content: "هلا وش تسوي اليوم؟" }],
+      }),
+      "auto",
+      undefined,
+      true,
+    );
+    const { system } = vi.mocked(chatResult).mock.calls[0]![0];
+    expect(system.length).toBeLessThanOrEqual(MAX_SYSTEM);
+    expect(system).toContain('"why"');
   });
 
   it("is saved with the draft, and never synced", async () => {
@@ -94,7 +172,7 @@ describe("why this reply", () => {
 
   it("a plain answer is still a reply, without a reason", async () => {
     answers(REPLY);
-    const draft = await draftFor(chat());
+    const draft = await byItself(chat());
     expect(draft).toMatchObject({ text: REPLY });
     expect(draft.why).toBeUndefined();
   });
@@ -194,6 +272,8 @@ const talk = (theirs: string, turns: number): Conversation["messages"] =>
     sentAt: new Date().toISOString(),
   }));
 
+const DRAFT = { text: REPLY, at: 1 };
+
 describe("nextStep", () => {
   it.each([
     ["open", chat({ messages: [] })],
@@ -202,6 +282,18 @@ describe("nextStep", () => {
     ["light", chat({ messages: talk("ok cool", 10) })],
     ["time", chat({ date: { stage: "proposed", at: 1 } })],
     ["revive", chat({ triage: { category: "stale", reason: "", at: 0 } })],
+    // The reply beside it is told to leave the plan to the user.
+    [null, chat({ date: { stage: "proposed", at: 1 }, draft: DRAFT })],
+    // What the waiting reply does, not what the clock says by now.
+    ["askOut", chat({ draft: { ...DRAFT, kind: "date" } })],
+    [null, chat({ draft: { ...DRAFT, kind: "number" } })],
+    [
+      "know",
+      chat({
+        messages: talk("I hike most weekends, you?", 10),
+        draft: DRAFT,
+      }),
+    ],
     [null, chat({ date: { stage: "confirmed", at: 1 } })],
     [null, chat({ flags: ["phone"] })],
     [null, chat({ messages: [{ role: "me", content: "hey" }] })],
