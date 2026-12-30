@@ -8,8 +8,4 @@ export {
   useObjectFlagValue,
   type FlagsProviderProps,
 } from "./react";
-export type {
-  FlagsClientStrategy,
-  FlagsEvaluationContext,
-  FlagsServerStrategy,
-} from "./types";
+export type { FlagsClientStrategy, FlagsEvaluationContext } from "./types";

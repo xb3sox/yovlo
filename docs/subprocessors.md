@@ -35,15 +35,6 @@ Filled by the owner on 2026-12-20: seller brngt, LLC; contact
 - **Local AI** (built-in browser AI, Ollama, LM Studio): nothing leaves the
   device.
 
-## In code but not active
-
-Alternative providers ship with the starter but are not exported, so they
-receive nothing: Sentry in the browser, extension and mobile app
-(`packages/monitoring/*/src/providers/sentry/index.ts`),
-Google Analytics, Mixpanel, Plausible, Umami, OpenPanel, Vemetric, PostHog on
-web, Lemon Squeezy, Polar, Dodo Payments, Mailgun, Postmark, Plunk, SendGrid,
-GrowthBook (flags use `in-memory`: `packages/flags/*/src/providers/index.ts`).
-
 ## Owner checklist
 
 - [x] Name Sentry in the privacy policy (en, es, ar) before `SENTRY_DSN` is set
