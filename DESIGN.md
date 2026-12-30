@@ -29,9 +29,13 @@ website and dashboard. Colors, type, shapes, components and voice live in
   messages stopped, paused, a Tinder tab to refresh, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
 - In a chat, **Ask** opens Ask out, Number, Snapchat and Instagram. Everything rare is behind "…": Not like me, Notes,
   Check photo, Open in Tinder, Autopilot here.
-- A chat shows only what Tinder does not: who (photo, name and account age, centred in the free space), the last
-  message as a bubble (six lines at most), then one reply box and two buttons, Ask and Write a reply or Send, at the
-  bottom. Another, the tone and the free drafts left sit inside the box, which turns peach with a draft. The chat itself is in Tinder, beside it.
+- A chat shows only what Tinder does not. In the header: who (small photo, name) and the next step. Then **YOVLO
+  remembers**, up to three facts; the last message as a bubble (six lines at most, two on a short panel); then one reply
+  box and two buttons, Ask and Write a reply or Send, at the bottom. The box turns peach with a draft and holds one line on
+  why this reply, the versions, New reply, **Adjust** (tone, and the accent where there is a choice) and the free drafts
+  left. A new account is a warning on the screen; any other account age is in Notes. The chat itself is in Tinder, beside it.
+- Show nothing rather than a guess: a fact or a reason appears only with the match's own words behind it. A fact opens
+  the message it came from and can be removed, with Undo.
 - The panel and Tinder show the same chat. A name tapped in the panel opens there; a chat clicked in Tinder opens its
   reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic, or off the swipe page while Like people works.
   On the user's turn the text box is always there, with or without a draft or an AI. On theirs it is one tap away. Words the user typed are never lost: they stay until

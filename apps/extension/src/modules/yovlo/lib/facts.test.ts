@@ -54,6 +54,14 @@ describe("saidIn", () => {
     expect(saidIn(c, "احب القهوه")).toBeDefined();
   });
 
+  it("knows an Arabic word with its and", () => {
+    const c = chat({
+      messages: [{ role: "them", content: "فاضية السبت، وأحب القهوة" }],
+    });
+    expect(saidIn(c, "أحب القهوة")).toBeDefined();
+    expect(saidIn(c, "حب القهوة")).toBeUndefined();
+  });
+
   it.each([
     ["the user's own words", "I love sushi"],
     ["words nobody wrote", "I love tea"],

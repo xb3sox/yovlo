@@ -24,8 +24,11 @@ const plain = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/** Arabic joins "and" to the word after it: وأحب is still "I love". */
+const JOINED = ["", "و", "ف"];
+
 const holds = (whole: string, part: string) =>
-  ` ${whole} `.includes(` ${part} `);
+  JOINED.some((and) => ` ${whole} `.includes(` ${and}${part} `));
 
 /** Their latest message with these very words, if they ever wrote them. */
 export const saidIn = (

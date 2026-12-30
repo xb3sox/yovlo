@@ -336,7 +336,23 @@
     "done": "Done",
     "notYet": "Not yet",
     "autoHere": "Autopilot here",
-    "keptFor": "Not sent. {{name}}'s draft is kept."
+    "keptFor": "Not sent. {{name}}'s draft is kept.",
+    "remembers": "YOVLO remembers",
+    "theySaid": "{{name}} said",
+    "removeFact": "Remove",
+    "factRemoved": "Removed. YOVLO won't use it.",
+    "why": "Why this reply:",
+    "adjust": "Adjust",
+    "nextStep": "Next step: {{step}}",
+    "step": {
+      "open": "say hi",
+      "time": "agree on a time",
+      "askOut": "ask them out",
+      "revive": "start it up again",
+      "common": "find common ground",
+      "know": "get to know them",
+      "light": "keep it light"
+    }
   },
   "memory": {
     "none": "YOVLO hasn't read {{name}} yet.",
