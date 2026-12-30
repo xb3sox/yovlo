@@ -423,6 +423,8 @@ const arabicRules = (dialect: Dialect, gender?: Conversation["gender"]) =>
       : "Arabic is gendered: address them with the same gender forms the chat already uses; if unsure, phrase it so it doesn't need gender.",
     "The user speaks about themselves in the same gender forms as in their own messages; if unsure, phrase it without gender.",
     "اقرأ آخر رسالة مع الكلام اللي قبلها، لا لوحدها. إذا كانت مزحة أو رد فعل قصير، تفاعل معها بعفوية ثم كمّل على نفس الموقف بشيء يسهل الرد عليه. لا تقفز إلى موضوع عشوائي ولا تسأل سؤالاً عاماً. لا تخترع مشاعر أو وقائع.",
+    // Unvowelled, "make me laugh" and "made me laugh" are one word: ضحكني.
+    "العربي بلا تشكيل يحتمل معنيين: كلمة مثل ضحكني أو فاجئني أو احكيلي بعد سؤال أو مع أنت غالباً طلب (يلا ضحكني أنت)، أما الماضي للمخاطب فبالتاء: ضحكتني. افهم المقصود من الكلام اللي قبلها، وإذا كان طلباً نفّذه في الرد نفسه: قل نكتة أو جملة طريفة، لا تشكرهم ولا تعلّق على الطلب.",
     "Reply to what they actually said, and give them a reason to answer: a light tease, an opinion, or a question about the same thing (not a question every time). Examples of the style, about other chats (do not copy):",
     ...DIALECT_EXAMPLES[dialect].map((e) => `- ${e}`),
   ].join("\n");
@@ -526,7 +528,7 @@ const ANGLES =
  * this chat only, and it leaves them something to come back to.
  */
 const ANSWER_FIRST =
-  "Answer what they said first, reading it with the whole chat, not alone. Then leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans). Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask about the user and the answer isn't written here, don't make one up: keep it light. If they share bad news, only be warm: no jokes, no advice. If they are saying goodnight or goodbye, just say it back warmly.";
+  "Answer what they said first, reading it with the whole chat, not alone. Then leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans). Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask for a bit of fun (make me laugh, surprise me, guess), do it right there in the reply instead of talking about it: a joke or a playful line, never a made-up event from the user's life. If they ask about the user and the answer isn't written here, don't make one up: keep it light. If they share bad news, only be warm: no jokes, no advice. If they are saying goodnight or goodbye, just say it back warmly.";
 
 /** Why the first try wasn't used, so the second one isn't the same. */
 const betterThan = (tried: string, why: string) =>

@@ -76,6 +76,13 @@ describe("what the AI is told", () => {
     expect(system).toContain(aimOf(c));
   });
 
+  it("to do what they ask, and that ضحكني is a request", async () => {
+    const c = chat(["me", "وش آخر شي ضحكك؟"], ["them", "انت ضحكني"]);
+    const system = await systemFor(c, "ar");
+    expect(system).toContain("do it right there in the reply");
+    expect(system).toContain("ضحكتني");
+  });
+
   it("their gender in Arabic, and nothing about it in English", async () => {
     const arabic = chat(["them", "اتسلق كل ويكند"]);
     expect(await systemFor({ ...arabic, gender: "woman" }, "ar")).toContain(

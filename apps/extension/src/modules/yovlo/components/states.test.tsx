@@ -1047,6 +1047,11 @@ describe("earlier drafts in the box", () => {
   });
 
   it("a rejected one goes; the other stays when no new one comes", async () => {
+    // Usage stats ask the browser first; nothing is shared here.
+    fakeBrowser.permissions.getAll = async () => ({
+      permissions: [],
+      origins: [],
+    });
     vi.mocked(draftFor).mockResolvedValueOnce({ text: "", error: "rate" });
     await show(<ChatScreen matchId="lea" />, [lea]);
     await tap(arrow(en.chat.more));
