@@ -11,6 +11,7 @@ import {
 
 import {
   ACCENTS,
+  arabicIn,
   countryName,
   countryOf,
   dialectOf,
@@ -29,12 +30,19 @@ import { HIT } from "./kit";
 
 import type { Conversation } from "~/modules/yovlo/lib/storage";
 
-/** Drafts waiting in the old accent go, before Autopilot could send one. */
-const save = async (accents: string[]) => {
+/**
+ * A new Arabic accent: drafts waiting in the old one go, before Autopilot
+ * could send one. An invitation or a number ask stays: the user chose it.
+ */
+const save = async (accents: string[], before: string[]) => {
   await storage.setSettings({ accents });
+  if (arabicIn(accents) === arabicIn(before)) return;
   await storage.updateConversations((list) =>
     list.map((c) =>
-      c.draft && !c.accent && isOldAccent(c.draft.text, accents)
+      c.draft &&
+      !c.draft.kind &&
+      !c.accent &&
+      isOldAccent(c.draft.text, accents)
         ? { ...c, draft: undefined }
         : c,
     ),
@@ -73,7 +81,10 @@ export const Languages = () => {
         items={left}
         onValueChange={(code: string | null) =>
           code &&
-          void save(withAccent(accents, suggestAccent(code, conversations)))
+          void save(
+            withAccent(accents, suggestAccent(code, conversations)),
+            accents,
+          )
         }
       >
         <SelectTrigger
@@ -109,7 +120,7 @@ const Accent = ({ tag, accents }: { tag: string; accents: string[] }) => {
         <Countries
           tag={tag}
           label={t("style.accentOf", { language })}
-          onChange={(next) => void save(withAccent(accents, next))}
+          onChange={(next) => void save(withAccent(accents, next), accents)}
           className="h-11 border-0 bg-transparent shadow-none dark:bg-transparent"
         />
       ) : null}
@@ -118,7 +129,12 @@ const Accent = ({ tag, accents }: { tag: string; accents: string[] }) => {
         variant="ghost"
         className="size-11"
         aria-label={t("common.remove", { item: language })}
-        onClick={() => void save(accents.filter((other) => other !== tag))}
+        onClick={() =>
+          void save(
+            accents.filter((other) => other !== tag),
+            accents,
+          )
+        }
       >
         <Icons.X />
       </Button>
@@ -190,7 +206,7 @@ const Suggestions = ({ conversations }: { conversations: Conversation[] }) => {
               HIT,
               "bg-card hover:border-primary flex min-h-8 items-center rounded-full border px-3 text-xs font-medium",
             )}
-            onClick={() => void save([tag])}
+            onClick={() => void save([tag], [])}
           >
             + {languageName(tag, locale)}
             {country ? ` (${countryName(country, locale)})` : ""}
@@ -218,7 +234,7 @@ export const ChatAccent = ({
 }) => {
   const { t } = useT();
   const { accents, locale } = useSettings();
-  const own = accents.find((tag) => languageOf(tag) === "ar" && countryOf(tag));
+  const own = arabicIn(accents);
   if (!own) return null;
   const theirs = detectDialect(
     c.messages

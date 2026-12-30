@@ -131,6 +131,7 @@ export const spokenLanguage = (
     ? undefined
     : otherLanguageOf(
         c.messages.filter((m) => m.role === "them").map((m) => m.content),
+        othersIn(accents),
       );
   // Not on the user's list: followed all the same, in no accent.
   if (other)
@@ -155,11 +156,22 @@ export const spokenLanguage = (
   };
 };
 
+/** The user's languages beyond the ones everybody gets. */
+export const othersIn = (accents: string[]) =>
+  accents
+    .map(languageOf)
+    .filter((code) => code !== "ar" && code !== "en" && code !== "es");
+
+/** The accent the user's Arabic has, if they picked one. */
+export const arabicIn = (accents: string[]) =>
+  accents.find((tag) => languageOf(tag) === "ar" && countryOf(tag));
+
 /** A waiting Arabic draft in another dialect than the user now writes. */
 export const isOldAccent = (text: string, accents: string[]) => {
-  const own = accents.find((tag) => languageOf(tag) === "ar" && countryOf(tag));
+  const own = arabicIn(accents);
+  const mine = own ? dialectOf(own) : "msa";
   const written = detectDialect(text);
-  return own !== undefined && written !== "msa" && written !== dialectOf(own);
+  return mine !== "msa" && written !== "msa" && written !== mine;
 };
 
 /**
@@ -190,7 +202,7 @@ export const writtenDialect = (
   const mine = conversations
     .flatMap((c) => c.messages.filter((m) => isOwn(c, m)))
     .map((m) => m.content)
-    .filter((text) => textLanguage(text) === "ar")
+    .filter((text) => textLanguage(text, []) === "ar")
     .slice(-200);
   const dialect = detectDialect(mine.join("\n"));
   return mine.length < 3 || dialect === "msa" ? undefined : dialect;

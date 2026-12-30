@@ -1,6 +1,12 @@
 import { readReplyOptions } from "@workspace/api/utils";
 
-import { accentForAi, countryOf, languageOf, spokenLanguage } from "./accents";
+import {
+  accentForAi,
+  countryOf,
+  languageOf,
+  othersIn,
+  spokenLanguage,
+} from "./accents";
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import { isGeneric } from "./generic";
 import { GIF } from "./gif";
@@ -343,7 +349,7 @@ export const voiceSystem = async (
   gender?: Conversation["gender"],
 ): Promise<string> => {
   const [
-    { tone, intent, goalNote, boundaries, styleNotes },
+    { tone, intent, goalNote, boundaries, styleNotes, accents },
     profile,
     conversations,
     stats,
@@ -359,6 +365,7 @@ export const voiceSystem = async (
     lang: language.isOther ? languageOf(language.accent!) : language.lang,
     dialect: language.accent ? language.dialect : undefined,
     since: stats.since,
+    others: othersIn(accents),
   };
   const edits = latest(stats.edits, (e) => e.to, lesson);
   const disliked = latest(stats.disliked, (d) => d, lesson);
@@ -429,7 +436,10 @@ export const voiceSystem = async (
 const cutLines = (text: string, room: number) =>
   text.length <= room
     ? text
-    : text.slice(0, Math.max(text.lastIndexOf("\n", room), 0));
+    : text
+        .slice(0, Math.max(text.lastIndexOf("\n", room), 0))
+        // A heading left with nothing under it.
+        .replace(/(^|\n)[^\n]*:$/, "");
 
 /** From their Tinder profile: Arabic and Spanish change words with it. */
 const THEY_ARE = {

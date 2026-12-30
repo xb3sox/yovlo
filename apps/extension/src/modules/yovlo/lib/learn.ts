@@ -1,4 +1,9 @@
-import { detectDialect, isSpanish, textLanguage } from "./language";
+import {
+  detectDialect,
+  isSpanish,
+  otherLanguage,
+  textLanguage,
+} from "./language";
 import { isOwn } from "./own";
 
 import type { Dialect } from "./language";
@@ -62,15 +67,23 @@ export interface Lesson {
   dialect?: Dialect;
   /** Only messages sent after this: the user had YOVLO start over. */
   since?: number;
+  /** The user's languages beyond Arabic, English and Spanish. */
+  others?: readonly string[];
 }
 
 /**
  * A text in the lesson's language, and in no other Arabic dialect. `around`:
- * the user's other texts in that chat, for one too short to tell.
+ * the language of its chat, for a text too short to tell.
  */
-const fits = (text: string, { lang, dialect }: Lesson, around?: string) => {
+const fits = (
+  text: string,
+  { lang, dialect, others = [] }: Lesson,
+  around?: string,
+) => {
   if (!lang) return true;
-  if (textLanguage(text, around) !== lang) return false;
+  if (textLanguage(text, others, around) !== lang) return false;
+  // One Arabic word in it would pull an English or Spanish draft over.
+  if (lang === "en" || lang === "es") return !ARABIC.test(text);
   if (lang !== "ar") return true;
   const written = detectDialect(text);
   return (
@@ -96,9 +109,13 @@ export const learnStyle = (
   conversations: Conversation[],
   lesson: Lesson = {},
 ): Style | null => {
-  const chats = ownChats(conversations, lesson.since).map((texts) =>
-    texts.filter((text) => fits(text, lesson, texts.slice(-20).join("\n"))),
-  );
+  const { others = [], since } = lesson;
+  const chats = ownChats(conversations, since).map((texts) => {
+    const around = others.length
+      ? otherLanguage(texts.slice(-20).join("\n"), others)
+      : undefined;
+    return texts.filter((text) => fits(text, lesson, around));
+  });
   const mine = chats.flat().slice(-RECENT);
 
   if (mine.length < 5) {

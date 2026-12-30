@@ -16,33 +16,32 @@ const ALPHABETS: Array<[string, RegExp]> = [
 ];
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const UKRAINIAN = /[іїєґ]/i;
-/** Persian ye and ke, which Arabic keyboards don't type; Urdu adds more. */
-const PERSIAN = /[یک]/;
-const URDU = /[ٹڈڑےں]/;
-const ARABIC_ONLY = /[يكةى]/;
+/** Letters Arabic never has. Persian ones don't tell: Arabs type them too. */
+const URDU = /[ٹڈڑےں]/g;
 const VIETNAMESE = /[đơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/gi;
 
-/** Everyday words, without the ones English, Spanish or names share. */
+/**
+ * Everyday words. One that English or Spanish shares is fine only if their
+ * lists in `language.ts` have it too: it then counts for both sides.
+ */
 const WORDS: Array<[string, Set<string>]> = Object.entries({
-  fr: "je c'est cest j'ai jai t'es suis moi toi avec pour mais une des ce soir oui très bien aussi quoi fais fait vous nous est pas tout coucou salut merci mon et qui trop demain plus dans sur ça j'aime t'as sais veux aujourd'hui",
-  de: "ich du nicht und ist das ein eine bin bist mir mich dir auch aber wie geht's gehts heute morgen ja mit auf noch schon habe hab hast gerade sehr nur wir nach dann wenn mein dein kein für zum klingt gut gerne",
-  pt: "você vc não nao eu tá sim oi tudo bem uma muito também tambem estou tô com isso hoje obrigado obrigada minha meu fazendo vendo gosto legal kkk kkkk pra agora um filme são então",
-  it: "ciao sono non che sto sei anche con il mio mia di per cosa bene grazie molto più questo stasera domani ho hai tutto della gatto guardando perché sì ma allora quando",
-  nl: "ik je niet een het van jij wat hoe gaat ook maar leuk wel nog met heb goed vandaag morgen lekker dat zo mijn voor kijk doe je",
+  fr: "je tu c'est cest j'ai jai t'es suis moi toi avec pour mais une des ce soir oui très bien aussi quoi fais fait vous nous est pas tout coucou salut merci mon et qui trop demain plus dans sur ça j'aime t'as sais veux aujourd'hui",
+  de: "ich du nicht und ist das ein eine bin bist mir mich dir auch aber wie was machst machen hast wo kommst geht geht's gehts heute morgen ja mit auf noch schon habe hab gerade sehr nur wir nach dann wenn mein dein kein für zum klingt gut gerne klar uns wochenende musik",
+  pt: "você vc não nao eu tá está como sim oi tudo bem bom dia uma muito também tambem estou tô com isso hoje obrigado obrigada minha meu fazendo vendo gosto legal kkk kkkk pra agora um filme são então",
+  it: "ciao sono non che come va sto sei anche con il mio mia di per cosa bene grazie molto più questo stasera domani ho hai tutto della gatto guardando perché sì ma allora quando",
+  nl: "ik je niet een het van jij wat hoe is was we weekend gaat ook maar leuk wel nog met heb goed vandaag morgen lekker dat zo mijn voor kijk doe",
   tr: "sen bir çok ve için iyi merhaba selam değil var yok evet hayır gibi bugün akşam yapıyorsun şimdi da nasılsın ben evdeyim seni bana çünkü",
   pl: "nie jest co jak się sie dziś dzis tak czy mam jestem ale bardzo tylko cześć czesc dobrze może moze też już juz mnie dla",
   sv: "jag och inte är det att vad hur med som bra idag på också ocksa mig dig hej har skulle kanske lite varit",
   id: "aku kamu tidak gak nggak yang dan ini itu apa lagi sudah udah bisa juga sama dengan banget halo kabar banyak mau",
   ms: "saya awak tak nak boleh dengan ini itu apa macam sangat dah khabar buat sudah juga dan banyak",
   fil: "ako ikaw ang mga hindi oo naman lang po kumusta kamusta mo ko kasi ano ka ng sa na din gusto",
+  fa: "خوبی چطوری کجایی کجا چیکار است هستی هستم امشب مرسی خیلی برای میشه نمیشه چطور دوست چرا دیگه الان",
 }).map(([language, words]) => [language, new Set(words.split(" "))]);
 
 /** The language whose alphabet the text is written in, for most of it. */
 const byAlphabet = (text: string): string | undefined => {
-  if (!ARABIC_ONLY.test(text)) {
-    if (URDU.test(text)) return "ur";
-    if (PERSIAN.test(text)) return "fa";
-  }
+  if ((text.match(URDU)?.length ?? 0) > 1) return "ur";
   if ((text.match(VIETNAMESE)?.length ?? 0) > 1) return "vi";
   const letters = text.match(/\p{L}/gu)?.length ?? 0;
   // More than one letter, or "¯\\_(ツ)_/¯" would be Japanese.
@@ -54,20 +53,46 @@ const byAlphabet = (text: string): string | undefined => {
   return found === "zh" && KANA.test(text) ? "ja" : found;
 };
 
-/** The language that fits best, and how many of its words say so. */
+/** How many of a language's words the text has; its alphabet settles it. */
+export const wordsOf = (text: string, language: string): number =>
+  byAlphabet(text) === language
+    ? Number.POSITIVE_INFINITY
+    : countIn(wordsIn(text), knownTo(language));
+
+/**
+ * The language that fits best, and how many of its words say so. Between two
+ * alike, one the user writes.
+ */
 export const bestOther = (
   text: string,
+  mine: readonly string[],
 ): { language: string; count: number } | undefined => {
   const language = byAlphabet(text);
   if (language) return { language, count: Number.POSITIVE_INFINITY };
-  const said = new Set(
+  const said = wordsIn(text);
+  let best: { language: string; count: number } | undefined;
+  for (const [other, known] of WORDS) {
+    const count = countIn(said, known);
+    const top = best?.count ?? 0;
+    if (count > top || (count > 0 && count === top && mine.includes(other)))
+      best = { language: other, count };
+  }
+  return best;
+};
+
+const knownTo = (language: string) =>
+  WORDS.find(([other]) => other === language)?.[1] ?? new Set<string>();
+
+const wordsIn = (text: string) =>
+  new Set(
     text
       .toLowerCase()
       .replaceAll("’", "'")
       .match(/[\p{L}']+/gu),
   );
-  return WORDS.map(([other, known]) => ({
-    language: other,
-    count: [...said].filter((word) => known.has(word)).length,
-  })).reduce((best, next) => (next.count > best.count ? next : best));
+
+const countIn = (said: Set<string>, known: Set<string>) => {
+  let count = 0;
+  for (const word of said) if (known.has(word)) count += 1;
+  return count;
 };

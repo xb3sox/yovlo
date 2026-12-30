@@ -1,3 +1,4 @@
+import { arabicIn } from "./accents";
 import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
@@ -174,6 +175,9 @@ export const autoDraftTick = async () => {
       await storage.updateConversation(c.matchId, (x) => ({ ...x, noDraft }));
       continue;
     }
+    // Written in the accent the user has just changed: the next look redoes it.
+    const { accents } = await storage.getSettings();
+    if (arabicIn(accents) !== arabicIn(settings.accents)) continue;
     await storage.setDraft(
       c.matchId,
       text,

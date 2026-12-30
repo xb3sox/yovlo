@@ -4,7 +4,7 @@
  * free, instant, offline, and good enough to steer the model.
  */
 
-import { bestOther } from "./other-language";
+import { bestOther, wordsOf } from "./other-language";
 
 import type { Conversation } from "./storage";
 
@@ -347,22 +347,39 @@ const classify = (text: string): ChatLanguage | undefined => {
 };
 
 /**
- * A language beyond Arabic, English and Spanish: two of its words at least,
- * and more than either of those has.
+ * A language beyond Arabic, English and Spanish, with more of its words than
+ * either of those has. Two are enough for one the user writes; for any other
+ * three, since slang looks like everything ("oi um").
  */
-export const otherLanguage = (text: string): string | undefined => {
-  const best = bestOther(text);
-  if (!best || best.count < 2) return undefined;
+export const otherLanguage = (
+  text: string,
+  mine: readonly string[],
+): string | undefined => {
+  const best = bestOther(text, mine);
+  if (!best || best.count < (mine.includes(best.language) ? 2 : 3))
+    return undefined;
   const { es, en } = score(text);
   return best.count > Math.max(es, en) ? best.language : undefined;
 };
 
 /** The other language the match writes in now, if any. */
-export const otherLanguageOf = (theirs: string[]): string | undefined => {
+export const otherLanguageOf = (
+  theirs: string[],
+  mine: readonly string[],
+): string | undefined => {
   const recent = theirs.slice(-3);
   const last = recent.at(-1) ?? "";
-  if (isClearly("en", last)) return undefined;
-  return otherLanguage(last) ?? otherLanguage(recent.join("\n"));
+  const now = otherLanguage(last, mine);
+  if (now) return now;
+  // Older messages count only when the latest says nothing itself.
+  if (
+    arabicShare(last) >= 0.5 ||
+    SPANISH_MARK.test(last) ||
+    isClearly("en", last) ||
+    isClearly("es", last)
+  )
+    return undefined;
+  return otherLanguage(recent.join("\n"), mine);
 };
 
 /** One word can be anyone's ("was" is German too); two are a choice. */
@@ -372,18 +389,25 @@ const isClearly = (lang: "en" | "es", text: string) => {
 };
 
 /**
- * The language of one of the user's texts. Too short to say: that of the
- * others around it, else English.
+ * The language of one of the user's texts: `mine` lists the ones they write
+ * beyond Arabic, English and Spanish. One too short to say is in `around`,
+ * the language of that chat, else English.
  */
-export const textLanguage = (text: string, around = ""): string => {
-  const other = otherLanguage(text);
-  if (other) return other;
+export const textLanguage = (
+  text: string,
+  mine: readonly string[],
+  around?: string,
+): string => {
+  // Arabic in Latin letters has words like any language's ("di", "ma").
+  const isArabizi = ARABIZI.test(text);
+  if (mine.length && !isArabizi) {
+    const other = otherLanguage(text, mine);
+    if (other && mine.includes(other)) return other;
+  }
   if (arabicShare(text) >= 0.5) return "ar";
-  const theirs =
-    isClearly("en", text) || isClearly("es", text)
-      ? undefined
-      : otherLanguage(around);
-  return theirs ?? (isSpanish(text) ? "es" : "en");
+  if (around && !isArabizi && !isClearly("en", text) && !isClearly("es", text))
+    return around;
+  return isSpanish(text) ? "es" : "en";
 };
 
 /** How the dialect is named to the model. */
@@ -435,11 +459,13 @@ export const wrongLanguage = (text: string, target: ChatLanguage) => {
   if (!text.trim()) return false;
   const share = arabicShare(text);
   if (target.isOther) {
-    const language = target.accent?.split("-")[0];
-    if (otherLanguage(text) === language) return false;
+    const language = target.accent?.split("-")[0] ?? "";
+    // Persian and Urdu share the alphabet, not these letters.
+    if (language === "fa" || language === "ur") return /[يكةى]/.test(text);
+    if (share > 0.5) return true;
     return (
-      isClearly("en", text) ||
-      (share > 0.5 && language !== "fa" && language !== "ur")
+      (isClearly("en", text) || isClearly("es", text)) &&
+      !wordsOf(text, language)
     );
   }
   if (target.lang === "ar") return share < 0.5;

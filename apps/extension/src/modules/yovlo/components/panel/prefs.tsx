@@ -8,7 +8,11 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Textarea } from "@workspace/ui-web/textarea";
 
-import { languageName, languageOf } from "~/modules/yovlo/lib/accents";
+import {
+  languageName,
+  languageOf,
+  othersIn,
+} from "~/modules/yovlo/lib/accents";
 import { ASK_WAYS, askStats } from "~/modules/yovlo/lib/ask";
 import {
   dealBreakerLabel,
@@ -259,7 +263,11 @@ export const LearnedStyle = () => {
   const [asks, setAsks] = useState(false);
   const written = new Set(["ar", "en", "es", ...accents.map(languageOf)]);
   const learned = [...written].flatMap((lang) => {
-    const style = learnStyle(conversations, { lang, since });
+    const style = learnStyle(conversations, {
+      lang,
+      since,
+      others: othersIn(accents),
+    });
     return style ? [{ lang, style }] : [];
   });
 

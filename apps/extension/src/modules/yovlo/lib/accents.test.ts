@@ -78,6 +78,9 @@ describe("saved accents", () => {
   });
 });
 
+const into = (accent: string) =>
+  ({ lang: "en", accent, isOther: true }) as const;
+
 describe("spokenLanguage", () => {
   const settings = { locale: "en" as const, accents: ["ar-SA", "en-GB"] };
 
@@ -170,9 +173,50 @@ describe("spokenLanguage", () => {
     "شو عم تعمل هلق انا جوعانة كتير",
     "گلت لج چان زين، شلونك",
     "كيف يعني",
+    // Arabic typed on a Persian keyboard.
+    "السلام علیکم",
+    "شلونک",
+    "هلا والله کیفک",
+    "call me کیان",
+    // Slang that happens to be other languages' words.
+    "oi um you free?",
+    "free mon plus thurs",
+    "you dig bra?",
+    "who dat, wat",
+    "che con quien vas?",
+    "di ma helwa",
+    "ma di 7aga 3adia",
+    "hoe was that a weekend",
   ])("does not take this for another language: %s", (text) => {
     const c = chat([["them", text]]);
     expect(spokenLanguage(c, settings).isOther).toBeUndefined();
+  });
+
+  it.each(["كيفك شو عم تعمل", "hola guapa, que haces hoy"])(
+    "follows the latest message, not the French before it: %s",
+    (text) => {
+      const c = chat([
+        ["them", "coucou tu fais quoi ce soir"],
+        ["them", text],
+      ]);
+      expect(spokenLanguage(c, settings).isOther).toBeUndefined();
+    },
+  );
+
+  it("needs less to know a language the user writes", () => {
+    const c = chat([["them", "salut, demain ?"]]);
+    const accents = ["fr-FR"];
+    expect(spokenLanguage(c, settings).isOther).toBeUndefined();
+    expect(spokenLanguage(c, { locale: "en", accents }).accent).toBe("fr-FR");
+  });
+
+  it("accepts good drafts that share words with English", () => {
+    for (const text of ["was machst du so am Wochenende?", "das war so cool"])
+      expect(wrongLanguage(text, into("de"))).toBe(false);
+    expect(wrongLanguage("hoe was je weekend?", into("nl"))).toBe(false);
+    expect(wrongLanguage("وش تسوي الليلة يا قمر", into("fa"))).toBe(true);
+    expect(wrongLanguage("امشب چیکار می‌کنی؟", into("fa"))).toBe(false);
+    expect(wrongLanguage("hola guapa, que haces hoy?", into("pt"))).toBe(true);
   });
 
   it("catches a draft in the wrong language there too", () => {
@@ -321,6 +365,7 @@ describe("after the user starts over or edits the list", () => {
   });
 
   it("learns German as German, short texts included, not as English", () => {
+    const others = ["de", "it"];
     const german = chat(
       [
         "ich komme gerade nach Hause",
@@ -330,9 +375,29 @@ describe("after the user starts over or edits the list", () => {
         "super",
       ].map((text) => ["me", text] as ["me", string]),
     );
-    expect(learnStyle([german], { lang: "en" })).toBeNull();
-    expect(learnStyle([german], { lang: "it" })).toBeNull();
-    expect(learnStyle([german], { lang: "de" })?.sample).toBe(5);
+    expect(learnStyle([german], { lang: "en", others })).toBeNull();
+    expect(learnStyle([german], { lang: "it", others })).toBeNull();
+    expect(learnStyle([german], { lang: "de", others })?.sample).toBe(5);
+  });
+
+  it("changes nothing for someone who added no language", () => {
+    const arabizi = chat(
+      [
+        "ma badi rou7",
+        "di helwa awi",
+        "tab yalla",
+        "ma di 7aga 3adia",
+        "da ben 3ammi",
+        "ma tensa di",
+      ].map((text) => ["me", text] as ["me", string]),
+    );
+    expect(learnStyle([arabizi], { lang: "en" })?.sample).toBe(6);
+    const arabic = chat(
+      ["شلونک", "شکو ماکو", "صباح الخیر", "هلا والله", "تمام"].map(
+        (text) => ["me", text] as ["me", string],
+      ),
+    );
+    expect(learnStyle([arabic], { lang: "ar" })?.sample).toBe(5);
   });
 
   it("drops a chat's pick once Arabic is off the list", async () => {
@@ -346,6 +411,8 @@ describe("after the user starts over or edits the list", () => {
     expect(isOldAccent(text, ["ar-KW"])).toBe(true);
     expect(isOldAccent(text, ["ar-EG"])).toBe(false);
     expect(isOldAccent(text, ["en-GB"])).toBe(false);
+    // No dialect words are known for Sudan: nothing to go by.
+    expect(isOldAccent(text, ["ar-SD"])).toBe(false);
   });
 });
 
