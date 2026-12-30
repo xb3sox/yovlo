@@ -84,6 +84,20 @@ it("asks once when the model takes it", async () => {
   expect(bodies).toHaveLength(1);
 });
 
+it("asks gpt-5.2, which doesn't think unless told to, as before", async () => {
+  await use("openai", "gpt-5.2");
+  const { bodies } = await answer(hi());
+  expect(bodies[0]).toHaveProperty("temperature", 0.8);
+  expect(bodies[0]).not.toHaveProperty("reasoning_effort");
+});
+
+it("has a model that refuses the temperature think little", async () => {
+  await use("openai", "gpt-5.9");
+  const { text, bodies } = await answer(refused("'temperature' no"), hi());
+  expect(text).toBe("hi");
+  expect(bodies[1]).toHaveProperty("reasoning_effort", "low");
+});
+
 it("does not repeat other refusals", async () => {
   const { text, bodies } = await answer(refused("The model does not exist"));
   expect(text).toBe("model");

@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browser } from "wxt/browser";
 import { fakeBrowser } from "wxt/testing/fake-browser";
+import { storage as browserStorage } from "wxt/utils/storage";
 
 import {
   accentForAi,
+  isOldAccent,
   readAccents,
   spokenLanguage,
   suggestAccent,
@@ -11,9 +13,11 @@ import {
 } from "./accents";
 import { voiceSystem } from "./ai";
 import { learnStyle, memoryPrompt } from "./learn";
+import { MAX_SYSTEM } from "./llm";
 import {
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
+  KEYS,
   normalizeSettings,
   storage,
   toSnapshot,
@@ -118,11 +122,26 @@ describe("spokenLanguage", () => {
       accent: "fr-CA",
       isOther: true,
     });
-    // Not one the user writes: nothing changes.
-    detects("de");
-    expect(
-      (await spokenLanguage(c, { locale: "en", accents })).isOther,
-    ).toBeUndefined();
+    // Not on the list: followed as it is, in no accent.
+    const long = chat([["them", "tu fais quoi ce soir ? je regarde un film"]]);
+    const none = { locale: "en" as const, accents: [] };
+    expect(await spokenLanguage(long, none)).toMatchObject({
+      accent: "fr",
+      isOther: true,
+    });
+  });
+
+  it.each([
+    ["too short to tell", "ça va toi ?", "fr", true],
+    ["unsure", "tu fais quoi ce soir ? je regarde un film", "fr", false],
+    ["clear English", "what are you up to tonight then?", "nl", true],
+    ["Arabic", "ازيك عامل ايه دلوقتي؟ عايز اعرف", "fa", true],
+    ["not on offer", "tu fais quoi ce soir ? je regarde un film", "co", true],
+  ])("leaves a chat as it was: %s", async (_, text, code, isReliable) => {
+    detects(code, isReliable);
+    const c = chat([["them", text]]);
+    const { isOther } = await spokenLanguage(c, { locale: "en", accents: [] });
+    expect(isOther).toBeUndefined();
   });
 
   it("does not let an unsure guess beat clear English", async () => {
@@ -254,4 +273,65 @@ describe("learning", () => {
     expect(english).toContain("later 44");
     expect(english).not.toContain("later 30");
   });
+});
+
+describe("after the user starts over or edits the list", () => {
+  it("does not take a later message for the opener", () => {
+    const c: Conversation = {
+      ...chat([]),
+      messages: [
+        { role: "me", content: "old first line here", sentAt: at(1) },
+        { role: "them", content: "hey", sentAt: at(2) },
+        { role: "me", content: "the salmon one is great", sentAt: at(9) },
+        { role: "them", content: "agreed", sentAt: at(10) },
+      ],
+    };
+    const since = Date.parse(at(5));
+    expect(memoryPrompt([c], "en", { since })).not.toContain("salmon");
+    expect(memoryPrompt([c], "en")).toContain("old first line here");
+  });
+
+  it("does not learn German as English, nor two such languages as one", () => {
+    const german = chat(
+      [
+        "ich komme gerade nach Hause",
+        "nicht schlecht, das klingt gut",
+        "was machst du denn morgen",
+        "das war ein langer Tag heute",
+        "ich mag das auch sehr gerne",
+      ].map((text) => ["me", text] as ["me", string]),
+    );
+    expect(learnStyle([german], { lang: "en", others: 1 })).toBeNull();
+    expect(learnStyle([german], { lang: "other", others: 2 })).toBeNull();
+  });
+
+  it("drops a chat's pick once Arabic is off the list", async () => {
+    const c = { ...EGYPTIAN, accent: "ar-EG" };
+    const { accent } = await spokenLanguage(c, { locale: "en", accents: [] });
+    expect(accent).toBeUndefined();
+  });
+
+  it("knows a waiting draft in the old accent", () => {
+    const text = "ازيك عامل ايه دلوقتي؟";
+    expect(isOldAccent(text, ["ar-KW"])).toBe(true);
+    expect(isOldAccent(text, ["ar-EG"])).toBe(false);
+    expect(isOldAccent(text, ["en-GB"])).toBe(false);
+  });
+});
+
+const long = (i: number) => `${i} ${"word ".repeat(150)}`;
+
+it("keeps every rule when what was learned is long", async () => {
+  await storage.setSettings({ styleNotes: "n".repeat(500) });
+  await browserStorage.setItem(`local:${KEYS.stats}`, {
+    disliked: Array.from({ length: 9 }, (_, i) => long(i)),
+    edits: Array.from({ length: 9 }, (_, i) => ({
+      from: long(i),
+      to: long(i),
+    })),
+  });
+  const system = await voiceSystem("THE LAST RULE", { lang: "en" });
+  expect(system.length).toBeLessThanOrEqual(MAX_SYSTEM);
+  expect(system.endsWith("THE LAST RULE")).toBe(true);
+  expect(system).toContain("n".repeat(500));
 });

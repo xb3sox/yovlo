@@ -127,14 +127,17 @@ export const spokenLanguage = async (
   { locale, accents }: Pick<Settings, "locale" | "accents">,
 ): Promise<ChatLanguage> => {
   const language = chatLanguage(c, locale);
-  const other = await otherLanguage(c, accents);
-  if (other) return { ...language, accent: other, isOther: true };
+  const other = language.arabizi ? undefined : await otherLanguage(c, accents);
+  if (other)
+    return { ...language, dialect: undefined, accent: other, isOther: true };
 
   const spoken = language.arabizi ? "ar" : language.lang;
-  const accent = [...readAccents([c.accent]), ...accents].find(
-    (tag) => languageOf(tag) === spoken && countryOf(tag),
-  );
-  if (!accent) return language;
+  const isSpoken = (tag: string) =>
+    languageOf(tag) === spoken && countryOf(tag) !== undefined;
+  const own = accents.find(isSpoken);
+  // Off the list in Settings: this chat's pick goes with it.
+  if (!own) return language;
+  const accent = readAccents([c.accent]).find(isSpoken) ?? own;
   return {
     ...language,
     accent,
@@ -142,13 +145,28 @@ export const spokenLanguage = async (
   };
 };
 
+/** How many of these the word lists can't tell apart. */
+export const othersIn = (accents: string[]) =>
+  accents.filter((tag) => !LISTED.has(languageOf(tag))).length;
+
+/** A waiting Arabic draft in another dialect than the user now writes. */
+export const isOldAccent = (text: string, accents: string[]) => {
+  const own = accents.find((tag) => languageOf(tag) === "ar" && countryOf(tag));
+  const written = detectDialect(text);
+  return own !== undefined && written !== "msa" && written !== dialectOf(own);
+};
+
 /** Languages the word lists in `language.ts` tell apart themselves. */
 const LISTED = new Set(["ar", "en", "es"]);
 
+/** Fewer letters than this say too little about a language nobody listed. */
+const ENOUGH = 20;
+
 /**
- * One of the user's other languages, when the match writes in it. The browser
- * tells which, on this computer; a guess it isn't sure of only counts when
- * the words say nothing else.
+ * Another language the match writes in, in the user's accent when they listed
+ * it. The browser tells which, on this computer. For a listed one, a guess it
+ * isn't sure of counts when the words say nothing else; for the rest it must
+ * be sure, and the words must not be Arabic or English.
  */
 const otherLanguage = async (
   { messages }: Pick<Conversation, "messages">,
@@ -159,15 +177,21 @@ const otherLanguage = async (
     .filter((m) => m.role === "them")
     .slice(-3)
     .map((m) => m.content);
-  if (!mine.length || !theirs.length) return undefined;
+  if (!theirs.length) return undefined;
   const text = theirs.join("\n");
+  const known = languageOfText(text);
   try {
     const { isReliable, languages } = await browser.i18n.detectLanguage(text);
-    const code = languages[0]?.language.split("-")[0] ?? "";
-    const found = mine.find(
-      (tag) => languageOf(tag) === (DETECTED_AS[code] ?? code),
-    );
-    return found && (isReliable || !languageOfText(text)) ? found : undefined;
+    const detected = languages[0]?.language.split("-")[0] ?? "";
+    const code = DETECTED_AS[detected] ?? detected;
+    const found = mine.find((tag) => languageOf(tag) === code);
+    if (found) return isReliable || !known ? found : undefined;
+    const isSure =
+      isReliable &&
+      known !== "ar" &&
+      known !== "en" &&
+      (text.match(/\p{L}/gu)?.length ?? 0) >= ENOUGH;
+    return isSure && isAccent(code) && !LISTED.has(code) ? code : undefined;
   } catch {
     return undefined;
   }

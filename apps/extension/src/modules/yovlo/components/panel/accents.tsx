@@ -14,6 +14,7 @@ import {
   countryName,
   countryOf,
   dialectOf,
+  isOldAccent,
   languageName,
   languageOf,
   suggestAccent,
@@ -28,7 +29,17 @@ import { HIT } from "./kit";
 
 import type { Conversation } from "~/modules/yovlo/lib/storage";
 
-const save = (accents: string[]) => void storage.setSettings({ accents });
+/** Drafts waiting in the old accent go, before Autopilot could send one. */
+const save = async (accents: string[]) => {
+  await storage.setSettings({ accents });
+  await storage.updateConversations((list) =>
+    list.map((c) =>
+      c.draft && !c.accent && isOldAccent(c.draft.text, accents)
+        ? { ...c, draft: undefined }
+        : c,
+    ),
+  );
+};
 
 const byName = (codes: string[], nameOf: (code: string) => string) =>
   codes
@@ -61,7 +72,8 @@ export const Languages = () => {
         value={null}
         items={left}
         onValueChange={(code: string | null) =>
-          code && save(withAccent(accents, suggestAccent(code, conversations)))
+          code &&
+          void save(withAccent(accents, suggestAccent(code, conversations)))
         }
       >
         <SelectTrigger
@@ -97,7 +109,7 @@ const Accent = ({ tag, accents }: { tag: string; accents: string[] }) => {
         <Countries
           tag={tag}
           label={t("style.accentOf", { language })}
-          onChange={(next) => save(withAccent(accents, next))}
+          onChange={(next) => void save(withAccent(accents, next))}
           className="h-11 border-0 bg-transparent shadow-none dark:bg-transparent"
         />
       ) : null}
@@ -106,7 +118,7 @@ const Accent = ({ tag, accents }: { tag: string; accents: string[] }) => {
         variant="ghost"
         className="size-11"
         aria-label={t("common.remove", { item: language })}
-        onClick={() => save(accents.filter((other) => other !== tag))}
+        onClick={() => void save(accents.filter((other) => other !== tag))}
       >
         <Icons.X />
       </Button>
@@ -178,7 +190,7 @@ const Suggestions = ({ conversations }: { conversations: Conversation[] }) => {
               HIT,
               "bg-card hover:border-primary flex min-h-8 items-center rounded-full border px-3 text-xs font-medium",
             )}
-            onClick={() => save([tag])}
+            onClick={() => void save([tag])}
           >
             + {languageName(tag, locale)}
             {country ? ` (${countryName(country, locale)})` : ""}

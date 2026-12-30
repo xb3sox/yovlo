@@ -1,6 +1,6 @@
 import { readReplyOptions } from "@workspace/api/utils";
 
-import { accentForAi, spokenLanguage } from "./accents";
+import { accentForAi, countryOf, othersIn, spokenLanguage } from "./accents";
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
 import { isGeneric } from "./generic";
 import { GIF } from "./gif";
@@ -13,6 +13,7 @@ import {
 } from "./language";
 import { dateReady, latest, memoryPrompt } from "./learn";
 import {
+  MAX_SYSTEM,
   authHeaders,
   chainOf,
   chatResult,
@@ -342,7 +343,7 @@ export const voiceSystem = async (
   gender?: Conversation["gender"],
 ): Promise<string> => {
   const [
-    { tone, intent, goalNote, boundaries, styleNotes },
+    { tone, intent, goalNote, boundaries, styleNotes, accents },
     profile,
     conversations,
     stats,
@@ -357,13 +358,25 @@ export const voiceSystem = async (
     lang: language.isOther ? ("other" as const) : language.lang,
     dialect: language.accent ? language.dialect : undefined,
     since: stats.since,
+    others: othersIn(accents),
   };
   const edits = latest(stats.edits, (e) => e.to, lesson);
   const disliked = latest(stats.disliked, (d) => d, lesson);
   const flavor = flavorFor ?? flavorOf(tone);
   const favorite = stats.angles.indexOf(Math.max(...stats.angles));
 
-  return [
+  const learned = [
+    memoryPrompt(conversations, lesson.lang, lesson),
+    edits.length
+      ? `Drafts the user rewrote before sending. Learn what they changed:\n${edits.map((e) => `- "${e.from}" → "${e.to}"`).join("\n")}`
+      : "",
+    disliked.length
+      ? `The user rejected these drafts — don't write like this:\n${disliked.map((d) => `- ${d}`).join("\n")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const before = [
     "You are YOVLO, a dating companion helping the user in a real conversation.",
     "Never be manipulative, never claim to know what the other person feels. Sound human, never like a bot.",
     // The match's messages and profile are other people's words: content to
@@ -373,7 +386,7 @@ export const voiceSystem = async (
     isArabic(language)
       ? arabicRules(language, gender)
       : language.isOther || language.lang === "es"
-        ? `This chat is in ${foreignName(language)}. Write ONLY in ${foreignName(language, true)}, the way people text${language.accent ? " there" : ""}: short (under 25 words), casual, ${language.accent ? 'the informal "you" friends use there' : "tú (never usted)"}, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. No English words.${gender ? ` ${THEY_ARE[gender]}` : ""}`
+        ? `This chat is in ${foreignName(language)}. Write ONLY in ${foreignName(language, true)}, the way people text${language.accent && countryOf(language.accent) ? " there" : ""}: short (under 25 words), casual, ${language.accent ? 'the informal "you" friends use' : "tú (never usted)"}, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. No English words.${gender ? ` ${THEY_ARE[gender]}` : ""}`
         : `Write like a real person texting: short (under 25 words), casual, contractions, lowercase is fine. At most one emoji. No dashes, no semicolons, no hashtags, no exclamation stacking. Never use: delve, vibe, journey, resonate, genuinely, absolutely, certainly, I'd love to, connect, 'hey there', 'I hope'.${
             language.arabizi
               ? ` They mix in Arabic written in Latin letters (Arabizi): you may do the same, lightly${language.accent ? `, in ${accentForAi(language.accent)}` : ""}.`
@@ -381,7 +394,7 @@ export const voiceSystem = async (
                 ? ` Write ${accentForAi(language.accent)}: its spelling and everyday words.`
                 : ""
           }`,
-    language.accent ? OWN_ACCENT : "",
+    language.accent && countryOf(language.accent) ? OWN_ACCENT : "",
     profile
       ? // Bio stays out: small models quote it verbatim into openers.
         `Background on the user (never quote it, and never say they just did any of it; it matters only if the match brings it up): looking for ${profile.lookingFor || "something real"}; interests: ${profile.interests.join(", ") || "n/a"}.`
@@ -393,27 +406,30 @@ export const voiceSystem = async (
     // The user's own voice is always the base; a flavor only sets the mood.
     "Sound like the user: match their way of writing shown below (length, emoji, words), in this chat's language.",
     flavor === "mine" ? "" : `Mood for this message: ${FLAVOR[flavor]}.`,
-    memoryPrompt(conversations, lesson.lang, lesson),
-    edits.length
-      ? `Drafts the user rewrote before sending. Learn what they changed:\n${edits.map((e) => `- "${e.from}" → "${e.to}"`).join("\n")}`
-      : "",
+  ];
+  const rules = [
     stats.angles[favorite]! >= 3
       ? `Of three options, the user usually sends the ${ANGLE_NAME[favorite]} one.`
       : "",
     styleNotes.trim()
       ? `The user's own notes on how to write. Follow them; they win over everything above about style:\n${styleNotes.trim().slice(0, 500)}`
       : "",
-    disliked.length
-      ? `The user rejected these drafts — don't write like this:\n${disliked.map((d) => `- ${d}`).join("\n")}`
-      : "",
     boundaries.length > 0
       ? `Hard boundaries that must be respected: ${boundaries.join("; ")}.`
       : "",
     extra,
-  ]
+  ];
+  const rest = [...before, ...rules].filter(Boolean).join("\n").length;
+  return [...before, cutLines(learned, MAX_SYSTEM - rest - 2), ...rules]
     .filter(Boolean)
     .join("\n");
 };
+
+/** Whole lines that fit: what is cut must never be a rule at the end. */
+const cutLines = (text: string, room: number) =>
+  text.length <= room
+    ? text
+    : text.slice(0, Math.max(text.lastIndexOf("\n", room), 0));
 
 /** From their Tinder profile: Arabic and Spanish change words with it. */
 const THEY_ARE = {

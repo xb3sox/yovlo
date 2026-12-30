@@ -8,7 +8,7 @@ import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Textarea } from "@workspace/ui-web/textarea";
 
-import { languageName } from "~/modules/yovlo/lib/accents";
+import { languageName, othersIn } from "~/modules/yovlo/lib/accents";
 import { ASK_WAYS, askStats } from "~/modules/yovlo/lib/ask";
 import {
   dealBreakerLabel,
@@ -255,12 +255,16 @@ const LISTED = ["ar", "en", "es"] as const;
  */
 export const LearnedStyle = () => {
   const { t } = useT();
-  const { locale } = useSettings();
+  const { locale, accents } = useSettings();
   const conversations = useConversations();
   const { since, edits, disliked } = useStats();
   const [asks, setAsks] = useState(false);
   const learned = LISTED.flatMap((lang) => {
-    const style = learnStyle(conversations, { lang, since });
+    const style = learnStyle(conversations, {
+      lang,
+      since,
+      others: othersIn(accents),
+    });
     return style ? [{ lang, style }] : [];
   });
 

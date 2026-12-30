@@ -62,12 +62,17 @@ export interface Lesson {
   dialect?: Dialect;
   /** Only messages sent after this: the user had YOVLO start over. */
   since?: number;
+  /** How many languages the user writes that the word lists don't know. */
+  others?: number;
 }
 
 /** A text in the lesson's language, and in no other Arabic dialect. */
-const fits = (text: string, { lang, dialect }: Lesson) => {
+const fits = (text: string, { lang, dialect, others = 0 }: Lesson) => {
   if (!lang) return true;
-  if (lang === "other") return !languageOfText(text);
+  // Two such languages can't be told apart: better nothing than the wrong one.
+  if (lang === "other") return others === 1 && !languageOfText(text);
+  // Unknown words are likely one of those, not English.
+  if (lang === "en" && others) return languageOfText(text) === "en";
   // Arabic by script; Spanish and English told apart, so no other-language
   // example pulls the draft away from the chat's language.
   if (lang !== "ar")
@@ -193,7 +198,10 @@ export const memoryPrompt = (
   const conversations = rest.since ? after(all, rest.since) : all;
   const inLanguage = learnStyle(conversations, lesson);
   const style = inLanguage ?? learnStyle(conversations);
-  const openers = learnOpeners(conversations);
+  // By the chat's real first message, not the first one since.
+  const openers = learnOpeners(
+    all.filter((c) => !rest.since || (timeOf(c.messages[0]) || 0) > rest.since),
+  );
   const sameLanguage = (text: string) => fits(text, lesson);
   const examples = style?.examples.filter(sameLanguage) ?? [];
   // Each line once: the same one three times makes its topic the topic.
