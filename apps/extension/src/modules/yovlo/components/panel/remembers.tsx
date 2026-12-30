@@ -31,10 +31,6 @@ export const Remembers = ({ c }: { c: Conversation }) => {
   const { t } = useT();
   const [removed, setRemoved] = useState<Fact>();
   const [isUndone, setIsUndone] = useState(false);
-  const { actions } = useSettings();
-  const { paused } = useAutomation();
-  const { need } = useAiNeed(c);
-  const isWorking = !paused && !isAllOff(actions) && need === null;
   const undo = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useProof(c);
@@ -69,7 +65,7 @@ export const Remembers = ({ c }: { c: Conversation }) => {
                   setRemoved({ text: fact.text, quote: fact.quote });
                   setIsUndone(false);
                   void storage.updateConversation(c.matchId, (x) =>
-                    forgetFact(x, fact, at, isWorking),
+                    forgetFact(x, fact, at),
                   );
                 }}
               />

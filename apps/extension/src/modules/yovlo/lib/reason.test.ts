@@ -113,6 +113,20 @@ describe("why this reply", () => {
     expect(readReason(JSON.stringify(other), c, "en")).toBe(other.why);
   });
 
+  it.each([
+    ["en", "Has a dog", "Has a dog and is free", "They have a dog too"],
+    ["ar", "حب القهوة", "انتقال جديد وحب للقهوة", "يحبون القهوة"],
+  ] as const)(
+    "knows a removed one in short or joined words (%s)",
+    (l, text, ...lines) => {
+      const c = chat({ forgotten: [{ text, quote: "zzzz", at: 1 }] });
+      for (const why of lines)
+        expect(readReason(JSON.stringify({ from: "Not yet", why }), c, l)).toBe(
+          "",
+        );
+    },
+  );
+
   it("a reply isn't saved when a fact is removed while it is written", async () => {
     await storage.setSettings({ actions: MODES.autopilot });
     await storage.updateConversations(() => [chat()]);

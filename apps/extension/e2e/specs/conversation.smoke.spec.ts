@@ -172,6 +172,8 @@ for (const [locale, story] of Object.entries(STORIES))
       if (i < 2)
         await expect(button(page, turn.fact)).toBeVisible({ timeout: 40_000 });
       await expect(page.getByText("Has a dog")).toHaveCount(0);
+      // Settled first, then looked at: its colors hold on every reply.
+      await expectNoA11yViolations(page, `turn ${i + 1} ${locale}`);
       await page.screenshot({
         path: info.outputPath(`${locale}-turn-${i + 1}.png`),
       });

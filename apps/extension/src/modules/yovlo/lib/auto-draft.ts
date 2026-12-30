@@ -627,6 +627,8 @@ export const waitsForPlan = (
   const { draft } = c;
   return (
     draft !== undefined &&
+    // Left to the user because of a fact they removed, not because of a plan.
+    !c.forgotten?.some((f) => f.at > draft.at) &&
     actions[own] === "auto" &&
     // A warm chat also waits for "Ask out" with a draft about anything else.
     (draft.kind === "date" || maybeMeeting(c, draft.text)) &&

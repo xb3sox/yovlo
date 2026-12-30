@@ -85,6 +85,10 @@ describe("saidIn", () => {
     ["do you like to go hiking?", "go hiking"],
     ["تحب القهوة؟", "تحب القهوة"],
     ["قهوه دوست ندارم", "قهوه دوست"],
+    ["I'm not sure I love coffee", "I love coffee"],
+    ["القهوة ما أحبها", "القهوة"],
+    ["coffee isn't for me", "coffee"],
+    ["I hate hiking", "hiking"],
   ])("never proves the opposite: %s", (content, quote) => {
     const c = chat({ messages: [{ role: "them", content }] });
     expect(saidIn(c, quote)).toBeUndefined();
@@ -99,6 +103,7 @@ describe("saidIn", () => {
     ["لا توني نقلت هنا", "توني نقلت هنا"],
     ["I love coffee and you?", "love coffee"],
     ["قهوه دوست دارم", "قهوه دوست دارم"],
+    ["توني نقلت هنا ولا أعرف أحد", "نقلت هنا"],
   ])("still hears it in: %s", (content, quote) => {
     const c = chat({ messages: [{ role: "them", content }] });
     expect(saidIn(c, quote)).toBeDefined();
@@ -205,14 +210,21 @@ describe("a fact the user removed", () => {
     expect(removed.draft?.why).toBeUndefined();
   });
 
-  it("takes back a reply Autopilot could have sent", () => {
+  it("leaves a reply Autopilot could have sent to the user", () => {
     const draft = { text: "Coffee?", at: 1, cleared: "x" };
-    const c = chat({ draft });
-    expect(forgetFact(c, COFFEE, 200, true).draft).toBeUndefined();
-    // Paused, nobody would write another: it stays, for the user only.
-    const paused = forgetFact(c, COFFEE, 200, false).draft;
-    expect(paused?.text).toBe("Coffee?");
-    expect(paused?.cleared).toBeUndefined();
+    const left = forgetFact(chat({ draft }), COFFEE).draft;
+    expect(left?.text).toBe("Coffee?");
+    expect(left?.cleared).toBeUndefined();
+  });
+
+  it("stays gone when new notes quote it a little differently", () => {
+    const messages = [
+      { role: "them" as const, content: "I love coffee so much" },
+    ];
+    const c = forgetFact(chat({ messages }), COFFEE, 200);
+    const facts = [{ text: "Coffee lover", quote: "love coffee so much" }];
+    const again = { ...c, insight: { ...c.insight!, facts, at: 300 } };
+    expect(factsOf(again)).toEqual([]);
   });
 
   it("is kept once, however often the save is tried", () => {
