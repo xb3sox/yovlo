@@ -20,6 +20,10 @@ export interface ChatLanguage {
   dialect?: Dialect;
   /** Arabic written in Latin letters ("kifak", "3amel eh"). */
   arabizi?: boolean;
+  /** The user's own accent for this language ("ar-SA"): see `accents.ts`. */
+  accent?: string;
+  /** Written in `accent`'s language, which is not one of `lang`'s. */
+  isOther?: boolean;
 }
 
 const ARABIC_LETTER = /[؀-ۿ]/g;
@@ -340,6 +344,9 @@ const classify = (text: string): ChatLanguage | undefined => {
   return undefined;
 };
 
+/** One text's language, or undefined when its words don't say. */
+export const languageOfText = (text: string) => classify(text)?.lang;
+
 /** How the dialect is named to the model. */
 export const DIALECT_NAME: Record<Dialect, string> = {
   gulf: "Gulf (Saudi/Khaleeji)",
@@ -386,7 +393,8 @@ export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
 
 /** A draft in the wrong language for this chat (small models drift to English). */
 export const wrongLanguage = (text: string, target: ChatLanguage) => {
-  if (!text.trim()) return false;
+  // No word lists for the user's other languages.
+  if (!text.trim() || target.isOther) return false;
   const share = arabicShare(text);
   if (target.lang === "ar") return share < 0.5;
   // A Spanish chat: Arabic, or English words leading (even with a Spanish

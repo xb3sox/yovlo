@@ -65,8 +65,9 @@ bound per draft (rare symbols can exceed 1 token/char; a server-side token
 count would make it exact).
 
 Reasoning models count reasoning tokens as output, so the 512 cap bounds
-those too; if drafts come back empty, lower reasoning effort before raising
-the cap.
+those too. Drafts ask for low effort (`router.ts`; the panel does the same for
+the user's own OpenAI key). The saving is not measured yet, so the rows above
+still assume the full cap. If drafts come back empty, raise the cap.
 
 ## Per-user cost per month
 

@@ -519,14 +519,28 @@ export async function runNetwork(
       { model, messages, ...body },
       timeout,
     );
-  const data = await ask({ temperature }).catch((error: unknown) => {
-    // Newer models (gpt-6) answer 400 to any temperature but their own.
-    if (errorCode(error) === "model" && /temperature/.test(String(error)))
+  const data = await ask(
+    thinks(provider, model) ? { reasoning_effort: "low" } : { temperature },
+  ).catch((error: unknown) => {
+    // A model that doesn't take the option answers 400 and names it.
+    if (
+      errorCode(error) === "model" &&
+      /temperature|reasoning/.test(String(error))
+    )
       return ask({});
     throw error;
   });
   return data.choices?.[0]?.message?.content ?? "";
 }
+
+/**
+ * OpenAI models that think first (gpt-5 and later, o-series). A text message
+ * needs little of it, and it is billed as output. They take no temperature.
+ */
+const thinks = (provider: PresetId, model: string) =>
+  provider === "openai" &&
+  /^(gpt-([5-9]|\d{2,})|o\d)/.test(model) &&
+  !model.includes("chat");
 
 export const authHeaders = (
   provider: PresetId,

@@ -25,6 +25,7 @@ import {
   SelectTrigger,
 } from "@workspace/ui-web/select";
 
+import { ChatAccent } from "~/modules/yovlo/components/panel/accents";
 import {
   AiNotice,
   ChatAi,
@@ -763,7 +764,14 @@ const Suggestion = ({
     mood = picked,
     way = "auto",
     rejected,
-  }: { mood?: Flavor | null; way?: Way; rejected?: string } = {}) => {
+    chat = c,
+  }: {
+    mood?: Flavor | null;
+    way?: Way;
+    rejected?: string;
+    /** With what was just changed here, before it is back from storage. */
+    chat?: Conversation;
+  } = {}) => {
     const mine = ++run.current;
     // On their turn too, the box stays when this is stopped or fails.
     if (c.messages.at(-1)?.role === "me") setWritesMore(true);
@@ -772,7 +780,7 @@ const Suggestion = ({
     setFailed(null);
     try {
       const result = await draftFor(
-        c,
+        chat,
         way,
         undefined,
         true,
@@ -1013,10 +1021,7 @@ const Suggestion = ({
               }}
             >
               <SelectTrigger
-                className={cn(
-                  LINK,
-                  "w-auto gap-1.5 border-0 bg-transparent font-medium shadow-none dark:bg-transparent [&_svg]:!text-current",
-                )}
+                className={cn(LINK, QUIET, "w-auto")}
                 aria-label={`${t("style.flavor")}: ${t(`style.${flavor}`)}`}
                 disabled={busy}
               >
@@ -1030,6 +1035,18 @@ const Suggestion = ({
                 ))}
               </SelectContent>
             </Select>
+            <ChatAccent
+              c={c}
+              disabled={busy}
+              className={cn(LINK, QUIET)}
+              onPick={(accent) => {
+                void storage.updateConversation(c.matchId, (x) => ({
+                  ...x,
+                  accent,
+                }));
+                if (c.draft) void draft({ chat: { ...c, accent } });
+              }}
+            />
             <FreeDraftsLeft className="ms-auto px-2 text-inherit" />
           </InputGroupAddon>
         </InputGroup>
@@ -1166,6 +1183,9 @@ const Versions = ({
 /** A quiet button in the box, on card or on peach. */
 const LINK =
   "h-11 rounded-full px-2 text-sm text-inherit hover:bg-current/10 hover:text-inherit dark:hover:bg-current/10";
+/** A select that reads like the links beside it. */
+const QUIET =
+  "gap-1.5 border-0 bg-transparent font-medium shadow-none dark:bg-transparent [&_svg]:!text-current";
 
 /** Nothing to do here until they answer: who is next, or done. */
 const TheirTurn = ({
