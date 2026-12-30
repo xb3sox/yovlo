@@ -1,4 +1,5 @@
 import { WAY_FLAG, detectFlags } from "./analyze";
+import { knownOf } from "./facts";
 import { looksConfirmed } from "./learn";
 
 import type { Conversation } from "./storage";
@@ -76,7 +77,7 @@ export const bestWay = (
 ): { way: AskWay; why: WayWhy } => {
   const theirs = [
     ...c.messages.filter((m) => m.role === "them").map((m) => m.content),
-    c.insight?.summary ?? "",
+    knownOf(c).summary,
   ].join("\n");
   const named = MENTION.find(([, re]) => re.test(theirs));
   if (named) return { way: named[0], why: "mentioned" };

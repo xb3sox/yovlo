@@ -2,6 +2,7 @@ import { arabicIn } from "./accents";
 import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
+import { hasStaleNotes } from "./facts";
 import { isGif } from "./gif";
 import { hasArabicNotes, isArabicChat } from "./language";
 import { dateReady } from "./learn";
@@ -91,6 +92,7 @@ export const needsInsight = (c: Conversation) =>
   !isUnderage(c) &&
   c.messages.some((m) => m.role === "them") &&
   (!c.insight ||
+    hasStaleNotes(c) ||
     c.messages.length - (c.insight.messages ?? 0) >= REFRESH_AFTER);
 
 /** The settings while YOVLO may work by itself; null when paused, hidden or all off. */
@@ -151,7 +153,7 @@ export const autoDraftTick = async () => {
     // Asking out: the way that suits this match (their hints, what worked).
     const action = actionFor(c);
     const { actions } = settings;
-    const { text, kind, noMeeting, answered, error } = await draftFor(
+    const { text, kind, noMeeting, answered, error, why } = await draftFor(
       c,
       action === "askOut" ? bestWay(c, fresh, settings.askWay).way : "auto",
       undefined,
@@ -189,6 +191,8 @@ export const autoDraftTick = async () => {
       kind,
       undefined,
       noMeeting ? clearedKey(c, text) : undefined,
+      undefined,
+      why,
     );
   }
 };

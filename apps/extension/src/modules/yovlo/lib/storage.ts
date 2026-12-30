@@ -318,12 +318,20 @@ export interface Triage {
   at: number;
 }
 
+/** Something about them, and their very words that say so (`lib/facts.ts`). */
+export interface Fact {
+  text: string;
+  quote: string;
+}
+
 export interface Insight {
   summary: string;
   interests: string[];
   vibe: string;
   dateIdeas: string[];
   redFlags: string[];
+  /** Missing on notes written before facts had their proof. */
+  facts?: Fact[];
   /** Thread length when written: notes refresh as the chat grows. */
   messages?: number;
   at: number;
@@ -356,6 +364,8 @@ export interface Conversation {
   flags?: string[];
   /** AI profile — generated on demand in the panel. */
   insight?: Insight;
+  /** Facts the user removed as wrong: never shown or used again. Local. */
+  forgotten?: (Fact & { at: number })[];
   /** Latest drafted reply — dropped when new messages arrive. */
   draft?: {
     text: string;
@@ -365,6 +375,8 @@ export interface Conversation {
     options?: string[];
     /** What earlier tries wrote for this same moment, oldest first. */
     past?: string[];
+    /** What in the chat `text` and `options` build on, for the user. Local. */
+    why?: string;
     /** The text and chat the model cleared of meeting (`clearedKey`). Local. */
     cleared?: string;
   };
@@ -911,11 +923,12 @@ export const storage = {
     options?: string[],
     cleared?: string,
     past?: string[],
+    why?: string,
   ) => {
     const at = Date.now(); // once, so a retried write stays the same
     return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at, kind, options, cleared, past } }
+        ? { ...c, draft: { text, at, kind, options, cleared, past, why } }
         : c,
     );
   },

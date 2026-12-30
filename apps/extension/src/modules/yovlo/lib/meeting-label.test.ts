@@ -296,8 +296,13 @@ describe("the model's own word on meeting", () => {
   it("waits on drafts from Copilot or an older version", async () => {
     const c = await draftWith(ORDINARY, undefined, MODES.copilot);
     const { system, prompt } = vi.mocked(chatResult).mock.calls[0]![0];
-    expect(system + prompt).not.toMatch(/JSON|"meeting"/);
+    expect(system + prompt).not.toMatch(/"meeting"/);
     expect(send(c)).toEqual([null, null]);
+    // A label nobody asked for clears nothing.
+    const labeled = answer(ORDINARY, "no");
+    const other = await draftWith(labeled, undefined, MODES.copilot);
+    expect(other.draft?.text).toBe(ORDINARY);
+    expect(other.draft?.cleared).toBeUndefined();
     expect(waitsForPlan(c, autopilot)).toBe(true);
     expect(waitsForPlan(c, { ...autopilot, actions: MODES.copilot })).toBe(
       false,

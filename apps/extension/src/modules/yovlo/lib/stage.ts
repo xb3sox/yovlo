@@ -1,4 +1,5 @@
-import { dateReadiness } from "./learn";
+import { dateReadiness, dateReady } from "./learn";
+import { yourTurn } from "./your-turn";
 
 import type { Conversation } from "./storage";
 
@@ -49,3 +50,34 @@ export const aimOf = (c: Conversation, now = Date.now()) =>
   ]
     .filter(Boolean)
     .join(" ");
+
+/** What to do next in this chat, in a word or three (`chat.step`). */
+export type NextStep =
+  | "open"
+  | "time"
+  | "askOut"
+  | "revive"
+  | "common"
+  | "know"
+  | "light";
+
+/**
+ * The aim of the next reply, for the user to see: from the same rules the
+ * draft follows, so the two never disagree. None while it is their match's
+ * turn, or when the chat is not one to push.
+ */
+export const nextStep = (
+  c: Conversation,
+  now = Date.now(),
+): NextStep | null => {
+  if (c.flags?.length || yourTurn(c) || c.date?.stage === "confirmed")
+    return null;
+  if (!c.messages.length) return c.preview ? null : "open";
+  if (c.triage?.category === "stale") return "revive";
+  if (c.messages.at(-1)?.role !== "them") return null;
+  if (c.date) return "time";
+  if (dateReady(c, now)) return "askOut";
+  return ({ start: "common", warm: "know", fading: "light" } as const)[
+    stageOf(c, now)
+  ];
+};
