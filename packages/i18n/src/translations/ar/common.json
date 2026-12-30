@@ -29,8 +29,6 @@
   "remove": "إزالة",
   "update": "تحديث",
   "reset": "إعادة تعيين",
-  "resources": "الموارد",
-  "or": "أو",
   "more": "المزيد",
   "close": "إغلاق",
   "toggle": "تبديل",
@@ -57,7 +55,6 @@
   "feedback": "الملاحظات",
   "dashboard": "لوحة التحكم",
   "enabled": "مفعّل",
-  "notEnabled": "غير مفعّل",
   "disabled": "معطّل",
   "platform": "المنصة",
   "account": "الحساب",
@@ -88,9 +85,7 @@
   "member": "العضو",
   "admin": "المشرف",
   "owner": "المالك",
-  "filter": "تصفية",
   "you": "أنت",
-  "allRoles": "جميع الأدوار",
   "date": "التاريخ",
   "role": "الدور",
   "joinedAt": "تاريخ الانضمام",
@@ -143,7 +138,6 @@
   "disconnect": "إلغاء الربط",
   "usage": "الاستخدام",
   "plan": "الخطة",
-  "plans": "الخطط",
   "delete": "حذف",
   "invite": "دعوة",
   "search": "بحث",
@@ -154,15 +148,11 @@
   "actions": "الإجراءات",
   "organizations": "المؤسسات",
   "avatar": "الصورة الرمزية",
-  "learnMore": "اعرف المزيد",
   "upgrade": "الترقية",
   "updatedAt": "تاريخ التحديث",
-  "visitors": "الزوار",
   "web": "الويب",
-  "desktop": "سطح المكتب",
   "mobile": "الجوال",
   "other": "أخرى",
-  "views": "المشاهدات",
   "users": "المستخدمون",
   "customers": "العملاء",
   "lastDays_zero": "آخر {{count}} يوم",
@@ -178,10 +168,8 @@
   "lastMonths_many": "آخر {{count}} شهرًا",
   "lastMonths_other": "آخر {{count}} شهر",
   "selectMonth": "اختر الشهر",
-  "seeRoadmap": "شاهد خارطة الطريق",
   "general": "عام",
   "notifications": "الإشعارات",
-  "organizationBilling": "فواتير المؤسسة",
   "onBehalfOf": "بالنيابة عن",
   "seat_zero": "مقعد",
   "seat_one": "مقعد",
@@ -221,7 +209,6 @@
   "language": {
     "label": "اللغة",
     "description": "اختر لغتك.",
-    "info": "يغيّر لغة الموقع فقط، لا المتصفح.",
     "change": "تغيير اللغة"
   },
   "theme": {
@@ -229,7 +216,6 @@
     "toggle": "التبديل بين الفاتح والداكن",
     "customization": {
       "title": "التخصيص",
-      "label": "تخصيص المظهر",
       "description": "اختر نمطًا ولونًا."
     },
     "color": {
@@ -251,12 +237,7 @@
       "dark": "داكن"
     },
     "radius": {
-      "label": "الاستدارة",
-      "none": "بدون",
-      "small": "صغير",
-      "medium": "متوسط",
-      "large": "كبير",
-      "full": "كامل"
+      "label": "الاستدارة"
     },
     "font": {
       "label": "الخط",
@@ -269,7 +250,6 @@
   "message": "الرسالة",
   "email": "البريد الإلكتروني",
   "skip": "تخطي",
-  "finish": "إنهاء",
   "two-factor": "المصادقة الثنائية",
   "error": {
     "label": "خطأ",
@@ -293,7 +273,6 @@
   },
   "goBackHome": "العودة إلى الرئيسية",
   "today": "اليوم",
-  "discover": "استكشاف",
   "conversations": "المحادثات",
   "dates": "المواعيد",
   "yovlo": "YOVLO",

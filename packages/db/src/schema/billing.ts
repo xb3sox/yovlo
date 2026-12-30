@@ -129,12 +129,9 @@ export const updateOrderSchema = createUpdateSchema(order);
 
 export type SelectCustomer = z.infer<typeof selectCustomerSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
-export type UpdateCustomer = z.infer<typeof updateCustomerSchema>;
 
 export type SelectSubscription = z.infer<typeof selectSubscriptionSchema>;
 export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
-export type UpdateSubscription = z.infer<typeof updateSubscriptionSchema>;
 
 export type SelectOrder = z.infer<typeof selectOrderSchema>;
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
-export type UpdateOrder = z.infer<typeof updateOrderSchema>;

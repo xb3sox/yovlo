@@ -40,8 +40,6 @@ export const getMembersResponseSchema = z.object({
   total: z.number(),
 });
 
-export type GetMembersResponse = z.infer<typeof getMembersResponseSchema>;
-
 export const getInvitationsInputSchema = offsetPaginationSchema.extend({
   sort: sortQuerySchema.optional(),
   email: z.string().optional(),
@@ -67,7 +65,3 @@ export const getInvitationsResponseSchema = z.object({
   ),
   total: z.number(),
 });
-
-export type GetInvitationsResponse = z.infer<
-  typeof getInvitationsResponseSchema
->;

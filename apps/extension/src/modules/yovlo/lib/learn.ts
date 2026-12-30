@@ -215,8 +215,10 @@ const HOUR = 3_600_000;
 /** Their reply must be this fresh, and have come this fast, to ask them out. */
 const FRESH = 48 * HOUR;
 
-const timeOf = (m?: Message) => (m?.sentAt ? Date.parse(m.sentAt) : Number.NaN);
-const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+export const timeOf = (m?: Message) =>
+  m?.sentAt ? Date.parse(m.sentAt) : Number.NaN;
+export const words = (text: string) =>
+  text.trim().split(/\s+/).filter(Boolean).length;
 
 /** Why now is (or isn't) the moment to ask out. Only "ready" is a yes. */
 export type DateReadiness =

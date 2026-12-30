@@ -11,5 +11,3 @@ export const waitlistSchema = z.object({
 export const unsubscribeSchema = z.object({
   token: z.uuid(),
 });
-
-export type WaitlistInput = z.infer<typeof waitlistSchema>;

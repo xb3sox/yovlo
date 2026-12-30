@@ -50,7 +50,6 @@
   "currentBillingCycle": "دورة الفوترة الحالية",
   "comingLater": "يتوفر لاحقًا",
   "subscribe": "اشترك الآن",
-  "updatePlan": "تحديث الخطة",
   "getLifetimeAccess": "احصل على وصول مدى الحياة",
   "trial": {
     "label": "تجربة مجانية",
@@ -99,7 +98,6 @@
     "checkoutRetrieve": "حدث خطأ أثناء استرداد جلسة الدفع.",
     "portal": "حدث خطأ أثناء الحصول على رابط البوابة.",
     "invalidProvider": "مزود الفوترة غير صالح!",
-    "lemonSqueezy": "خطأ داخلي في واجهة برمجة تطبيقات Lemon Squeezy!",
     "variantNotFound": "المتغير غير موجود!",
     "priceNotFound": "السعر غير موجود!",
     "customerNotFound": "العميل غير موجود!",
