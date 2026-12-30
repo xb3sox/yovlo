@@ -1,6 +1,7 @@
 import {
   chatLanguage,
   detectDialect,
+  otherLanguage,
   otherLanguageOf,
   textLanguage,
 } from "./language";
@@ -127,12 +128,13 @@ export const spokenLanguage = (
   { locale, accents }: Pick<Settings, "locale" | "accents">,
 ): ChatLanguage => {
   const language = chatLanguage(c, locale);
+  const theirs = c.messages
+    .filter((m) => m.role === "them")
+    .map((m) => m.content);
+  // A chat in Arabizi: only their latest message can say otherwise.
   const other = language.arabizi
-    ? undefined
-    : otherLanguageOf(
-        c.messages.filter((m) => m.role === "them").map((m) => m.content),
-        othersIn(accents),
-      );
+    ? otherLanguage(theirs.at(-1) ?? "", [])
+    : otherLanguageOf(theirs, othersIn(accents));
   // Not on the user's list: followed all the same, in no accent.
   if (other)
     return {

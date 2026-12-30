@@ -178,6 +178,10 @@ export const autoDraftTick = async () => {
     // Written in the accent the user has just changed: the next look redoes it.
     const { accents } = await storage.getSettings();
     if (arabicIn(accents) !== arabicIn(settings.accents)) continue;
+    const now = (await storage.getConversations()).find(
+      (x) => x.matchId === c.matchId,
+    );
+    if (now?.accent !== c.accent) continue;
     await storage.setDraft(
       c.matchId,
       text,

@@ -16,8 +16,12 @@ const ALPHABETS: Array<[string, RegExp]> = [
 ];
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const UKRAINIAN = /[іїєґ]/i;
-/** Letters Arabic never has. Persian ones don't tell: Arabs type them too. */
-const URDU = /[ٹڈڑےں]/g;
+/** Letters neither Arabic nor Persian has. */
+const URDU = /[ٹڈڑےںہ]/g;
+/** Persian letters. They don't tell alone: Arabs type them too ("شلونک"). */
+export const PERSIAN = /[یکپچژگ]/;
+/** Letters Persian and Urdu type another way. */
+export const ARABIC_ONLY = /[يكةى]/;
 const VIETNAMESE = /[đơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/gi;
 
 /**
@@ -26,10 +30,10 @@ const VIETNAMESE = /[đơưạảấầẩẫậắằẳẵặẹẻẽếề�
  */
 const WORDS: Array<[string, Set<string>]> = Object.entries({
   fr: "je tu c'est cest j'ai jai t'es suis moi toi avec pour mais une des ce soir oui très bien aussi quoi fais fait vous nous est pas tout coucou salut merci mon et qui trop demain plus dans sur ça j'aime t'as sais veux aujourd'hui",
-  de: "ich du nicht und ist das ein eine bin bist mir mich dir auch aber wie was machst machen hast wo kommst geht geht's gehts heute morgen ja mit auf noch schon habe hab gerade sehr nur wir nach dann wenn mein dein kein für zum klingt gut gerne klar uns wochenende musik",
-  pt: "você vc não nao eu tá está como sim oi tudo bem bom dia uma muito também tambem estou tô com isso hoje obrigado obrigada minha meu fazendo vendo gosto legal kkk kkkk pra agora um filme são então",
-  it: "ciao sono non che come va sto sei anche con il mio mia di per cosa bene grazie molto più questo stasera domani ho hai tutto della gatto guardando perché sì ma allora quando",
-  nl: "ik je niet een het van jij wat hoe is was we weekend gaat ook maar leuk wel nog met heb goed vandaag morgen lekker dat zo mijn voor kijk doe",
+  de: "ich du nicht und ist das ein eine bin bist mir mich dir auch aber wie was war machst machen hast wo kommst geht geht's gehts heute morgen ja mit auf noch schon habe hab gerade sehr nur wir nach dann wenn mein dein kein für zum klingt gut gerne klar uns wochenende musik",
+  pt: "você vc não nao eu tá está como sim oi tudo bem bom dia uma muito também tambem estou tô com isso hoje obrigado obrigada minha meu fazendo vendo gosto legal kkk kkkk pra agora um filme são então amanhã que tal te vamos algo",
+  it: "ciao sono non come va sto sei anche con il mio per cosa bene grazie molto più questo stasera domani ho hai tutto della gatto guardando perché sì allora quando tu te lo",
+  nl: "ik je niet een het van jij wat hoe was weekend gaat ook maar leuk wel nog met heb goed vandaag morgen lekker dat zo mijn voor kijk doe",
   tr: "sen bir çok ve için iyi merhaba selam değil var yok evet hayır gibi bugün akşam yapıyorsun şimdi da nasılsın ben evdeyim seni bana çünkü",
   pl: "nie jest co jak się sie dziś dzis tak czy mam jestem ale bardzo tylko cześć czesc dobrze może moze też już juz mnie dla",
   sv: "jag och inte är det att vad hur med som bra idag på också ocksa mig dig hej har skulle kanske lite varit",
@@ -39,8 +43,11 @@ const WORDS: Array<[string, Set<string>]> = Object.entries({
   fa: "خوبی چطوری کجایی کجا چیکار است هستی هستم امشب مرسی خیلی برای میشه نمیشه چطور دوست چرا دیگه الان",
 }).map(([language, words]) => [language, new Set(words.split(" "))]);
 
+const BEYOND_LATIN = /[\u0250-\uFFFF]/;
+
 /** The language whose alphabet the text is written in, for most of it. */
 const byAlphabet = (text: string): string | undefined => {
+  if (!BEYOND_LATIN.test(text)) return undefined;
   if ((text.match(URDU)?.length ?? 0) > 1) return "ur";
   if ((text.match(VIETNAMESE)?.length ?? 0) > 1) return "vi";
   const letters = text.match(/\p{L}/gu)?.length ?? 0;

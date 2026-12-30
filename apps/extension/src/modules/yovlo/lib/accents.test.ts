@@ -187,6 +187,8 @@ describe("spokenLanguage", () => {
     "di ma helwa",
     "ma di 7aga 3adia",
     "hoe was that a weekend",
+    "che, va con papas?",
+    "is the van gogh museum where we met?",
   ])("does not take this for another language: %s", (text) => {
     const c = chat([["them", text]]);
     expect(spokenLanguage(c, settings).isOther).toBeUndefined();
@@ -217,6 +219,68 @@ describe("spokenLanguage", () => {
     expect(wrongLanguage("وش تسوي الليلة يا قمر", into("fa"))).toBe(true);
     expect(wrongLanguage("امشب چیکار می‌کنی؟", into("fa"))).toBe(false);
     expect(wrongLanguage("hola guapa, que haces hoy?", into("pt"))).toBe(true);
+  });
+
+  it.each([
+    ["nl", "how was your weekend? what are you up to"],
+    ["de", "that was so good haha"],
+    ["it", "come over tonight, what are you up to"],
+    ["fr", "what are you up to? plus how was dinner"],
+    ["fr", "jaja y tu que haces hoy?"],
+    ["pt", "hola guapa, como estas? que haces hoy"],
+    ["fa", "hey what are you doing tonight?"],
+    ["fa", "شو عم تعمل هلق"],
+    ["fa", "شلونک اليوم"],
+  ])("rejects a draft that is not %s: %s", (accent, text) => {
+    expect(wrongLanguage(text, into(accent))).toBe(true);
+  });
+
+  it.each([
+    ["it", "me lo dici tu"],
+    ["it", "te lo dico dopo"],
+    ["pt", "que tal amanhã?"],
+    ["pt", "te conto amanhã, vamos?"],
+    ["pt", "vamos tomar algo?"],
+    ["nl", "hey hoe is het?"],
+    ["fa", "سلام چطوری؟"],
+    ["ur", "تم کیا کر رہے ہو"],
+  ])("accepts a draft in %s: %s", (accent, text) => {
+    expect(wrongLanguage(text, into(accent))).toBe(false);
+  });
+
+  it.each([
+    ["fa-IR", "سلام چطوری؟"],
+    ["fa-IR", "فیلم دوست داری؟"],
+    ["fa-IR", "امشب بریم سینما؟"],
+    ["ur-PK", "کیا حال ہے؟"],
+    ["ur-PK", "تم کیا کر رہے ہو"],
+  ])("answers in the user's %s: %s", (accent, text) => {
+    const accents = ["ar-SA", accent];
+    const c = chat([["them", text]]);
+    expect(spokenLanguage(c, { locale: "en", accents }).accent).toBe(accent);
+  });
+
+  it.each(["شلونک", "السلام علیکم", "هلا والله کیفک", "كيف حالك"])(
+    "keeps Arabic Arabic beside Persian: %s",
+    (text) => {
+      const accents = ["ar-SA", "fa-IR"];
+      const c = chat([["them", text]]);
+      expect(spokenLanguage(c, { locale: "en", accents }).accent).toBe("ar-SA");
+    },
+  );
+
+  it.each([
+    ["yalla habibi", "ich bin noch nicht zu Hause", "de-DE"],
+    ["je sais pas trop mais toi", "I'm at work", "en-GB"],
+    ["je sais pas trop mais toi", "sorry my french sucks, english?", "en-GB"],
+    ["je sais pas trop mais toi", "ok haha", "fr-FR"],
+  ])("follows the latest message: %s / %s", (before, now, accent) => {
+    const accents = ["en-GB", "de-DE", "fr-FR"];
+    const c = chat([
+      ["them", before],
+      ["them", now],
+    ]);
+    expect(spokenLanguage(c, { locale: "en", accents }).accent).toBe(accent);
   });
 
   it("catches a draft in the wrong language there too", () => {
@@ -378,6 +442,41 @@ describe("after the user starts over or edits the list", () => {
     expect(learnStyle([german], { lang: "en", others })).toBeNull();
     expect(learnStyle([german], { lang: "it", others })).toBeNull();
     expect(learnStyle([german], { lang: "de", others })?.sample).toBe(5);
+  });
+
+  it("learns Persian as Persian, Arabizi never as Italian", () => {
+    const mine = (texts: string[]) => [
+      chat(texts.map((text) => ["me", text] as ["me", string])),
+    ];
+    const persian = mine([
+      "سلام چطوری؟",
+      "فیلم دوست داری؟",
+      "امشب بریم سینما؟",
+      "کجایی؟",
+      "چه خبر؟",
+    ]);
+    const others = ["fa", "it"];
+    expect(learnStyle(persian, { lang: "ar", others })).toBeNull();
+    expect(learnStyle(persian, { lang: "fa", others })?.sample).toBe(5);
+    const arabizi = mine([
+      "ma di helwa",
+      "ma tensa di",
+      "tab di ma",
+      "di helwa awi",
+      "ma badi rou7",
+    ]);
+    expect(learnStyle(arabizi, { lang: "it", others })).toBeNull();
+  });
+
+  it("keeps a short German opener out of the English prompt", () => {
+    const german = chat([
+      ["me", "Grüße aus Köln"],
+      ["them", "ich komme auch von hier, wie geht's?"],
+      ["me", "ich bin gerade nicht da"],
+    ]);
+    const others = ["de"];
+    expect(memoryPrompt([german], "en", { others })).not.toContain("Köln");
+    expect(memoryPrompt([german], "de", { others })).toContain("Köln");
   });
 
   it("changes nothing for someone who added no language", () => {

@@ -102,6 +102,17 @@ const ownChats = (conversations: Conversation[], since = 0) =>
         .filter(Boolean),
     );
 
+/** The user's own messages in the lesson's language, chat by chat. */
+const lessonChats = (conversations: Conversation[], lesson: Lesson) => {
+  const { others = [], since } = lesson;
+  return ownChats(conversations, since).map((texts) => {
+    const around = others.length
+      ? otherLanguage(texts.slice(-20).join("\n"), others)
+      : undefined;
+    return texts.filter((text) => fits(text, lesson, around));
+  });
+};
+
 /** How far back a style goes: it changes as the user's writing does. */
 const RECENT = 300;
 
@@ -109,13 +120,7 @@ export const learnStyle = (
   conversations: Conversation[],
   lesson: Lesson = {},
 ): Style | null => {
-  const { others = [], since } = lesson;
-  const chats = ownChats(conversations, since).map((texts) => {
-    const around = others.length
-      ? otherLanguage(texts.slice(-20).join("\n"), others)
-      : undefined;
-    return texts.filter((text) => fits(text, lesson, around));
-  });
+  const chats = lessonChats(conversations, lesson);
   const mine = chats.flat().slice(-RECENT);
 
   if (mine.length < 5) {
@@ -213,7 +218,13 @@ export const memoryPrompt = (
   const openers = learnOpeners(
     all.filter((c) => !rest.since || (timeOf(c.messages[0]) || 0) > rest.since),
   );
-  const sameLanguage = (text: string) => fits(text, lesson);
+  // A short text's language is its chat's, so look it up there.
+  const known =
+    lang && rest.others?.length
+      ? new Set(lessonChats(all, lesson).flat())
+      : undefined;
+  const sameLanguage = (text: string) =>
+    known ? known.has(text.trim()) : fits(text, lesson);
   const examples = style?.examples.filter(sameLanguage) ?? [];
   // Each line once: the same one three times makes its topic the topic.
   const winners = openers.winners.filter(
