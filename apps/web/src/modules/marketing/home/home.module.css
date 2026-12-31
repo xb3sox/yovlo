@@ -349,6 +349,7 @@
 .under {
   margin-block-start: 10px;
   font-size: clamp(14.5px, 1vw, 18px);
+  text-wrap: balance;
 }
 .legal {
   margin-block-start: clamp(8px, 1.8svh, 18px);
@@ -1084,12 +1085,6 @@
   font-size: clamp(17px, 1.5vw, 22px);
   line-height: 1.4;
 }
-.step span {
-  display: block;
-  margin-block-start: 2px;
-  font-size: 15.5px;
-  line-height: 1.55;
-}
 .play {
   align-self: center;
   display: grid;
@@ -1714,9 +1709,6 @@
   .caption {
     display: block;
     grid-column: 1 / -1;
-  }
-  .caption span {
-    font-size: 16px;
   }
   .voice .title,
   .close .title {

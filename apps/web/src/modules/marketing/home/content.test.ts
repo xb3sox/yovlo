@@ -60,7 +60,6 @@ const homeKeys = [
   "pricingSummary.title",
   "pricingSummary.body",
   "pricingSummary.free",
-  "pricingSummary.later",
   "pricingSummary.link",
   "cta.description",
   "cta.draft",
@@ -170,7 +169,10 @@ describe("home page content", () => {
   it("never claims an automatic send for an invitation", () => {
     const step = (mode: string) =>
       flatten(lookup(marketing("en"), `landing.live.steps.${mode}.agree`));
-    expect(step("auto").join(" ")).toMatch(/You send.*Autopilot never sends/);
+    expect(step("auto").join(" ")).toMatch(/You send the invite/);
+    expect(lookup(marketing("en"), "landing.live.risk")).toMatch(
+      /Autopilot never sends an invite/,
+    );
     expect(step("you").join(" ")).not.toMatch(/automatically|on its own/i);
   });
 
@@ -212,8 +214,12 @@ describe("home page content", () => {
       ...missing(lookup(tree, "landing.live.title"), true),
       ...missing(lookup(tree, "landing.live.you"), false),
       ...missing(lookup(tree, "landing.live.auto"), false),
-      ...["10", "0", "20"].flatMap((number) => missing(number, false)),
     ]).toEqual([]);
+    // Numbers are 0-9 in both languages, so both use the English shapes.
+    for (const number of ["10", "0", "20"]) {
+      expect(words.en).toHaveProperty([`black ${number}`]);
+      expect(words.ar).not.toHaveProperty([`black ${number}`]);
+    }
     expect(
       heroWords[l].map((line) =>
         line

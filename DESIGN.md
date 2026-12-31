@@ -153,7 +153,7 @@ Every part of the story is a speech bubble, and one hand-drawn line runs through
 
 1. **Hero:** a peach message nobody has sent. One line, one sentence, one primary button, and a real Send:
    the bubble turns ink and gets an answer. Nothing leaves the page.
-2. **Why chats die:** four stacked cards, each a real object with what is missing drawn on it.
+2. **Why chats die:** four stacked cards, each a real object with what is missing drawn on it, a title and one short line.
 3. **Live window:** one chat from their message to a date, with a switch between "You send" and Autopilot.
    It says that the people are AI-made and the chats made up, and on Autopilot also its limits and the risk.
 4. **Voice:** one invitation in four accents. It changes only when picked.

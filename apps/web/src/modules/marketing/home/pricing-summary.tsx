@@ -22,15 +22,11 @@ export const PricingSummary = async () => {
     >
       <p>{t("marketing:pricingSummary.body")}</p>
       <p>{t("marketing:pricingSummary.free")}</p>
-      {isPlusOnSale() ? (
+      {isPlusOnSale() && (
         <p>
           <b>{t("billing:plan.premium.name")}</b>{" "}
           {t("billing:plan.premium.short")}{" "}
           {t("billing:plan.premium.description")}
-        </p>
-      ) : (
-        <p className="text-muted-foreground">
-          {t("marketing:pricingSummary.later")}
         </p>
       )}
       <TurboLink href={pathsConfig.marketing.pricing} className={textLink}>
