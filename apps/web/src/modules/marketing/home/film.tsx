@@ -19,10 +19,7 @@ import s from "./home.module.css";
 import type { FilmFrame, FilmMode, FilmScene, FilmWords } from "./film-script";
 import type { CSSProperties, ReactNode } from "react";
 
-type StepText = Record<
-  (typeof filmSteps)[number],
-  { title: string; body: string }
->;
+type StepText = Record<(typeof filmSteps)[number], string>;
 
 interface FilmProps {
   words: FilmWords;
@@ -182,7 +179,7 @@ export const Film = ({
             onClick={() => open(i)}
           >
             <i />
-            <b>{steps[mode][key].title}</b> <span>{steps[mode][key].body}</span>
+            <b>{steps[mode][key]}</b>
           </button>
         ))}
         <button
@@ -194,8 +191,7 @@ export const Film = ({
           {isPaused ? <Icons.Play /> : <Icons.Pause />}
         </button>
         <p aria-hidden="true" className={s.caption}>
-          <b>{steps[mode][filmSteps[step] ?? "write"].title}</b>
-          <span>{steps[mode][filmSteps[step] ?? "write"].body}</span>
+          <b>{steps[mode][filmSteps[step] ?? "write"]}</b>
         </p>
       </div>
       <p className={s.fine}>

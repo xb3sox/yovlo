@@ -322,6 +322,14 @@ test("a phone at rest shows the date that was set", async ({ page }) => {
   }).toPass({ timeout: 5_000 });
 });
 
+test("Arabic draws its big numbers as 0-9", async ({ page }) => {
+  await page.goto("/ar");
+  await expect(page.locator("#safety p svg use")).toHaveAttribute(
+    "href",
+    /words-en\.svg#/,
+  );
+});
+
 test("an accent changes only when it is picked", async ({ page }) => {
   await page.goto("/");
   await dismissPreviewConsent(page);
