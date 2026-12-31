@@ -277,6 +277,51 @@ test("the demo plays, stops and switches to Autopilot", async ({ page }) => {
   await expect(how.getByText(/the chats are made up/)).toBeVisible();
 });
 
+test("a pause holds everything in the demo", async ({ page }) => {
+  await page.goto("/");
+  await dismissPreviewConsent(page);
+  const how = page.locator("#how");
+  const stage = how.locator("[data-part=stage]");
+  await stage.scrollIntoViewIfNeeded();
+  await how.getByRole("button", { name: /^YOVLO drafts/ }).click();
+  await expect(stage).toContainText("Draft, not sent");
+  await how.getByRole("button", { name: "Pause the demo" }).click();
+  await expect(
+    how.getByRole("button", { name: "Play the demo" }),
+  ).toBeVisible();
+  const moving = () =>
+    stage.evaluate(
+      (el) =>
+        [el, el.nextElementSibling]
+          .flatMap((part) => part?.getAnimations({ subtree: true }) ?? [])
+          .filter(({ playState }) => playState === "running").length,
+    );
+  await expect.poll(moving).toBe(0);
+  const held = await stage.innerText();
+  await page.waitForTimeout(3_000); // longer than any frame it could be in
+  expect(await stage.innerText()).toBe(held);
+  await how.getByRole("button", { name: "Play the demo" }).click();
+  await expect(stage).not.toContainText("Draft, not sent", { timeout: 15_000 });
+});
+
+test("a phone at rest shows the date that was set", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await dismissPreviewConsent(page);
+  const how = page.locator("#how");
+  const stage = how.locator("[data-part=stage]");
+  await how.getByRole("button", { name: /^You both agree/ }).click();
+  await expect(async () => {
+    const window = await stage.boundingBox();
+    const date = await stage.locator("[data-at=confirm]").boundingBox();
+    if (!window || !date) throw new Error("No date in the demo");
+    expect(date.x).toBeGreaterThanOrEqual(window.x);
+    expect(date.x + date.width).toBeLessThanOrEqual(window.x + window.width);
+    expect(date.y + date.height).toBeLessThanOrEqual(window.y + window.height);
+  }).toPass({ timeout: 5_000 });
+});
+
 test("an accent changes only when it is picked", async ({ page }) => {
   await page.goto("/");
   await dismissPreviewConsent(page);

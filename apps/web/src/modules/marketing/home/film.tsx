@@ -62,6 +62,9 @@ export const Film = ({
     () => false,
   );
   const stageRef = useRef<HTMLDivElement>(null);
+  const stepsRef = useRef<HTMLDivElement>(null);
+  /** What a paused frame has left. */
+  const rest = useRef<{ frame: FilmFrame; ms: number }>(undefined);
   const film = useMemo(() => makeFilm(mode, words), [mode, words]);
   const frames = film[step] ?? [];
   const last = frames.length - 1;
@@ -82,6 +85,8 @@ export const Film = ({
 
   useEffect(() => {
     if (!isPlaying || !frame) return;
+    const ms = rest.current?.frame === frame ? rest.current.ms : frame.ms;
+    const start = performance.now();
     const timer = setTimeout(
       () =>
         setPlace(
@@ -89,10 +94,31 @@ export const Film = ({
             ? { step, at: index + 1 }
             : { step: (step + 1) % filmSteps.length, at: 0 },
         ),
-      frame.ms,
+      ms,
     );
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      rest.current = { frame, ms: ms - (performance.now() - start) };
+    };
   }, [frame, index, isPlaying, last, step]);
+
+  // A pause holds everything that moves, not only the next frame. The steps'
+  // words finish their short fade: half faded they are hard to read.
+  const isHeld = isPaused && !isCalm;
+  useEffect(() => {
+    if (!isHeld) return;
+    const moving = [
+      stageRef.current,
+      ...(stepsRef.current?.querySelectorAll("button > i") ?? []),
+    ]
+      .flatMap((part) => part?.getAnimations({ subtree: true }) ?? [])
+      .filter(({ playState }) => playState === "running");
+    for (const animation of moving) animation.pause();
+    return () => {
+      for (const animation of moving)
+        if (animation.playState === "paused") animation.play();
+    };
+  }, [isHeld]);
 
   if (!frame) return null;
   const open = (next: number) => {
@@ -145,7 +171,7 @@ export const Film = ({
         <World scene={frame.scene} words={words} />
       </div>
 
-      <div className={s.steps}>
+      <div ref={stepsRef} className={s.steps}>
         {filmSteps.map((key, i) => (
           <button
             key={key}
@@ -209,20 +235,23 @@ const World = ({ scene, words }: { scene: FilmScene; words: FilmWords }) => {
   const linesRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const slotTop = useRef(0);
-  const { view, cursor, lines, draft } = scene;
+  const { view, cursor, lines, draft, plan } = scene;
+  // Phones show one column: a date that is set stays in view.
+  const column =
+    view === "panel" || (view === "all" && plan) ? "panel" : "chat";
 
   useLayoutEffect(() => {
     const world = worldRef.current;
     const stage = world?.parentElement;
     if (!world || !stage) return;
     const look = () => {
-      world.style.transform = cameraOf(stage, world, view);
+      world.style.transform = cameraOf(stage, world, view, column);
     };
     const observer = new ResizeObserver(look);
     observer.observe(stage);
     look();
     return () => observer.disconnect();
-  }, [view]);
+  }, [view, column]);
 
   useLayoutEffect(() => {
     const world = worldRef.current;
@@ -451,10 +480,9 @@ const cameraOf = (
   stage: HTMLElement,
   world: HTMLElement,
   view: FilmScene["view"],
+  column: "chat" | "panel",
 ) => {
-  const col = world.querySelector(
-    `[data-col=${view === "panel" ? "panel" : "chat"}]`,
-  );
+  const col = world.querySelector(`[data-col=${column}]`);
   if (!(col instanceof HTMLElement)) return "";
   const { clientWidth: sw, clientHeight: sh } = stage;
   const { offsetWidth: W, offsetHeight: H } = world;
