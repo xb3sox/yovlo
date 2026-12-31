@@ -1,8 +1,8 @@
 import { askStats } from "./ask";
-import { learnOpeners, learnStyle } from "./learn";
+import { learnOpeners, learnStyle, timeOf, words } from "./learn";
 
 import type { AskWay } from "./ask";
-import type { Conversation, Message } from "./storage";
+import type { Conversation } from "./storage";
 
 /**
  * What the user does well and what holds them back, read from their own
@@ -34,9 +34,6 @@ export interface CoachNote {
 }
 
 const HOUR = 3_600_000;
-const time = (m?: Message) => (m?.sentAt ? Date.parse(m.sentAt) : Number.NaN);
-const wordsIn = (text: string) =>
-  text.trim().split(/\s+/).filter(Boolean).length;
 const median = (list: number[]) => {
   const sorted = list.toSorted((a, b) => a - b);
   return sorted.length ? sorted[Math.floor(sorted.length / 2)]! : Number.NaN;
@@ -52,7 +49,7 @@ const replyGaps = (conversations: Conversation[]) =>
   conversations.flatMap((c) =>
     c.messages.flatMap((m, i) => {
       const before = c.messages[i - 1];
-      const gap = time(m) - time(before);
+      const gap = timeOf(m) - timeOf(before);
       return m.role === "me" && before?.role === "them" && gap >= 0
         ? [gap]
         : [];
@@ -93,10 +90,10 @@ export const coach = (conversations: Conversation[]): CoachNote[] => {
 
   // Writing much more than the match does reads as trying too hard.
   const mine = talked.flatMap((c) =>
-    c.messages.filter((m) => m.role === "me").map((m) => wordsIn(m.content)),
+    c.messages.filter((m) => m.role === "me").map((m) => words(m.content)),
   );
   const theirs = talked.flatMap((c) =>
-    c.messages.filter((m) => m.role === "them").map((m) => wordsIn(m.content)),
+    c.messages.filter((m) => m.role === "them").map((m) => words(m.content)),
   );
   if (mine.length >= 10 && theirs.length >= 10) {
     const ratio =

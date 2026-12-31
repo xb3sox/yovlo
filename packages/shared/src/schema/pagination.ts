@@ -5,11 +5,7 @@ export const offsetPaginationSchema = z.object({
   perPage: z.coerce.number().int().positive().max(100).default(10),
 });
 
-export type OffsetPaginationPayload = z.infer<typeof offsetPaginationSchema>;
-
 export const cursorPaginationSchema = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().positive().max(100).default(10),
 });
-
-export type CursorPaginationPayload = z.infer<typeof cursorPaginationSchema>;

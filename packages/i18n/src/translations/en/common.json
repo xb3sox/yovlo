@@ -29,8 +29,6 @@
   "remove": "Remove",
   "update": "Update",
   "reset": "Reset",
-  "resources": "Resources",
-  "or": "Or",
   "more": "More",
   "close": "Close",
   "toggle": "Toggle",
@@ -57,7 +55,6 @@
   "feedback": "Feedback",
   "dashboard": "Dashboard",
   "enabled": "Enabled",
-  "notEnabled": "Not enabled",
   "disabled": "Disabled",
   "platform": "Platform",
   "account": "Account",
@@ -88,9 +85,7 @@
   "member": "Member",
   "admin": "Admin",
   "owner": "Owner",
-  "filter": "Filter",
   "you": "You",
-  "allRoles": "All roles",
   "date": "Date",
   "role": "Role",
   "joinedAt": "Joined at",
@@ -143,7 +138,6 @@
   "disconnect": "Disconnect",
   "usage": "Usage",
   "plan": "Plan",
-  "plans": "Plans",
   "delete": "Delete",
   "invite": "Invite",
   "search": "Search",
@@ -154,15 +148,11 @@
   "actions": "Actions",
   "organizations": "Organizations",
   "avatar": "Avatar",
-  "learnMore": "Learn more",
   "upgrade": "Upgrade",
   "updatedAt": "Updated at",
-  "visitors": "Visitors",
   "web": "Web",
-  "desktop": "Desktop",
   "mobile": "Mobile",
   "other": "Other",
-  "views": "Views",
   "users": "Users",
   "customers": "Customers",
   "lastDays_zero": "Last {{count}} days",
@@ -178,10 +168,8 @@
   "lastMonths_many": "Last {{count}} months",
   "lastMonths_other": "Last {{count}} months",
   "selectMonth": "Select month",
-  "seeRoadmap": "See roadmap",
   "general": "General",
   "notifications": "Notifications",
-  "organizationBilling": "Organization billing",
   "onBehalfOf": "On behalf of",
   "seat_zero": "seats",
   "seat_one": "seat",
@@ -221,7 +209,6 @@
   "language": {
     "label": "Language",
     "description": "Pick your language.",
-    "info": "Changes this site, not your browser.",
     "change": "Change language"
   },
   "theme": {
@@ -229,7 +216,6 @@
     "toggle": "Switch light or dark",
     "customization": {
       "title": "Customize",
-      "label": "Customize theme",
       "description": "Pick a style and color."
     },
     "color": {
@@ -251,12 +237,7 @@
       "dark": "Dark"
     },
     "radius": {
-      "label": "Radius",
-      "none": "None",
-      "small": "Small",
-      "medium": "Medium",
-      "large": "Large",
-      "full": "Full"
+      "label": "Radius"
     },
     "font": {
       "label": "Font",
@@ -269,7 +250,6 @@
   "message": "Message",
   "email": "Email",
   "skip": "Skip",
-  "finish": "Finish",
   "two-factor": "Two-factor Authentication",
   "error": {
     "label": "Error",
@@ -293,7 +273,6 @@
   },
   "goBackHome": "Go back home",
   "today": "Today",
-  "discover": "Discover",
   "conversations": "Conversations",
   "dates": "Dates",
   "yovlo": "YOVLO",

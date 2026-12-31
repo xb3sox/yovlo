@@ -3,7 +3,7 @@ import { logger } from "@workspace/shared/logger";
 import type { MonitoringProviderClientStrategy } from "../types";
 
 // Keyless provider: errors go to the browser console. No service receives
-// them. Switch `providers/*.ts` to `sentry` or `posthog` for real tracking.
+// them.
 export const strategy = {
   captureException: (exception) => {
     logger.error(exception);

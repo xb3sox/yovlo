@@ -6,15 +6,12 @@
   "exports": {
     ".": "./src/index.tsx",
     "./client": "./src/client.ts",
-    "./env": "./src/env.ts",
     "./posthog": "./src/providers/posthog/index.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules"
   },
   "dependencies": {
-    "@growthbook/growthbook": "1.6.5",
-    "@openfeature/growthbook-client-provider": "0.1.2",
     "@openfeature/react-sdk": "1.4.1",
     "@openfeature/web-sdk": "1.9.0",
     "@posthog/openfeature-web-provider": "0.1.0",

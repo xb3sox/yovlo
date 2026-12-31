@@ -96,7 +96,6 @@ allowBuilds:
   "@shopify/react-native-skia": true
   core-js: true
   esbuild: true
-  expo-superwall: true
   lefthook: true
   msgpackr-extract: true
   node-datachannel: true

@@ -2,7 +2,6 @@ import type { PaywallCallbacks, PaywallResult } from "../types";
 
 export const BillingProvider = {
   REVENUECAT: "revenuecat",
-  SUPERWALL: "superwall",
 } as const;
 
 export type BillingProvider =

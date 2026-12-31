@@ -32,5 +32,3 @@ export const createFlagsClient = (url: string) => {
 
   return { refresh, getBooleanFlag };
 };
-
-export type FlagsClient = ReturnType<typeof createFlagsClient>;

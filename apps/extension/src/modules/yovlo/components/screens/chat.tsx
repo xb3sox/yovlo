@@ -30,6 +30,7 @@ import {
   DraftProblem,
   FreeDraftsLeft,
   useNeedsAi,
+  keepFocus,
 } from "~/modules/yovlo/components/panel/ai-notice";
 import {
   Avatar,
@@ -584,12 +585,6 @@ const PausedLine = ({ hasResume }: { hasResume: boolean }) => {
       {hasResume ? <PauseButton from="chats" /> : null}
     </div>
   );
-};
-
-/** The button just pressed may be gone: the keyboard goes on from here. */
-const keepFocus = (node: HTMLElement | null) => {
-  if (node && document.activeElement === document.body)
-    node.focus({ preventScroll: true });
 };
 
 /** What the words in a message box are: a draft, on their way, or sent. */

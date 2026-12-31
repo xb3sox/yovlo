@@ -43,7 +43,6 @@
     "react-dom": "catalog:react19",
     "react-hook-form": "catalog:",
     "react-qr-code": "2.0.18",
-    "streamdown": "2.7.0",
     "zod": "catalog:",
     "zustand": "catalog:"
   },

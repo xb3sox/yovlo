@@ -17,9 +17,7 @@
     "@vercel/functions": "3.13.0",
     "@workspace/monitoring": "workspace:*",
     "@workspace/shared": "workspace:*",
-    "envin": "catalog:",
-    "posthog-js": "1.414.0",
-    "posthog-node": "5.48.1"
+    "envin": "catalog:"
   },
   "devDependencies": {
     "@workspace/tsconfig": "workspace:*",

@@ -97,8 +97,7 @@
       },
       "activation": {
         "title": "Activation rate",
-        "description": "Share of trials reaching activation",
-        "label": "Activated trials"
+        "description": "Share of trials reaching activation"
       },
       "engagement": {
         "title": "Engagement by platform",
@@ -106,19 +105,11 @@
       },
       "planDistribution": {
         "title": "Plan distribution",
-        "description": "Active subscriptions by plan",
-        "plans": {
-          "starter": "Starter",
-          "growth": "Growth",
-          "pro": "Pro",
-          "scale": "Scale",
-          "enterprise": "Enterprise"
-        }
+        "description": "Active subscriptions by plan"
       }
     }
   },
   "trendingUp": "Trending up by {{percentage}}% this month",
-  "trendingDown": "Trending down by {{percentage}}% this month",
   "notifications": {
     "description": "Manage notifications and send them remotely with push token.",
     "status": {

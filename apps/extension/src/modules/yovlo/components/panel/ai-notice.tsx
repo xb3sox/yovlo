@@ -43,7 +43,7 @@ export const useNeedsAi = (failed: DraftErrorKey | null) => {
 };
 
 /** The button just pressed may be gone: the keyboard goes on from the answer. */
-const keepFocus = (node: HTMLElement | null) => {
+export const keepFocus = (node: HTMLElement | null) => {
   if (node && document.activeElement === document.body)
     node.focus({ preventScroll: true });
 };
