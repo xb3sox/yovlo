@@ -52,7 +52,11 @@ import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { bestWay } from "~/modules/yovlo/lib/ask";
-import { isStub, waitsForPlan } from "~/modules/yovlo/lib/auto-draft";
+import {
+  isStub,
+  waitsForCare,
+  waitsForPlan,
+} from "~/modules/yovlo/lib/auto-draft";
 import { isSameMemory, knownOf, withNotes } from "~/modules/yovlo/lib/facts";
 import {
   NEW_ACCOUNT_DAYS,
@@ -95,6 +99,7 @@ import { unsentReplies } from "~/modules/yovlo/lib/unsent";
 import { yourTurn } from "~/modules/yovlo/lib/your-turn";
 
 import type { ReactNode } from "react";
+import type { DraftMode } from "~/modules/yovlo/lib/ai";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { DraftRequest } from "~/modules/yovlo/lib/reply-box";
 import type { BoxState, SendStatus } from "~/modules/yovlo/lib/sends";
@@ -792,7 +797,7 @@ const Suggestion = ({
     chat = c,
   }: {
     mood?: Flavor | null;
-    way?: Way;
+    way?: DraftMode;
     rejected?: string;
     /** With what was just changed here, before it is back from storage. */
     chat?: Conversation;
@@ -817,17 +822,14 @@ const Suggestion = ({
         (x) => x.matchId === c.matchId,
       );
       if (result.text)
-        await storage.setDraft(
-          c.matchId,
-          result.text,
-          c.messages.length,
-          result.kind,
-          result.options,
-          undefined,
-          pastFor(result, c.draft, rejected),
+        await storage.setDraft(c.matchId, result.text, c.messages.length, {
+          kind: result.kind,
+          options: result.options,
+          past: pastFor(result, c.draft, rejected),
           // It may name a fact that was removed meanwhile.
-          isSameMemory(now, chat) ? result.why : undefined,
-        );
+          why: isSameMemory(now, chat) ? result.why : undefined,
+          need: result.need,
+        });
       else setFailed(draftErrorKey(result.error));
       // Nothing new will show: the request is over.
       if (!result.text || result.text === c.draft?.text) setAsked(null);
@@ -857,7 +859,7 @@ const Suggestion = ({
     const rejected = versions[shown ?? 0] ?? c.draft.text;
     await storage.dislikeDraft(c.matchId, rejected);
     trackEvent(YovloEvent.NOT_LIKE_ME);
-    await draft({ rejected });
+    await draft({ rejected, way: c.draft.kind });
   };
 
   const { need, canTry } = useAiNeed();
@@ -897,6 +899,11 @@ const Suggestion = ({
   // YOVLO drafts and sends nothing by itself here: say why.
   const why = yourTurn(c);
   const isAutomatic = settings.actions.chat !== "off";
+  const waits = waitsForCare(c, settings)
+    ? "careWaits"
+    : waitsForPlan(c, settings)
+      ? "planWaits"
+      : null;
 
   // One tree with or without a draft, so one that arrives while the user is
   // typing never remounts the box (and drops their focus).
@@ -1064,14 +1071,14 @@ const Suggestion = ({
               onFlavor={(mood) => {
                 setFlavor(mood);
                 // With no draft yet, picking a mood only sets it for the first one.
-                if (c.draft) void draft({ mood });
+                if (c.draft) void draft({ mood, way: kind });
               }}
               onAccent={(accent) => {
                 void storage.updateConversation(c.matchId, (x) => ({
                   ...x,
                   accent,
                 }));
-                if (c.draft) void draft({ chat: { ...c, accent } });
+                if (c.draft) void draft({ chat: { ...c, accent }, way: kind });
               }}
             />
             <FreeDraftsLeft className="ms-auto px-2 text-inherit" />
@@ -1108,8 +1115,8 @@ const Suggestion = ({
         className="text-muted-foreground text-xs"
       >
         {/* Autopilot left this one to the user: say why. */}
-        {!justSent && state === "draft" && waitsForPlan(c, settings) ? (
-          <span className="text-foreground block">{t("chat.planWaits")}</span>
+        {!justSent && state === "draft" && waits ? (
+          <span className="text-foreground block">{t(`chat.${waits}`)}</span>
         ) : null}
         {justSent ? (
           t("chat.justSent", { name: c.name })

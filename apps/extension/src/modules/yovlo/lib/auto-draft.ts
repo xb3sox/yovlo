@@ -10,6 +10,7 @@ import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { isResting, slotOf, unloggedAuto } from "./sends";
+import { isTender } from "./stage";
 import { isAllOff, storage } from "./storage";
 import { isHandsOff, isUnderage } from "./your-turn";
 
@@ -158,7 +159,7 @@ export const autoDraftTick = async () => {
     // Asking out: the way that suits this match (their hints, what worked).
     const action = actionFor(c);
     const { actions } = settings;
-    const { text, kind, noMeeting, answered, error, why } = await draftFor(
+    const { text, noMeeting, answered, error, ...rest } = await draftFor(
       c,
       action === "askOut" ? bestWay(c, fresh, settings.askWay).way : "auto",
       undefined,
@@ -191,16 +192,10 @@ export const autoDraftTick = async () => {
     if (now?.accent !== c.accent) continue;
     // Nor one written with a fact the user has just removed.
     if (!isSameMemory(now, c)) continue;
-    await storage.setDraft(
-      c.matchId,
-      text,
-      c.messages.length,
-      kind,
-      undefined,
-      noMeeting ? clearedKey(c, text) : undefined,
-      undefined,
-      why,
-    );
+    await storage.setDraft(c.matchId, text, c.messages.length, {
+      ...rest,
+      cleared: noMeeting ? clearedKey(c, text) : undefined,
+    });
   }
 };
 
@@ -602,7 +597,7 @@ const maybeMeeting = (c: Conversation, text: string) =>
  * say "Friday at 8?" or agree to it. Its own permission has to allow it too.
  */
 const draftAllowed = (c: Conversation, actions: Actions) => {
-  if (!c.draft || isHandsOff(c)) return false;
+  if (!c.draft || isHandsOff(c) || isTender(c.draft.need)) return false;
   if (c.draft.kind) return actions.askOut === "auto";
   const action = actionFor(c);
   return (
@@ -634,6 +629,20 @@ export const waitsForPlan = (
     (draft.kind === "date" || maybeMeeting(c, draft.text)) &&
     autoText(c, settings, false, false) === null &&
     autoText(c, mayAsk, false, false) !== null
+  );
+};
+
+/** Autopilot would send this one, had it not seen a hard or touchy moment. */
+export const waitsForCare = (
+  c: Conversation,
+  settings: Pick<Settings, "actions" | "autoTo">,
+) => {
+  const { draft } = c;
+  const calm = draft && { ...c, draft: { ...draft, need: undefined } };
+  return (
+    calm !== undefined &&
+    isTender(draft?.need) &&
+    autoText(calm, settings, false, false) !== null
   );
 };
 

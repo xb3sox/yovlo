@@ -33,6 +33,7 @@ import type { PlatformId } from "./platforms";
 import type { Preferences } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
 import type { SendLog, SendRecords } from "./sends";
+import type { Need } from "./stage";
 import type { Taste, Trait } from "./taste";
 
 export type { Provider } from "./providers";
@@ -398,7 +399,12 @@ export interface Conversation {
     why?: string;
     /** The text and chat the model cleared of meeting (`clearedKey`). Local. */
     cleared?: string;
+    /** What the AI saw this moment needs. Local. */
+    need?: Need;
   };
+  /** Messages in the chat when YOVLO last wrote an invitation or an ask for a
+   * contact here: it lets the chat go on for a while. Local. */
+  offeredAt?: number;
   /** The AI's answer was no use for this chat (`clearedKey`): not asked again
    * until something changes here, or for a while. Local. */
   noDraft?: { chat: string; at: number };
@@ -953,16 +959,16 @@ export const storage = {
     matchId: string,
     text: string,
     forMessageCount: number,
-    kind?: AskWay,
-    options?: string[],
-    cleared?: string,
-    past?: string[],
-    why?: string,
+    rest: Omit<NonNullable<Conversation["draft"]>, "text" | "at"> = {},
   ) => {
     const at = Date.now(); // once, so a retried write stays the same
     return storage.updateConversation(matchId, (c) =>
       c.messages.length === forMessageCount && !c.flags?.length
-        ? { ...c, draft: { text, at, kind, options, cleared, past, why } }
+        ? {
+            ...c,
+            draft: { ...rest, text, at },
+            offeredAt: rest.kind ? forMessageCount : c.offeredAt,
+          }
         : c,
     );
   },

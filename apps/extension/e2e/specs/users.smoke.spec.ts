@@ -51,7 +51,7 @@ const localAi = async (say: string) => {
   const server = createServer(async (request, response) => {
     let asked = "";
     for await (const part of request) asked += String(part);
-    const content = asked.includes("JSON object with two keys")
+    const content = asked.includes("accepts or arranges meeting")
       ? JSON.stringify({ message: say, meeting: "no" })
       : say;
     response.setHeader("access-control-allow-origin", "*");

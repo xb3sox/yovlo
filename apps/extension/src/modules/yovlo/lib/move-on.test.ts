@@ -1,0 +1,373 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+
+import { draftFor } from "./ai";
+import {
+  autoDraftTick,
+  autoText,
+  nextAutoChat,
+  waitsForCare,
+  waitsForPlan,
+} from "./auto-draft";
+import { checkDone } from "./checked.fake";
+import { dateReady, dateReadiness, memoryPrompt } from "./learn";
+import { MAX_SYSTEM, chatResult } from "./llm";
+import { isTender, nextStep } from "./stage";
+import { MODES, storage, toSnapshot } from "./storage";
+import { isRepeat } from "./topic";
+
+import type * as Llm from "./llm";
+import type { Need } from "./stage";
+import type { Conversation } from "./storage";
+
+vi.mock("./secrets", () => import("./secrets.fake"));
+vi.mock("./llm", async (original) => ({
+  ...(await original<typeof Llm>()),
+  chatResult: vi.fn<typeof Llm.chatResult>(),
+}));
+
+type Line = ["me" | "them", string];
+const chat = (...lines: Line[]): Conversation => ({
+  matchId: "m1",
+  name: "Lea",
+  messages: lines.map(([role, content]) => ({ role, content })),
+  // Notes up to date: the only AI call is the draft.
+  insight: {
+    summary: "",
+    interests: [],
+    vibe: "",
+    dateIdeas: [],
+    redFlags: [],
+    messages: lines.length,
+    at: 0,
+  },
+  triage: { category: "needs_reply", reason: "", at: 0 },
+  updatedAt: Date.now(),
+});
+/** Lively enough for an invitation. */
+const lively = (last = "so what do you do for fun, apart from the tower?") =>
+  chat(
+    ["them", "I just moved and my couch is still in a box"],
+    ["me", "so what do you sit on"],
+    ["them", "a tower of books, very stable"],
+    ["me", "the best kind of chair"],
+    ["them", "it fell over during a call yesterday"],
+    ["me", "please tell me the camera was on"],
+    ["them", "it was, my boss saw everything"],
+    ["me", "that is a promotion right there"],
+    ["them", last],
+  );
+
+const say = (...answers: unknown[]) => {
+  for (const answer of answers)
+    vi.mocked(chatResult).mockResolvedValueOnce({
+      text: typeof answer === "string" ? answer : JSON.stringify(answer),
+    });
+};
+const asked = (call = 0) => vi.mocked(chatResult).mock.calls[call]![0];
+const three = (c: Conversation, mode?: Parameters<typeof draftFor>[1]) =>
+  draftFor(c, mode, undefined, true);
+const save = (...list: Conversation[]) =>
+  storage.updateConversations(() => list);
+const saved = async () => (await storage.getConversations())[0]!;
+const grow = (c: Conversation, more: number): Conversation => ({
+  ...c,
+  messages: [
+    ...c.messages,
+    ...Array.from({ length: more }, (_, i) => ({
+      role: i % 2 ? ("them" as const) : ("me" as const),
+      content: i % 2 ? "ha, and what about yours then?" : "mine is a long one",
+    })),
+  ],
+});
+
+beforeEach(async () => {
+  fakeBrowser.reset();
+  vi.mocked(chatResult).mockReset().mockResolvedValue({ text: "" });
+  vi.stubGlobal("document", { hidden: false });
+  await storage.setAutoRegion(true);
+  await storage.setSettings({ locale: "en" });
+});
+
+describe("an invitation", () => {
+  it("is offered once, then the chat goes on for a while", async () => {
+    const c = lively();
+    expect(dateReady(c)).toBe(true);
+    await save(c);
+    await storage.setDraft("m1", "coffee this week?", 9, { kind: "date" });
+    const after = await saved();
+    expect(dateReadiness(after)).toBe("asked");
+    // Not taken: the next replies are ordinary ones, "New reply" too.
+    expect(dateReady(grow(after, 4))).toBe(false);
+    expect(dateReady(grow(after, 6))).toBe(true);
+    // It still leads the list while it waits.
+    expect(nextStep(after)).toBe("askOut");
+
+    say("a couch in a box counts as furniture where I come from");
+    expect((await three(after)).kind).toBeUndefined();
+    expect(asked().system).not.toContain("suggests meeting");
+  });
+
+  it("an ordinary reply doesn't put it off", async () => {
+    await save(lively());
+    await storage.setDraft("m1", "my couch is a chair", 9);
+    expect(dateReady(await saved())).toBe(true);
+  });
+
+  it.each<[Need | "", string | undefined]>([
+    ["answer", "date"],
+    ["change", "date"],
+    ["cheer", "date"],
+    ["", "date"],
+    ["comfort", undefined],
+    ["space", undefined],
+    ["sorry", undefined],
+    ["bye", undefined],
+  ])("gives way to what they need: %s", async (need, kind) => {
+    const text = "that sounds like a lot for one week";
+    say({ meaning: "", need, options: [text] });
+    const draft = await three(lively("long week. nobody at work listens"));
+    expect(asked().system).toContain("suggests meeting");
+    expect(asked().system).toContain("Suggest it only for");
+    expect(draft).toMatchObject({ text, need: need || undefined });
+    expect(draft.kind).toBe(kind);
+  });
+
+  it("the user asked for stays one", async () => {
+    say({ options: ["coffee on saturday?"], need: "comfort" });
+    const draft = await three(lively(), "date");
+    expect(asked().system).not.toContain("Decide what they need");
+    expect(draft.kind).toBe("date");
+  });
+});
+
+describe("what they need", () => {
+  it("is decided before the reply is written, on every path", async () => {
+    const c = chat(["me", "how was it?"], ["them", "it was fine"]);
+    const message = "fine as in never again?";
+    say({ options: [message] }, { message, meeting: "no" }, { message });
+    await three(c);
+    await draftFor(c, "auto", undefined, false, undefined, true, true);
+    await draftFor(c, "auto", undefined, false, undefined, false, true);
+    for (const call of [0, 1, 2]) {
+      const { system, prompt } = asked(call);
+      expect(system).toContain("Decide what they need from this reply");
+      expect(system.indexOf('"need"')).toBeGreaterThan(0);
+      expect(system.indexOf('"need"')).toBeLessThan(
+        system.search(/"(options|message)", /),
+      );
+      expect(prompt).toContain("if this topic is used up");
+    }
+  });
+
+  it("is not asked for when nothing of theirs waits for an answer", async () => {
+    say({ options: ["hey"] }, { options: ["the loaf has a name, right?"] });
+    await three(chat());
+    await three(chat(["them", "I bake bread"], ["me", "what kind?"]));
+    const { system, prompt } = asked(1);
+    expect(asked().system).not.toContain('"need"');
+    expect(system).not.toContain('"need"');
+    expect(system).toContain("follows the user's own last one");
+    expect(system).not.toContain("Answer what they said first");
+    expect(prompt).not.toContain("used up");
+  });
+
+  it.each<[Need, string | null]>([
+    ["change", "change"],
+    ["comfort", "comfort"],
+    ["answer", "common"],
+  ])("shows as the next step: %s", async (need, step) => {
+    const c = chat(["me", "how was it?"], ["them", "it was fine"]);
+    const text = "and the couch, is it out of the box yet?";
+    say({ meaning: "", need, options: [text] });
+    await save(c);
+    const { text: written, ...rest } = await three(c);
+    await storage.setDraft("m1", written, 2, { need: rest.need });
+    expect(nextStep(await saved())).toBe(step);
+  });
+
+  it("an unknown word is no answer", async () => {
+    const text = "a tower of books is a lifestyle";
+    say({ meaning: "", need: "flirt", options: [text] });
+    expect((await three(lively())).need).toBeUndefined();
+  });
+
+  it.each([
+    [`meaning: they are tired\nneed: comfort\nmessage: that sounds rough`],
+    [`{"meaning": "tired", "need": "comfort", "message": "that sounds rough"`],
+    [`"need": "comfort", "message": "that sounds rough"`],
+  ])("is never shown as the message: %s", async (raw) => {
+    say(raw);
+    const c = chat(["them", "today was a lot"]);
+    expect(
+      (await draftFor(c, "auto", undefined, false, undefined, false, true))
+        .text,
+    ).toBe("that sounds rough");
+  });
+
+  it("never makes the instructions too long, in Arabic too", async () => {
+    await storage.setSettings({ locale: "ar" });
+    const past = "كلام طويل بأسلوبي أنا وما أحب الاختصار أبد ".repeat(12);
+    await save({
+      ...chat(...Array.from({ length: 60 }, (): Line => ["me", past])),
+      matchId: "m2",
+    });
+    const c = lively("وش تسوي بوقت فراغك غير القراءة؟");
+    c.messages = c.messages.map((m) => ({ ...m, content: `${m.content} وش` }));
+    c.draft = {
+      text: past,
+      at: 1,
+      options: [past, `${past}١`, `${past}٢`],
+      past: [`${past}٣`],
+    };
+    await three(c);
+    const { system } = asked();
+    expect(system).toContain("suggests meeting");
+    expect(system.length).toBeLessThanOrEqual(MAX_SYSTEM);
+    expect(system).toContain('"need"');
+  });
+});
+
+describe("Autopilot", () => {
+  const autopilot = { actions: MODES.autopilot, autoTo: "both" } as const;
+  const TEXT = "that sounds like a lot, how are you holding up";
+  const written = async (need: string) => {
+    say({ meaning: "m", need, message: TEXT, meeting: "no" });
+    await storage.setSettings({ actions: MODES.autopilot });
+    await checkDone();
+    await save(chat(["me", "hey"], ["them", "today was a lot"]));
+    await autoDraftTick();
+    return saved();
+  };
+
+  it("sends an ordinary reply after it decided", async () => {
+    const c = await written("answer");
+    expect(c.draft).toMatchObject({ text: TEXT, need: "answer" });
+    expect(autoText(c, autopilot, false, false)).toBe(TEXT);
+    expect(waitsForCare(c, autopilot)).toBe(false);
+  });
+
+  it.each(["comfort", "space", "sorry"])(
+    "writes but leaves the sending to the user: %s",
+    async (need) => {
+      const c = await written(need);
+      expect(c.draft).toMatchObject({ text: TEXT, need });
+      expect(autoText(c, autopilot, false, false)).toBeNull();
+      expect(nextAutoChat([c], autopilot, [])).toBeNull();
+      expect(waitsForCare(c, autopilot)).toBe(true);
+      expect(waitsForPlan(c, autopilot)).toBe(false);
+      // Nothing was going to send it: nothing to explain.
+      const ask = { ...autopilot, actions: MODES.copilot };
+      expect(waitsForCare(c, ask)).toBe(false);
+    },
+  );
+
+  it("keeps what it saw on this device", async () => {
+    const c = await written("comfort");
+    await storage.setDraft("m1", TEXT, 2, { kind: "number", need: "comfort" });
+    const out = JSON.stringify([
+      toSnapshot(null, [c, await saved()], []),
+      toSnapshot(null, [{ ...c, offeredAt: 2 }], []),
+    ]);
+    expect(out).not.toMatch(/need|comfort|offered|draft/);
+  });
+});
+
+describe("a new reply", () => {
+  const c = chat(["me", "how was it?"], ["them", "it was fine"]);
+  const SEEN = "fine as in good, or fine as in never again?";
+  const FRESH = "so is the couch out of the box yet?";
+  const waiting = {
+    ...c,
+    draft: { text: SEEN, at: 1, options: [SEEN, "a solid six out of ten"] },
+  };
+
+  it("is told what was offered already", async () => {
+    say({ need: "change", options: [FRESH] });
+    expect((await three(waiting)).text).toBe(FRESH);
+    expect(asked().system).toContain("Already offered to the user");
+    expect(asked().system).toContain(`- ${SEEN}`);
+  });
+
+  it("is never the same one while there is another", async () => {
+    say({ need: "change", options: [SEEN, FRESH] });
+    expect((await three(waiting)).text).toBe(FRESH);
+  });
+
+  it("keeps both halves of a reply in two lines", async () => {
+    say({ options: ["ok coffee is settled\nso how did the move go?"] });
+    expect((await three(c)).text).toBe(
+      "ok coffee is settled. so how did the move go?",
+    );
+  });
+});
+
+describe("this chat's own lines", () => {
+  const line = "do you take your coffee iced or hot?";
+  const here = chat(["me", line], ["them", "iced, always"]);
+  const other = {
+    ...chat(
+      ["me", "my plants have a better social life than me"],
+      ["them", "haha mine too"],
+    ),
+    matchId: "m2",
+  };
+
+  it("are not shown back as examples from other chats", () => {
+    expect(memoryPrompt([here, other], "en")).toContain(line);
+    const prompt = memoryPrompt([here, other], "en", { except: "m1" });
+    expect(prompt).not.toContain(line);
+    expect(prompt).toContain("my plants have a better social life");
+  });
+
+  it("nor when it is the only one", () => {
+    expect(memoryPrompt([here], "en", { except: "m1" })).not.toContain(line);
+  });
+
+  it("are left out of its own drafts", async () => {
+    await save(here, other);
+    await three(here);
+    expect(asked().system).not.toContain(line);
+    expect(asked().system).toContain("my plants have a better social life");
+  });
+});
+
+describe("going over the same thing again", () => {
+  it.each<[string[], string, string]>([
+    [["oat milk or regular", "even in summer?"], "yes", "oat milk in summer?"],
+    [["what did you love about paris", "the food?"], "ha", "paris food then?"],
+    [["قهوة حارة ولا باردة؟"], "ايه", "يعني القهوة الباردة احسن؟"],
+  ])("%j, then %j: %j", (mine, theirs, draft) => {
+    const lines = mine.map((text): Line => ["me", text]);
+    const c = chat(...lines, ["them", theirs]);
+    expect(isRepeat(draft, c)).toBe(true);
+  });
+
+  it.each<[string[], string, string]>([
+    // They brought the words back: this answers them.
+    [["oat milk or regular"], "oat milk, always", "oat milk people run cafes"],
+    [["how was the hike"], "long", "is the couch out of its box yet?"],
+    [["كيف كانت الطلعة"], "طويلة", "وش صار على الكنب الجديد؟"],
+  ])("%j, then %j: not %j", (mine, theirs, draft) => {
+    const lines = mine.map((text): Line => ["me", text]);
+    expect(isRepeat(draft, chat(...lines, ["them", theirs]))).toBe(false);
+  });
+
+  it("gets one better try", async () => {
+    const c = chat(["me", "oat milk or regular, in summer?"], ["them", "yes"]);
+    const better = "bold answer to an or question";
+    say("oat milk in summer is a yes then", better);
+    const byItself = () =>
+      draftFor(c, "auto", undefined, false, undefined, false, true);
+    expect((await byItself()).text).toBe(better);
+    expect(asked(1).system).toContain("goes over what the user just said");
+  });
+});
+
+it("only a hard or touchy moment is left to the user", () => {
+  expect(["comfort", "space", "sorry"].every((n) => isTender(n as Need))).toBe(
+    true,
+  );
+  expect(isTender("cheer")).toBe(false);
+  expect(isTender()).toBe(false);
+});

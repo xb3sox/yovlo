@@ -69,6 +69,8 @@ export interface Lesson {
   since?: number;
   /** The user's languages beyond Arabic, English and Spanish. */
   others?: readonly string[];
+  /** The chat a draft is for: its own lines would keep it on its topic. */
+  except?: string;
 }
 
 /**
@@ -113,6 +115,9 @@ const lessonChats = (conversations: Conversation[], lesson: Lesson) => {
   });
 };
 
+const otherThan = (conversations: Conversation[], matchId?: string) =>
+  matchId ? conversations.filter((c) => c.matchId !== matchId) : conversations;
+
 /** How far back a style goes: it changes as the user's writing does. */
 const RECENT = 300;
 
@@ -139,7 +144,7 @@ export const learnStyle = (
     }
   }
   // One recent example per chat (newest chats first), so no one chat sets the tone.
-  const examples = chats
+  const examples = lessonChats(otherThan(conversations, lesson.except), lesson)
     .toReversed()
     .map((texts) => texts.findLast((m) => m.length > 8 && m.length < 140))
     .filter((m): m is string => Boolean(m))
@@ -213,10 +218,13 @@ export const memoryPrompt = (
   const lesson = { ...rest, lang };
   const conversations = rest.since ? after(all, rest.since) : all;
   const inLanguage = learnStyle(conversations, lesson);
-  const style = inLanguage ?? learnStyle(conversations);
+  const style =
+    inLanguage ?? learnStyle(conversations, { except: rest.except });
   // By the chat's real first message, not the first one since.
   const openers = learnOpeners(
-    all.filter((c) => !rest.since || (timeOf(c.messages[0]) || 0) > rest.since),
+    otherThan(all, rest.except).filter(
+      (c) => !rest.since || (timeOf(c.messages[0]) || 0) > rest.since,
+    ),
   );
   // A short text's language is its chat's, so look it up there.
   const known =
@@ -230,7 +238,7 @@ export const memoryPrompt = (
   const winners = openers.winners.filter(
     (text) => sameLanguage(text) && !examples.includes(text),
   );
-  const sparks = sparked(conversations).filter(
+  const sparks = sparked(otherThan(conversations, rest.except)).filter(
     (text) =>
       sameLanguage(text) && !examples.includes(text) && !winners.includes(text),
   );
@@ -312,7 +320,11 @@ export type DateReadiness =
   | "waiting"
   | "slow"
   | "oneSided"
-  | "lowEnergy";
+  | "lowEnergy"
+  | "asked";
+
+/** After one invitation the chat goes on for this many messages first. */
+const REST = 6;
 
 /**
  * Momentum, not message count: the match answered the user's last message,
@@ -354,7 +366,8 @@ export const dateReadiness = (
   if (lastTwo.every((m) => words(m.content) <= 2 && !m.content.includes("?")))
     return "lowEnergy";
 
-  return "ready";
+  const since = messages.length - (c.offeredAt ?? -REST);
+  return since >= 0 && since < REST ? "asked" : "ready";
 };
 
 /** Warm enough to suggest meeting right now. */
@@ -379,7 +392,7 @@ export interface Move {
 
 const RANK: Array<[MoveKind, (c: Conversation) => boolean]> = [
   ["confirm", looksConfirmed],
-  ["date", (c) => needsReply(c) && dateReady(c)],
+  ["date", (c) => needsReply(c) && (dateReady(c) || c.draft?.kind === "date")],
   ["send", (c) => needsReply(c) && Boolean(c.draft)],
   ["reply", (c) => needsReply(c)],
   ["revive", (c) => c.triage?.category === "stale"],

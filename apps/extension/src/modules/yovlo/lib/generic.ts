@@ -34,7 +34,7 @@ const plain = (text: string) =>
     .trim();
 
 /** The words that are about something, once stock lines and filler are gone. */
-const ownWords = (text: string) =>
+export const ownWords = (text: string) =>
   STOCK.reduce((rest, line) => rest.replace(line, " "), plain(text))
     .split(/\s+/)
     .filter(
