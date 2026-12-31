@@ -31,6 +31,14 @@ const turns = (count: number, theirs: string, mine = "ok nice one"): Line[] =>
     ["them", theirs],
   ]);
 
+/** What the AI is told when it writes three to choose from. */
+const threeFor = async (c: Conversation, locale: "ar" | "en") => {
+  vi.mocked(chatResult).mockClear();
+  await storage.setSettings({ locale });
+  await draftFor(c, "auto", undefined, true);
+  return vi.mocked(chatResult).mock.calls[0]![0].system ?? "";
+};
+
 describe("the stage of a chat", () => {
   it("starts with looking for something they share", () => {
     expect(stageOf(chat(["them", "I climb on weekends"]))).toBe("start");
@@ -95,6 +103,19 @@ describe("what the AI is told", () => {
     expect(await systemFor({ ...english, gender: "man" })).not.toContain(
       "The match is a",
     );
+  });
+
+  it("to settle their gender first, only when the profile doesn't say", async () => {
+    const arabic = chat(["them", "توني راجع من الدوام"]);
+    // Before "meaning": that is in English, where "Noa" may be anyone.
+    expect(await threeFor(arabic, "ar")).toMatch(
+      /in this order: "gender".*"meaning"/,
+    );
+    expect(await threeFor({ ...arabic, gender: "man" }, "ar")).not.toContain(
+      '"gender"',
+    );
+    const english = chat(["them", "I climb on weekends"]);
+    expect(await threeFor(english, "en")).not.toContain('"gender"');
   });
 
   it("their gender once more, right before it writes Arabic", async () => {

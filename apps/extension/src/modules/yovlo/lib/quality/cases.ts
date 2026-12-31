@@ -13,7 +13,7 @@ export interface QualityCase {
   id: string;
   /** Arabic only: what the match writes. Missing: English. */
   dialect?: Dialect;
-  /** Nothing in it names the dialect: written in everyday Arabic instead. */
+  /** No word in it is one dialect's own: the AI goes by the chat itself. */
   isUnclear?: boolean;
   /** Oldest first: "me" is the user. */
   chat: Array<["me" | "them", string]>;
@@ -361,6 +361,7 @@ const ARABIC: QualityCase[] = [
   {
     id: "ar-egyptian-traffic",
     dialect: "egyptian",
+    isUnclear: true,
     chat: [["them", "لسه واصلة البيت، الزحمة كانت فظيعة"]],
     wants: "Reacts to the traffic.",
     good: "حمدلله على السلامة، الزحمة دي عايزة مكافأة لوحدها 😅",

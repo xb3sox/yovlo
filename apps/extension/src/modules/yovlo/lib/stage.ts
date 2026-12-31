@@ -17,8 +17,9 @@ const NEED = {
   space:
     "they say no, not yet, or that something is off limits. Accept it in a few plain words, and never ask why or bring it up again. Then answer whatever else they said, or add one light, easy thing.",
   sorry:
-    "they are annoyed with the user, tired of being questioned (a joke about an interview is that too), or felt not listened to. Own it in a few words without explaining, then do better: what they asked for, or something fresh.",
-  cheer: "good news. Be happy about that exact thing and let them tell it.",
+    "they are annoyed with the user, tired of being questioned (a joke about an interview is that too), or felt not listened to. Own it in a few words without explaining, then do better: what they asked for, or something fresh. If it was the questions, ask none at all this time; when they joked about them, joke along.",
+  cheer:
+    "good news. Be happy about that exact thing, and leave room for what they haven't told yet.",
   bye: "they are going now. Say it back warmly in one short line, with a small nod to this chat when it fits, and nothing for them to answer.",
 } as const;
 
@@ -29,7 +30,7 @@ const NEEDS = Object.keys(NEED) as Need[];
 /** Told to the AI, for it to choose from. */
 export const NEED_GUIDE = `Decide what they need from this reply, then write only that:
 ${NEEDS.map((need) => `- ${need}: ${NEED[need]}`).join("\n")}
-Read the whole chat for it: a funny story about something bad is still funny, and a mock goodbye is a joke. Comfort, space and sorry are never playful or flirty, whatever mood is set above.`;
+Read the whole chat for it: a funny story about something bad is still funny, and a mock goodbye is a joke. Comfort and space are never playful or flirty, whatever mood is set above, and sorry only when they joked first.`;
 
 /** How the AI says which it chose, in its JSON answer: it counts first. */
 export const NEED_KEY = `"topic", what the chat is about right now in two or three words, then how many of the user's messages in a row were about it; "need", the one word you decided on (${NEEDS.join(", ")})`;

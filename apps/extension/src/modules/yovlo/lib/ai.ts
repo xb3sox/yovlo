@@ -475,18 +475,27 @@ const foreignName = ({ accent }: ChatLanguage, isFull = false) =>
     ? "Spanish"
     : accentForAi(isFull ? accent : (accent.split("-")[0] ?? accent));
 
+/**
+ * The chat itself is the rule. A word list misses the dialect of half the
+ * chats and names some of them wrong, so it only gives the AI a hint.
+ */
 const arabicName = ({ accent, dialect }: ChatLanguage) =>
-  accent ? accentForAi(accent) : `${DIALECT_NAME[dialect ?? "msa"]} Arabic`;
+  accent
+    ? accentForAi(accent)
+    : !dialect
+      ? "light, everyday Arabic (not formal)"
+      : `the same Arabic dialect as this chat${
+          dialect === "msa" ? "" : ` (it looks ${DIALECT_NAME[dialect]})`
+        }`;
 
 /** How Arabic is really texted: dialect, length, spelling, and what to avoid. */
 const arabicRules = (
   language: ChatLanguage,
   gender?: Conversation["gender"],
 ) => {
-  const dialect = language.dialect ?? "msa";
-  // An accent with no examples of its own gets none: formal ones mislead.
-  const examples =
-    language.accent && dialect === "msa" ? [] : DIALECT_EXAMPLES[dialect];
+  const { dialect = "msa" } = language;
+  // Not known for sure: no examples, since the wrong ones mislead.
+  const examples = dialect === "msa" ? [] : DIALECT_EXAMPLES[dialect];
   return [
     `This chat is in Arabic. Write ONLY in ${arabicName(language)}, the way people text on their phones. No English words, no transliteration, no translation.`,
     "Short: under 20 words, one or two lines. Casual spelling is fine (هههه, ايش). No tashkeel/diacritics. At most one emoji.",
@@ -606,14 +615,14 @@ export const momentOf = (c: Conversation, now = new Date()) => {
  * as prose: small models copy numbers and sample answers back as the reply.
  */
 const ANGLES =
-  "in this order, one that answers them directly, one that is playful or lightly teasing, and one that is warm and sincere. Each is short, picks up what they said in its own way, and leaves them something easy to answer. When the topic changes, each turns to a different thing. For comfort, space and sorry the second is only a little lighter, never a joke about it.";
+  "in this order, one that answers them directly, one that is playful or lightly teasing, and one that is warm and sincere. Each is short, picks up what they said in its own way, and leaves them something easy to answer. When the topic changes, each turns to a different thing. For comfort and space the second is only a little lighter, never a joke about it; for sorry too, unless they joked first.";
 
 /**
  * What makes a reply theirs, and keeps the chat going: it answers, it is about
  * this chat only, and it leaves them something to come back to.
  */
 const ANSWER_FIRST = `Answer what they said first, reading it with the whole chat, not alone. ${NEED_GUIDE}
-When you answer or change the topic, leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans). Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask for a bit of fun (make me laugh, surprise me, guess), do it right there in the reply instead of talking about it: a joke or a playful line, never a made-up event from the user's life. If they ask about the user and the answer isn't written here, don't make one up: keep it light.`;
+When you answer or change the topic, leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans) or one this chat already answers. Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask for a bit of fun (make me laugh, surprise me, guess), do it right there in the reply instead of talking about it: a joke or a playful line, never a made-up event from the user's life. If they ask about the user and the answer isn't written here, don't make one up: keep it light.`;
 
 /** Why the first try wasn't used, so the second one isn't the same. */
 const betterThan = (tried: string, why: string) =>
@@ -689,9 +698,13 @@ const NO_PLANS =
 const LABELED =
   '"message", the message text, written out in full and ready to send; and "meeting", "yes" if that message or anything recent in the chat proposes, hints at, accepts or arranges meeting, calling or a video call in any way (their place, your place and "come over" count), otherwise "no". If unsure, "yes".';
 
+/** Settled before a word of Arabic is written: "you" changes with it. */
+const GENDER_KEY =
+  '"gender", "man", "woman" or "unclear", from how they speak about themselves (عارف is a man, عارفة a woman) and how the user speaks to them';
+
 /** The AI reads the chat, and decides, before it writes. */
-const jsonOf = (keys: string, decides: boolean) =>
-  `Output only a JSON object with these keys, in this order: ${READ_FIRST}; ${decides ? `${NEED_KEY}; ` : ""}${keys}`;
+const jsonOf = (keys: string, decides: boolean, asksGender: boolean) =>
+  `Output only a JSON object with these keys, in this order: ${asksGender ? `${GENDER_KEY}; ` : ""}${READ_FIRST}; ${decides ? `${NEED_KEY}; ` : ""}${keys}`;
 
 /** An invitation YOVLO thought of gives way to anything else they need. */
 const ASKS_ON: Need[] = ["answer", "change", "cheer"];
@@ -805,6 +818,7 @@ export const draftFor = async (
         .join("\n")}`
     : "";
   const written = "written out in full and ready to send";
+  const asksGender = arabic && !c.gender;
   const reasoned = contact ? "" : `; then ${reasonKeys(settings.locale)}`;
   /** How the answer comes back. */
   const format = (count: 1 | 3) =>
@@ -813,14 +827,16 @@ export const draftFor = async (
         ? jsonOf(
             `"options", an array of the three messages, each ${written}${reasoned}.`,
             decides,
+            asksGender,
           )
         : `Output only a JSON object with two keys, in this order: "meaning", an empty string; then "options", an array of the three messages, each ${written}.`
       : labeled
-        ? jsonOf(LABELED, decides)
+        ? jsonOf(LABELED, decides, asksGender)
         : explained
           ? jsonOf(
               `"message", the message text, ${written}${reasoned}.`,
               decides,
+              asksGender,
             )
           : "Output only the message text — no quotes, no explanation.";
   const facts = [
