@@ -10,8 +10,10 @@ never chose YOVLO, and can send messages on the user's behalf.
 ## 1. Inference of orientation from "who you want"
 
 **What is processed.** With **Like people** on (off by default), YOVLO reads the
-profile text on the card to like or skip it, on the device, and keeps only two
-counts for the day. YOVLO no longer reads Tinder's discovery settings. A device that ran an older
+profile text on the card, on the device, and keeps only counts for the day. With
+**My type** picked there, it also counts what the profiles the user swipes by
+hand say: Tinder's own words for goal, lifestyle and interests, each with how
+often the user liked or passed. YOVLO no longer reads Tinder's discovery settings. A device that ran an older
 version may still hold what it read then: age range, distance and the "Looking
 for" value ("Women", "Men", "Everyone"), as `tinderPrefs` in extension storage
 (`apps/extension/src/modules/yovlo/lib/storage.ts`, `KEYS.tinderPrefs`). It is
@@ -27,10 +29,14 @@ orientation, a special category.
   prompt (`lib/ai.ts`, `lib/ask.ts`) or telemetry (`lib/telemetry.ts`).
 - The imported user profile has no gender field (`storage.ts`, `Profile`:
   name, lookingFor (relationship goal), bio, interests).
-- Like people skips only the user's typed deal-breakers, scam signs and a
-  clashing relationship goal (`lib/likes.ts`): no gender, looks or ethnicity, no
-  AI, no learning. A deal-breaker word is the user's own text. The picks an older
-  version saved (`lib/prefs.ts`) are lifestyle and intent only, unused.
+- Like people passes on someone who says they are under 18 and, with My type,
+  on what the user almost always passes on (`lib/likes.ts`, `lib/taste.ts`): no
+  gender, names, photos, looks or bios, no AI. Words about faith, politics,
+  origin, orientation and health are never counted. It learns only while My type
+  is picked and YOVLO is not paused (`lib/own-swipes.ts`). The counts are in no
+  sync, AI prompt or usage stats (`lib/taste.test.ts`), and **Forget** clears
+  them. The picks an older version saved (`lib/prefs.ts`) are lifestyle and
+  intent only, unused.
 - Deletable: **Settings → App → Delete all data**
   (`lib/delete-all.test.ts`) and exportable (`lib/export.ts`). A cloud copy
   that couldn't be deleted is retried (`lib/sync.test.tsx`). The device keeps
@@ -38,7 +44,8 @@ orientation, a special category.
   Sync is turned on until the copy is deleted, also when no deletion failed
   and after Delete all data (`lib/cloud-marks.ts`).
 
-**Residual risk.** Low. A cloud AI can still guess genders from names and
+**Residual risk.** Low. The My type counts show the user's own habits (that they
+pass on smokers, say) to whoever uses this browser profile. A cloud AI can still guess genders from names and
 chat text (the Arabic prompt asks the model to follow the gender forms the
 chat already uses, `lib/ai.ts`). Nothing stores that guess.
 

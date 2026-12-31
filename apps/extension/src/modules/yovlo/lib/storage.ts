@@ -26,12 +26,14 @@ import {
   setKeys,
   setUrls,
 } from "./secrets";
+import { EMPTY_TASTE, learnSwipe, tasteOf } from "./taste";
 
 import type { AskWay } from "./ask";
 import type { PlatformId } from "./platforms";
 import type { Preferences } from "./prefs";
 import type { PresetId, Provider, ProviderConfig } from "./providers";
 import type { SendLog, SendRecords } from "./sends";
+import type { Taste, Trait } from "./taste";
 
 export type { Provider } from "./providers";
 
@@ -191,12 +193,15 @@ export const regionAllows = (region: AutoRegion | null, now = Date.now()) =>
  * does. Automation off: nothing runs on its own ("auto" becomes "ask").
  */
 export const killSwitchPatch = (
-  settings: Pick<Settings, "actions" | "usePhotos">,
+  settings: Pick<Settings, "actions" | "usePhotos" | "likeWho">,
   flags: KillSwitches,
 ): Partial<Settings> | null => {
   const patch: Partial<Settings> = {
     ...(!flags.automation &&
       hasAuto(settings.actions) && { actions: withoutAuto(settings.actions) }),
+    // It learns from swipes: not where its switch can't be seen.
+    ...(!flags.automation &&
+      settings.likeWho === "myType" && { likeWho: "everyone" as const }),
     ...(!flags.photos && settings.usePhotos && { usePhotos: false }),
   };
   return Object.keys(patch).length ? patch : null;
@@ -214,7 +219,7 @@ export const modeOf = (actions: Actions): Mode | "custom" =>
 export type Guarded = Partial<
   Pick<
     Settings,
-    "actions" | "aiOrder" | "aiProvider" | "ollamaUrl" | "providers"
+    "actions" | "aiOrder" | "aiProvider" | "likeWho" | "ollamaUrl" | "providers"
   >
 >;
 
@@ -261,8 +266,15 @@ export interface Settings {
   autoSwipeCap: number;
   /** Most people liked in a day (Like people). */
   likesPerDay: number;
-  /** The user said yes to more than `LIKES_ASK_OVER` a day. */
+  /** At most this many likes a minute (Like people). */
+  likesPerMinute: LikePace;
+  /** The user said yes to more than `LIKES_ASK_OVER` a day or `PACE_ASK_OVER` a minute. */
   manyLikes: boolean;
+  /**
+   * Who gets a like. "myType" also learns from the user's own swipes. Missing
+   * until they pick one or turn Like people on (see `isOldYes`).
+   */
+  likeWho?: LikeWho;
   /** Who autopilot messages: new matches (openers), ongoing chats, or both. */
   autoTo: AutoTo;
   /** No longer used: Explore categories for auto-swipe. */
@@ -424,22 +436,35 @@ export type AutoTo = "both" | "new" | "replies";
 
 /** More likes a day than this takes one more yes: the risk grows with them. */
 export const LIKES_ASK_OVER = 25;
-/** At one a minute, a day holds no more. */
+/** Far more than Tinder gives in a day: a typing error never runs for hours. */
 export const MAX_LIKES_PER_DAY = 1440;
 const isLikesPerDay = (n: unknown): n is number =>
   Number.isInteger(n) && Number(n) >= 1 && Number(n) <= MAX_LIKES_PER_DAY;
 
+/** Likes a minute the user can pick: careful, as fast as reading, fast. */
+export const LIKE_PACES = [1, 5, 15] as const;
+export type LikePace = (typeof LIKE_PACES)[number];
+/** Faster than this takes the same yes as many likes a day. */
+export const PACE_ASK_OVER = 5;
+const isLikePace = (n: unknown): n is LikePace =>
+  LIKE_PACES.some((pace) => pace === n);
+
+export type LikeWho = "everyone" | "myType";
+const isLikeWho = (who: unknown): who is LikeWho =>
+  who === "everyone" || who === "myType";
+
 /** Like for me: where it is, and today's counts. No names, no profiles. */
 export interface LikeState {
-  status: "waiting" | "running" | "done" | "outOfLikes" | "stuck";
+  /** "waiting" is for Tinder's main page, "yours" for the user to finish there. */
+  status: "waiting" | "yours" | "running" | "done" | "outOfLikes" | "stuck";
   /** The local day the counts are for (see `dayOf`). */
   day: string;
   likes: number;
   skips: number;
-  /** Skips by the user's rule that caused them: never who or what they wrote. */
+  /** Skips by reason: never who, only what the user always passes on. */
   why?: Record<string, number>;
-  /** When the last like went out: they go out a minute apart. */
-  likedAt?: number;
+  /** When the last like or pass began: the next one waits for its turn. */
+  swipedAt?: number;
   /** Tinder said the free likes ran out: nothing before this time. */
   likesOutUntil?: number;
   /** One Tinder tab at a time works on a card, until this time at most. */
@@ -477,6 +502,7 @@ export const DEFAULT_SETTINGS: Settings = {
   actions: MODES.copilot,
   autoSwipeCap: 50,
   likesPerDay: 25,
+  likesPerMinute: 5,
   manyLikes: false,
   autoTo: "both",
   exploreHubs: [],
@@ -662,7 +688,7 @@ export const KEYS = {
   tinderPrefs: "tinderPrefs",
   /** The tinder tab shows its login page (true) or the app (false). Local only. */
   tinderLoggedOut: "tinderLoggedOut",
-  /** Old auto-swipe data: what it learned. Kept only for the export. */
+  /** What "My type" learned from the user's swipes (see taste.ts). Never synced. */
   taste: "taste",
   /** Old auto-swipe data. Kept only for the export. */
   hubRequest: "hubRequest",
@@ -725,7 +751,7 @@ export const KEYS = {
   flagsCheckedAt: "flagsCheckedAt",
   /** Autopilot was set back to Copilot here: the panel says why until dismissed. */
   copilotNotice: "copilotNotice",
-  /** Auto-swipe was on when it was removed: the panel says so until dismissed. */
+  /** Automatic likes were on in an older version: the panel says they are off. */
   swipeNotice: "swipeNotice",
   /** Some messages went out by themselves and now ask first (see oneSwitch). */
   repliesNotice: "repliesNotice",
@@ -831,7 +857,8 @@ export const storage = {
     }
     // After the migration, so an upgrade adopts the migrated settings.
     const settings = await withGuarded({ ...stored, ...moved });
-    if (settings.actions.swipe === "auto") await endAutoSwipe();
+    if (settings.actions.swipe === "auto" || isOldYes(settings))
+      await endOldLikes();
     await toOneSwitch(settings);
     return withKeys(normalizeSettings(settings));
   },
@@ -1080,6 +1107,22 @@ export const storage = {
   getLikeState: () => getMerged(KEYS.likeState, DEFAULT_LIKE_STATE),
   setLikeState: (patch: Partial<LikeState>) =>
     merge(KEYS.likeState, patch, DEFAULT_LIKE_STATE),
+  getTaste: async () => tasteOf(await get(KEYS.taste, EMPTY_TASTE)),
+  /** One of the user's own swipes, never YOVLO's. */
+  learnSwipe: (traits: Trait[], isLike: boolean) =>
+    serial(async () => {
+      const taste = await storage.getTaste();
+      const next = learnSwipe(taste, traits, isLike);
+      if (next !== taste) await set(KEYS.taste, next);
+    }),
+  /** On update: nobody asked the old auto-swipe to learn, so it goes. */
+  dropOldTaste: () =>
+    serial(async () => {
+      const saved = await get(KEYS.taste, EMPTY_TASTE);
+      if (tasteOf(saved) !== saved) await set(KEYS.taste, EMPTY_TASTE);
+    }),
+  /** The user's Forget, or its Undo. */
+  setTaste: (taste: Taste) => serial(() => set(KEYS.taste, taste)),
   setAiOk: (ok: boolean | null) => set(KEYS.aiOk, ok),
   /** As the sender and panel see it: a Send queued before a Pause is "not sent". */
   getOutbox: async () =>
@@ -1311,6 +1354,8 @@ const PANEL_ONLY = new Set([
   "aiProvider",
   "ollamaUrl",
   "likesPerDay",
+  "likesPerMinute",
+  "likeWho",
   "manyLikes",
 ]);
 
@@ -1323,6 +1368,8 @@ export const guardedOf = (settings: Partial<Settings>): Guarded => ({
   ...(settings.actions && { actions: settings.actions }),
   ...(settings.aiOrder && { aiOrder: settings.aiOrder }),
   ...(settings.aiProvider && { aiProvider: settings.aiProvider }),
+  // Beside the yes in `actions`: read without it, that yes looks like an old one.
+  ...(settings.likeWho && { likeWho: settings.likeWho }),
   ...(settings.ollamaUrl !== undefined && { ollamaUrl: settings.ollamaUrl }),
   ...(settings.providers && {
     providers: Object.fromEntries(
@@ -1388,25 +1435,49 @@ const withGuarded = async (stored: Settings): Promise<Settings> => {
   return withAsked(stored, { ...stored, ...healed });
 };
 
-const swipeOff = (actions: Actions): Actions => ({ ...actions, swipe: "off" });
+/**
+ * A yes to Like people from before it likes everyone, at a pace the user picks:
+ * they never said yes to that, so it is off until they do.
+ */
+const isOldYes = ({
+  actions,
+  likeWho,
+}: Pick<Settings, "actions" | "likeWho">) =>
+  actions.like === "auto" && !isLikeWho(likeWho);
+
+const withoutOldLikes = (
+  settings: Pick<Settings, "actions" | "likeWho">,
+): Actions => {
+  const { like, ...actions } = settings.actions;
+  return {
+    ...actions,
+    swipe: "off",
+    ...(like && !isOldYes(settings) && { like }),
+  };
+};
 
 /**
- * Auto-swipe is gone: turns it off in both saved copies (the panel's own one
- * would put it back) and keeps every other choice. A trusted context only; the
- * Tinder tab reads it as off anyway (see normalizeSettings).
+ * Turns the likes of an older version off in both saved copies (the panel's own
+ * one would put them back) and keeps every other choice. A trusted context
+ * only; the Tinder tab reads them as off anyway (see normalizeSettings).
  */
-const endAutoSwipe = async () => {
+const endOldLikes = async () => {
   if (!isTrusted()) return;
   await set(KEYS.swipeNotice, true);
   await serial(async () => {
     const saved = await getGuarded();
     if (saved?.actions)
-      await setGuarded({ ...saved, actions: swipeOff(saved.actions) });
+      await setGuarded({
+        ...saved,
+        actions: withoutOldLikes({ ...saved, actions: saved.actions }),
+      });
   });
   await update(KEYS.settings, DEFAULT_SETTINGS, (value) => ({
     ...value,
-    actions: swipeOff(value.actions),
+    actions: withoutOldLikes(value),
   }));
+  // Today's skips were for rules that are gone.
+  await storage.setLikeState({ why: {} });
 };
 
 /**
@@ -1502,13 +1573,17 @@ export const normalizeSettings = (settings: Settings): Settings => {
     ...ai,
     // Settings saved before a pick existed get its default.
     prefs: { ...DEFAULT_PREFS, ...ai.prefs },
-    // Whatever is stored: nothing swipes.
-    actions: swipeOff(ai.actions),
+    // Whatever is stored: no likes the user did not say yes to.
+    actions: withoutOldLikes(ai),
     tone: flavorOf(ai.tone),
     accents: readAccents(ai.accents),
     likesPerDay: isLikesPerDay(ai.likesPerDay)
       ? ai.likesPerDay
       : DEFAULT_SETTINGS.likesPerDay,
+    likesPerMinute: isLikePace(ai.likesPerMinute)
+      ? ai.likesPerMinute
+      : DEFAULT_SETTINGS.likesPerMinute,
+    likeWho: isLikeWho(ai.likeWho) ? ai.likeWho : undefined,
     // Spanish was a panel language until 2026-12: it reads English now.
     locale: ai.locale === "ar" ? "ar" : "en",
   };

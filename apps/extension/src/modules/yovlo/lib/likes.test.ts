@@ -6,12 +6,9 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { checkDone } from "./checked.fake";
 import {
-  LIKE_GAP_MS,
   SKIP_AGE,
-  SKIP_GOAL,
-  SKIP_SCAM,
   dayOf,
-  decideCard,
+  likeGap,
   likeTick,
   likesToday,
   whySkip,
@@ -26,6 +23,9 @@ import {
   sendsReplies,
   storage,
 } from "./storage";
+import { EMPTY_TASTE } from "./taste";
+
+import type { Taste } from "./taste";
 
 vi.mock("./secrets", () => import("./secrets.fake"));
 // The background's one queue, without the message in between.
@@ -34,240 +34,50 @@ vi.mock("./outbox", async (original) => {
   return { ...outbox, outboxOp: outbox.runOutboxOp };
 });
 
-const why = (text: string) =>
-  whySkip(text, { boundaries: ["smoker"], intent: "serious" });
-
-const ANYONE = { boundaries: [], intent: "open" as const };
+/** Thirty-odd swipes by hand: they always pass on smokers. */
+const NEVER_SMOKERS: Taste = {
+  counts: {
+    Coffee: { like: 30, pass: 12 },
+    "Smoking: Smoker": { like: 0, pass: 12 },
+  },
+  swipes: 42,
+  likes: 30,
+};
+const SMOKER =
+  "Lina29\nEssentials\n3 kilometers away\nSmoking\nSmoker\nInterests\nCoffee\nReport Lina";
 
 describe("who gets a like", () => {
-  it("likes people, also when the profile says little", () => {
-    expect(decideCard("Sara 26\nCoffee and hikes", ANYONE)).toBe("like");
-    expect(decideCard("Sara 26", { ...ANYONE, intent: "serious" })).toBe(
-      "like",
-    );
-  });
-
+  // Deal-breakers, another goal and scam words once passed on people here.
   it.each([
-    ["Smoking\nSocial smoker", "skip"],
-    ["Smoking\nNon-smoker", "like"],
-    ["I am not a smoker", "like"],
-    ["Fan of The Smokers", "like"],
-  ])("deal-breaker 'smoker' on %j: %s", (text, choice) => {
-    expect(decideCard(text, { ...ANYONE, boundaries: ["smoker"] })).toBe(
-      choice,
-    );
+    "Sara 26",
+    "Sara 26\nSmoking\nSmoker\nHappily married",
+    "Sara 26\nLooking for\nNew friends",
+    "Sara 26\nAsk me about crypto, snap: sara_x",
+    "سارة 26\nمدخنة، ما أبي عيال",
+  ])("everyone: %j", (text) => {
+    expect(whySkip(text, "everyone", NEVER_SMOKERS)).toBeNull();
   });
 
-  // The chips are stored in English; the lines are Tinder's own.
-  it.each([
-    ["no kids", "Family Plans\nI don’t want children", "skip"],
-    ["no kids", "Family Plans\nI want children", "like"],
-    ["no kids", "Family Plans\nI have children and want more", "like"],
-    ["long distance", "Up for long-distance", "skip"],
-    ["long distance", "No long distance please", "like"],
-    ["married", "Happily married, just looking", "skip"],
-    ["married", "Not married", "like"],
-    ["smoker", "Smoking\nSmoker when drinking", "skip"],
-    ["smoker", "Smoking\nTrying to quit", "like"],
-    ["smoker", "Fumadora social", "skip"],
-    ["smoker", "No fumadora", "like"],
-    ["smoker", "غير مدخنة", "like"],
-    ["long distance", "علاقة عن بُعد", "skip"],
-  ])("deal-breaker chip %j on %j: %s", (chip, text, choice) => {
-    expect(decideCard(text, { ...ANYONE, boundaries: [chip] })).toBe(choice);
-  });
+  it.each(["everyone", "myType"] as const)(
+    "%s: never someone who says they are under 18",
+    (who) => {
+      expect(whySkip("Sara 18\nI'm 16 btw", who, EMPTY_TASTE)).toBe(SKIP_AGE);
+    },
+  );
 
-  it("reads a deal-breaker as plain words, never as a pattern", () => {
-    const boundaries = ["c++ (daily)"];
-    expect(decideCard("I write C++ (daily)", { ...ANYONE, boundaries })).toBe(
-      "skip",
-    );
-    expect(decideCard("I write", { ...ANYONE, boundaries })).toBe("like");
-  });
-
-  it.each([
-    "Ask me about crypto investment",
-    "Guaranteed help: invest with me, profit weekly",
-    "Send me a gift card first",
-    "أرباح يومية مضمونة",
-    "أرسل لي فلوس",
-    "أعطني فلوس",
-    "عطيني تحويل",
-    "محتاجة تحويل بسيط",
-    "سلفني لآخر الشهر",
-  ])("skips a money scam: %j", (text) => {
-    expect(decideCard(text, ANYONE)).toBe("skip");
-  });
-
-  // Written for chats, where they are a warning. In a bio they are normal.
-  it.each([
-    "My photos: https://example.com",
-    "insta @sara.example",
-    "Snapchat: add me",
-    "انستا sara.example",
-    "سنابي بالبايو",
-    "WhatsApp is easier",
-    "Why don't you say hi first?",
-    "Not in a hurry",
-    "أعمل في الاستثمار",
-    "الفلوس مو كل شي",
-    "ما أحتاج فلوس أحد",
-    "ما أبي فلوس",
-    "أحب السلفي",
-  ])("a normal bio is no reason to skip: %j", (text) => {
-    expect(decideCard(text, ANYONE)).toBe("like");
-  });
-
-  it.each([
-    ["long distance", "Not into long distance", "like"],
-    ["long distance", "I'm not looking for long distance", "like"],
-    ["long distance", "I don't mind long distance", "skip"],
-    ["long distance", "Not against long distance", "skip"],
-    ["long distance", "لا مانع عن بعد", "skip"],
-    ["married", "If you're married, swipe left", "like"],
-    ["married", "No longer married", "like"],
-    ["married", "No drama, married", "skip"],
-    ["married", "Not single\nMarried", "skip"],
-    ["smoker", "Not your average smoker", "skip"],
-    ["smoker", "Not just a smoker", "skip"],
-    ["smoker", "Please don't be a smoker", "like"],
-    ["no kids", "I don't want\nchildren", "skip"],
-    ["married", "لا زلت متزوجة", "skip"],
-    ["long distance", "لا أبحث عن علاقة عن بعد", "skip"],
-    ["smoker", "لا أحب أي مدخن", "like"],
-    ["smoker", "Drinking\nNot for me\nSmoking\nSmoker", "skip"],
-    // They have none, which says nothing about wanting them.
-    ["no kids", "28, no kids", "like"],
-    ["no kids", "If you don't want kids, we won't match", "like"],
-    // Tinder's own heading is on every profile that answers it.
-    ["smoking", "Smoking\n🚬\nNon-smoker", "like"],
-    ["smoking", "Smoking\n🚬\nSocial smoker", "skip"],
-    ["smoking", "Smoking\nNo", "like"],
-    ["smoking", "Smoking\n🚬\nلا", "like"],
-    ["drinking", "Drinking\nNot for me", "like"],
-    ["drinking", "Drinking\nMost nights", "skip"],
-    ["smoking", "I love smoking", "skip"],
-  ])("deal-breaker %j on %j: %s", (word, text, choice) => {
-    expect(decideCard(text, { ...ANYONE, boundaries: [word] })).toBe(choice);
-  });
-
-  // Made-up profile lines in the languages the suggested chips are read in.
-  it.each([
-    ["smoker", "I'm a smoker, sorry", "skip"],
-    ["smoker", "Fumador y amante del café", "skip"],
-    ["smoker", "Somos fumadoras y nos encanta bailar", "skip"],
-    ["smoker", "رياضي ومدخن", "skip"],
-    ["smoker", "أنا المدخن الوحيد في البيت", "skip"],
-    ["smoker", "مدخنه وأحب القهوة", "skip"],
-    ["smoker", "نحن مدخنين", "skip"],
-    ["smoker", "إحنا مدخنين", "skip"],
-    ["smoker", "لا شي يهمني، مدخن", "skip"],
-    ["married", "Soy casada y busco amistad", "skip"],
-    ["married", "Estoy casado", "skip"],
-    ["married", "Somos casados", "skip"],
-    ["married", "متزوجه", "skip"],
-    ["married", "أنا متجوز", "skip"],
-    ["married", "أب ومتزوج", "skip"],
-    ["married", "نحن متزوجين", "skip"],
-    ["long distance", "Abierta a una relación a distancia", "skip"],
-    ["no kids", "No quiero niños", "skip"],
-    ["no kids", "لا أريد أولاد", "skip"],
-    ["no kids", "ما ابغى عيال", "skip"],
-    ["no kids", "مش عايزة أطفال", "skip"],
-    ["no kids", "ولا أريد الإنجاب", "skip"],
-    ["smoker", "I never been a smoker", "like"],
-    ["smoker", "No soy fumadora", "like"],
-    ["smoker", "Ni fumador ni bebedor", "like"],
-    ["smoker", "Vivo sin ser fumador", "like"],
-    ["smoker", "Nunca he sido fumadora", "like"],
-    ["smoker", "Ex fumador", "like"],
-    ["smoker", "Si eres fumador, desliza a la izquierda", "like"],
-    ["smoker", "No me gusta el fumador", "like"],
-    ["smoker", "No quiero un fumador", "like"],
-    ["smoker", "Odio al fumador", "like"],
-    ["smoker", "Abstenerse fumadores", "like"],
-    ["smoker", "Fumadores abstenerse", "like"],
-    ["smoker", "Fumador no, gracias", "like"],
-    ["smoker", "No somos fumadores", "like"],
-    ["smoker", "Mis amigos son fumadores", "like"],
-    ["smoker", "رياضية وغير مدخنة", "like"],
-    ["smoker", "لست متزوج ولا مدخن", "like"],
-    ["smoker", "ماني مدخن", "like"],
-    ["smoker", "أنا مو من المدخنين", "like"],
-    ["smoker", "لست من المدخنين", "like"],
-    ["smoker", "ما أنا مدخن", "like"],
-    ["smoker", "ما أحب المدخن", "like"],
-    ["smoker", "أكره المدخنين", "like"],
-    ["smoker", "ممنوع المدخنين", "like"],
-    ["smoker", "أصحابي مدخنين", "like"],
-    ["smoker", "إذا كنت مدخن لا تعجبني", "like"],
-    ["smoker", "لو أنت مدخن مرر يسار", "like"],
-    ["smoker", "مدخن؟ لا شكرا", "like"],
-    ["smoker", "نحن لسنا مدخنين", "like"],
-    ["married", "No estoy casada", "like"],
-    ["married", "Nunca he estado casado", "like"],
-    ["married", "Never been married", "like"],
-    ["married", "Si estás casado, ni lo intentes", "like"],
-    ["married", "Nada de casados", "like"],
-    ["married", "Mis padres están casados hace 30 años", "like"],
-    ["married", "Casado con mi trabajo", "like"],
-    ["married", "ولست متزوجة", "like"],
-    ["married", "عمري ما كنت متزوج", "like"],
-    ["married", "كل صديقاتي متزوجين", "like"],
-    ["married", "المتزوجين لا يراسلوني", "like"],
-    ["long distance", "Trabajo a distancia desde casa", "like"],
-    ["long distance", "Estudio a distancia", "like"],
-    ["long distance", "أعمل عن بعد", "like"],
-    ["long distance", "دوامي عن بعد", "like"],
-    ["long distance", "Nada de relaciones a distancia", "like"],
-    ["long distance", "ما أبي علاقة، ولا عن بعد", "like"],
-    ["no kids", "No quiero hijos todavía", "like"],
-    ["no kids", "لا أريد أطفال الآن", "like"],
-    ["no kids", "Quiero niños", "like"],
-    ["married", "Casada con el amor de mi vida", "skip"],
-    ["married", "Casado con mi mejor amiga", "skip"],
-    ["married", "Casada con mi carrera", "like"],
-    ["married", "لست مهتمة في متزوج", "like"],
-    ["no kids", "ما ابغي اطفال", "skip"],
-    ["married", "والمتزوجة تعرف قصدي", "skip"],
-    ["long distance", "Educación a distancia", "like"],
-    ["long distance", "Corredora de larga distancia", "like"],
-    ["long distance", "Busco amor a distancia", "skip"],
-  ])("suggested deal-breaker %j on %j: %s", (chip, text, choice) => {
-    expect(decideCard(text, { ...ANYONE, boundaries: [chip] })).toBe(choice);
-  });
-
-  it.each([
-    ["مدخن", "المدخن", "like"],
-    ["قهوة", "قهوه", "like"],
-    ["fumador", "No soy fumador", "skip"],
-  ])("a typed word %j is matched as before on %j: %s", (word, text, choice) => {
-    expect(decideCard(text, { ...ANYONE, boundaries: [word] })).toBe(choice);
-  });
-
-  it("says which of the user's rules skipped them", () => {
-    expect(why("Social smoker")).toBe("smoker");
-    expect(why("Looking for\nNew friends")).toBe(SKIP_GOAL);
-    expect(why("Trade bitcoin with me")).toBe(SKIP_SCAM);
-    expect(why("Sara 18\nI'm actually 16, loves dogs")).toBe(SKIP_AGE);
-    expect(why("Sara 18\nI’m 17\nLooking for\nNew friends")).toBe(SKIP_AGE);
-    expect(why("Sara 18\ntengo 17\nBusco")).toBe(SKIP_AGE);
-    expect(why("Sara 18\nI'm 17\nminutes")).toBe(SKIP_AGE);
-    expect(why("Sara 25\nI'm 17 km away")).toBeNull();
-    expect(why("Coffee and hikes")).toBeNull();
-  });
-
-  it.each([
-    ["serious", "Short-term fun", "skip"],
-    ["serious", "Long-term, open to short", "like"],
-    ["casual", "Long-term partner", "skip"],
-    ["casual", "New friends", "skip"],
-    ["open", "New friends", "like"],
-    ["open", "Long-term partner", "like"],
-  ] as const)("goal %s and 'Looking for %s': %s", (intent, says, choice) => {
+  it("my type: passes on what the user almost always passes on, and says what", () => {
+    expect(whySkip(SMOKER, "myType", NEVER_SMOKERS)).toBe("Smoking: Smoker");
     expect(
-      decideCard(`Sara 26\nLooking for\n👋\n${says}`, { ...ANYONE, intent }),
-    ).toBe(choice);
+      whySkip("Mia30\nEssentials\nInterests\nCoffee", "myType", NEVER_SMOKERS),
+    ).toBeNull();
+    expect(whySkip("Mia 30", "myType", NEVER_SMOKERS)).toBeNull();
+  });
+
+  it("my type: likes everyone until it has learned", () => {
+    expect(whySkip(SMOKER, "myType", EMPTY_TASTE)).toBeNull();
+    expect(
+      whySkip(SMOKER, "myType", { ...NEVER_SMOKERS, swipes: 19 }),
+    ).toBeNull();
   });
 });
 
@@ -278,7 +88,8 @@ Object.defineProperty(HTMLElement.prototype, "innerText", {
     return this.textContent;
   },
 });
-Object.defineProperty(document, "hidden", { get: () => false });
+let isHidden = false;
+Object.defineProperty(document, "hidden", { get: () => isHidden });
 
 /** A small Tinder stack that listens to the keys the real one does. */
 let cards: string[] = [];
@@ -292,7 +103,7 @@ let opensAfter = 0;
 const draw = () => {
   const [top = ""] = cards;
   document.querySelector("main")!.innerHTML = top
-    ? `<img alt=""><pre>${top}${isOpen ? `\n${fullProfile}\nReport Sara` : ""}\nOpen Profile</pre>`
+    ? `<img alt=""><pre>${top}${isOpen ? `\nEssentials\n3 kilometers away\n${fullProfile}\nReport Sara` : ""}\nOpen Profile</pre>`
     : "<p>No one new around you</p>";
 };
 
@@ -334,6 +145,7 @@ describe("Like for me on Tinder's stack", () => {
     document.body.innerHTML = "<main></main>";
     cards = Array.from({ length: 40 }, (_, i) => `Sara ${i} 26`);
     isOpen = false;
+    isHidden = false;
     keys = [];
     onKey = null;
     fullProfile = "";
@@ -346,6 +158,7 @@ describe("Like for me on Tinder's stack", () => {
     });
     await browserStorage.setItem(`local:${KEYS.settings}`, {
       actions: { ...MODES.copilot, like: "auto" },
+      likeWho: "everyone",
     });
   });
   afterEach(() => {
@@ -361,38 +174,142 @@ describe("Like for me on Tinder's stack", () => {
     expect(await storage.getActivity()).toEqual([]);
   });
 
-  it("leaves a minute between two likes", async () => {
-    await tick();
-    await tick();
-    expect(keys.filter((k) => k === "ArrowRight")).toHaveLength(1);
-    expect(await state()).toMatchObject({ status: "running", likes: 1 });
-    vi.setSystemTime(Date.now() + LIKE_GAP_MS);
-    await tick();
-    expect((await state()).likes).toBe(2);
+  /** Likes in the next minute, looking once a second like the page does. */
+  const inAMinute = async (key = "ArrowRight") => {
+    keys = [];
+    const end = Date.now() + 60_000;
+    while (Date.now() < end) {
+      await tick();
+      vi.setSystemTime(Date.now() + 1000);
+    }
+    return keys.filter((k) => k === key).length;
+  };
+
+  it.each([
+    [1, 1],
+    [5, 5],
+  ] as const)("at %i a minute, likes no more than that", async (pace, most) => {
+    await run(storage.setSettings({ likesPerMinute: pace }));
+    const likes = await inAMinute();
+    expect(likes).toBeLessThanOrEqual(most);
+    expect(likes).toBeGreaterThanOrEqual(most - 1);
   });
 
-  it("skips a deal-breaker and counts no like", async () => {
-    await run(storage.setSettings({ boundaries: ["smoker"] }));
-    cards[0] = "Sara 26\nSmoker";
+  it("a card that leaves late still counts, and the pace holds", async () => {
+    await run(storage.setSettings({ likesPerMinute: 1 }));
+    document.body.removeEventListener("keydown", listen);
+    // Longer than YOVLO waits for the next card.
+    const late = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowRight") return listen(e);
+      keys.push(e.key);
+      setTimeout(() => {
+        cards.shift();
+        draw();
+      }, 3500);
+    };
+    document.body.addEventListener("keydown", late);
+    const likes = await inAMinute();
+    document.body.removeEventListener("keydown", late);
+    expect(likes).toBe(1);
+    expect(await state()).toMatchObject({ status: "running", likes: 1 });
+  });
+
+  it("a like that runs over midnight starts the new day at one", async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 23, 59, 59));
+    await fakeBrowser.storage.local.set({
+      autoRegion: { allowed: true, at: Date.now() },
+    });
+    await run(storage.setLikeState({ day: dayOf(), likes: 24 }));
+    await tick();
+    expect(keys).toContain("ArrowRight");
+    expect(likesToday(await state()).likes).toBe(1);
+  });
+
+  it("my type: a pass takes its turn too", async () => {
+    await run(storage.setSettings({ likeWho: "myType" }));
+    await browserStorage.setItem(`local:${KEYS.taste}`, NEVER_SMOKERS);
+    fullProfile = "Smoking\nSmoker";
+    expect(await inAMinute("ArrowLeft")).toBeLessThanOrEqual(5);
+  });
+
+  it("goes at the fastest pace only with the user's yes to it", async () => {
+    await run(storage.setSettings({ likesPerMinute: 15 }));
+    expect(await inAMinute()).toBeLessThanOrEqual(5);
+    await run(storage.setSettings({ manyLikes: true }));
+    const likes = await inAMinute();
+    expect(likes).toBeGreaterThan(9);
+    expect(likes).toBeLessThanOrEqual(15);
+  });
+
+  it.each([[undefined], [0], [4], [60], ["15"], [null]])(
+    "goes back to 5 a minute when %j is stored",
+    async (likesPerMinute) => {
+      await run(
+        storage.setSettings({ likesPerMinute: likesPerMinute as never }),
+      );
+      expect((await storage.getSettings()).likesPerMinute).toBe(5);
+    },
+  );
+
+  it("likes everyone: deal-breakers, another goal, anything but under 18", async () => {
+    await run(
+      storage.setSettings({ boundaries: ["smoker"], intent: "serious" }),
+    );
+    fullProfile = "Smoking\nSmoker\nLooking for\nNew friends";
+    await tick();
+    expect(keys.at(-1)).toBe("ArrowRight");
+    expect(await state()).toMatchObject({ likes: 1, skips: 0 });
+    vi.setSystemTime(Date.now() + 60_000);
+    fullProfile = "I am 16";
     draw();
+    await tick();
+    expect(keys.at(-1)).toBe("ArrowLeft");
+    expect(await state()).toMatchObject({
+      likes: 1,
+      skips: 1,
+      why: { [SKIP_AGE]: 1 },
+    });
+  });
+
+  it("my type: passes on a clear no, counts no like and says why", async () => {
+    await run(storage.setSettings({ likeWho: "myType" }));
+    await browserStorage.setItem(`local:${KEYS.taste}`, NEVER_SMOKERS);
+    fullProfile = "Smoking\nSmoker";
     await tick();
     expect(keys.at(-1)).toBe("ArrowLeft");
     expect(await state()).toMatchObject({
       likes: 0,
       skips: 1,
-      why: { smoker: 1 },
+      why: { "Smoking: Smoker": 1 },
     });
+    // What it did itself never teaches it anything.
+    expect(await storage.getTaste()).toEqual(NEVER_SMOKERS);
+  });
+
+  it("my type: what is forgotten while a profile is open stays forgotten", async () => {
+    const why = { Clubbing: 1 };
+    await run(storage.setLikeState({ day: dayOf(), skips: 1, why }));
+    fullProfile = "I am 16";
+    opensAfter = 1000;
+    const step = likeTick(document, () => false);
+    await vi.advanceTimersByTimeAsync(500);
+    await run(storage.setLikeState({ why: {} }));
+    await run(step);
+    expect(await state()).toMatchObject({ skips: 2 });
+    expect((await state()).why).toEqual({ [SKIP_AGE]: 1 });
   });
 
   it("starts the reasons over the next day", async () => {
-    await run(storage.setSettings({ boundaries: ["smoker"] }));
     await run(
-      storage.setLikeState({ day: "yesterday", skips: 9, why: { married: 9 } }),
+      storage.setLikeState({
+        day: "yesterday",
+        skips: 9,
+        why: { Clubbing: 9 },
+      }),
     );
-    cards[0] = "Sara 26\nSmoker";
-    draw();
+    fullProfile = "I am 16";
     await tick();
-    expect((await state()).why).toEqual({ smoker: 1 });
+    expect((await state()).why).toEqual({ [SKIP_AGE]: 1 });
   });
 
   it.each([
@@ -432,17 +349,36 @@ describe("Like for me on Tinder's stack", () => {
     expect(keys).toEqual([]);
   });
 
-  it("keeps its hands off while the user is on the page", async () => {
-    await tick(() => true);
+  // Theirs, not ours: the panel says it waits for them, not for Tinder.
+  it.each([
+    ["is on the page", () => undefined, true],
+    ["has a match to close", () => popup("It's a match!"), false],
+    [
+      "opened a profile",
+      () => {
+        isOpen = true;
+        draw();
+      },
+      false,
+    ],
+  ])("keeps its hands off while the user %s", async (_, setup, isBusy) => {
+    setup();
+    await tick(() => isBusy);
     expect(keys).toEqual([]);
-    expect((await state()).status).toBe("waiting");
+    expect((await state()).status).toBe("yours");
   });
 
-  it("leaves a profile the user opened alone", async () => {
-    isOpen = true;
-    draw();
+  it("a hidden second Tinder tab says nothing while another is at work", async () => {
+    await run(
+      storage.setLikeState({ status: "running", swipedAt: Date.now() }),
+    );
+    isHidden = true;
     await tick();
-    expect(keys).toEqual([]);
+    expect((await state()).status).toBe("running");
+    // Nobody at work any more: now it is true.
+    vi.setSystemTime(Date.now() + likeGap(DEFAULT_SETTINGS) + 10_000);
+    await tick();
+    expect((await state()).status).toBe("waiting");
   });
 
   it("a Pause while the profile is open stops the like", async () => {
@@ -501,9 +437,8 @@ describe("Like for me on Tinder's stack", () => {
     expect(keys).toEqual(["ArrowUp"]);
   });
 
-  it("waits for a slow profile, and skips the deal-breaker in it", async () => {
-    await run(storage.setSettings({ boundaries: ["smoker"] }));
-    fullProfile = "Smoking\nSmoker";
+  it("waits for a slow profile, and reads it", async () => {
+    fullProfile = "I am 16";
     opensAfter = 3000;
     await tick();
     expect(keys.at(-1)).toBe("ArrowLeft");
@@ -540,7 +475,7 @@ describe("Like for me on Tinder's stack", () => {
   it("stops at 25 likes, and starts over the next day", async () => {
     for (let i = 0; i < DEFAULT_SETTINGS.likesPerDay + 3; i++) {
       await tick();
-      vi.setSystemTime(Date.now() + LIKE_GAP_MS);
+      vi.setSystemTime(Date.now() + likeGap(DEFAULT_SETTINGS));
     }
     expect(keys.filter((k) => k === "ArrowRight")).toHaveLength(
       DEFAULT_SETTINGS.likesPerDay,
@@ -584,11 +519,18 @@ describe("Like for me on Tinder's stack", () => {
     },
   );
 
-  it("looks at more people when more likes are wanted", async () => {
+  it("my type: a day of passing ends at some point, and later with more likes", async () => {
+    await run(storage.setSettings({ likeWho: "myType" }));
     await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 75 }));
     await tick();
     expect((await state()).status).toBe("done");
     await run(storage.setSettings({ likesPerDay: 60, manyLikes: true }));
+    await tick();
+    expect((await state()).likes).toBe(1);
+  });
+
+  it("everyone: skips never end the day", async () => {
+    await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 500 }));
     await tick();
     expect((await state()).likes).toBe(1);
   });
@@ -605,7 +547,13 @@ describe("Like for me on Tinder's stack", () => {
   });
 
   it("a lower number also lowers how many people it looks at, at once", async () => {
-    await run(storage.setSettings({ likesPerDay: 60, manyLikes: true }));
+    await run(
+      storage.setSettings({
+        likesPerDay: 60,
+        manyLikes: true,
+        likeWho: "myType",
+      }),
+    );
     await run(storage.setLikeState({ day: dayOf(), likes: 0, skips: 80 }));
     onKey = (key) => {
       if (key === "ArrowUp") void storage.setSettings({ likesPerDay: 20 });

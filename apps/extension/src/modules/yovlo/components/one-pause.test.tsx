@@ -163,7 +163,11 @@ describe.each(STATES)("while %s", (_, actions, stored, word) => {
   it.each(SCREENS)(
     "%s has one way to stop or go on",
     async (__, screen, on) => {
-      await storage.setSettings({ actions, onboarded: true });
+      await storage.setSettings({
+        actions,
+        likeWho: "everyone",
+        onboarded: true,
+      });
       await storage.setKillSwitches({ automation: true, photos: true });
       await storage.setAutoRegion(true);
       await checkDone();
