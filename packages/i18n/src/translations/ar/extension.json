@@ -360,7 +360,23 @@
     "done": "تم",
     "notYet": "ليس بعد",
     "autoHere": "الوضع التلقائي هنا",
-    "keptFor": "لم تُرسل. مسودة {{name}} محفوظة."
+    "keptFor": "لم تُرسل. مسودة {{name}} محفوظة.",
+    "remembers": "يتذكر YOVLO",
+    "theySaid": "رسالة من {{name}}",
+    "removeFact": "إزالة",
+    "factRemoved": "أُزيلت. لن يستخدمها YOVLO.",
+    "why": "سبب هذا الرد:",
+    "adjust": "تخصيص",
+    "nextStep": "الخطوة التالية: {{step}}",
+    "step": {
+      "open": "أول رسالة",
+      "time": "الاتفاق على وقت",
+      "askOut": "اقتراح موعد",
+      "revive": "إحياء المحادثة",
+      "common": "إيجاد شيء مشترك",
+      "know": "التعارف أكثر",
+      "light": "رد خفيف"
+    }
   },
   "memory": {
     "none": "YOVLO لم يقرأ {{name}} بعد.",

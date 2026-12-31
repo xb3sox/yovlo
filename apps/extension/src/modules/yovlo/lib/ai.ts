@@ -8,6 +8,7 @@ import {
   spokenLanguage,
 } from "./accents";
 import { WAY_FLAG, detectFlags, isPlaceholder } from "./analyze";
+import { knownOf, namesRemoved, saidIn } from "./facts";
 import { isGeneric } from "./generic";
 import { GIF } from "./gif";
 import {
@@ -34,7 +35,7 @@ import { flavorOf, isAllOff, storage } from "./storage";
 import type { AskWay } from "./ask";
 import type { ChatLanguage } from "./language";
 import type { AiErrorCode, PresetId } from "./providers";
-import type { Conversation, Flavor, Insight, Settings } from "./storage";
+import type { Conversation, Fact, Flavor, Insight, Settings } from "./storage";
 
 export { chat } from "./llm";
 
@@ -611,6 +612,54 @@ export const saysRules = (text: string, { messages }: Conversation) =>
 const READ_FIRST =
   '"meaning", one short sentence on what their last message means in this chat: what it answers or refers to, and any slang, name, place or music genre in it (Arabic often spells English words: جيم is gym, فونك is phonk music)';
 
+/** What the user said is wrong about them: the latest, kept short. */
+const notTrue = (wrong: string[]) =>
+  wrong.length
+    ? `The user says this is NOT true about them, so never use it: ${wrong
+        .slice(-10)
+        .map((text) => text.slice(0, 60))
+        .join("; ")}.`
+    : "";
+
+const LANGUAGE_NAME: Record<Settings["locale"], string> = {
+  ar: "Arabic",
+  en: "English",
+};
+
+/**
+ * Why this reply, for the user to read. The reply comes first in the answer,
+ * so one cut short loses the reason and not the reply.
+ */
+const reasonKeys = (locale: Settings["locale"]) =>
+  `"from", a few words copied exactly from one of their messages that this builds on, or an empty string; and "why", a note to the user of at most 12 words in ${LANGUAGE_NAME[locale]} on what in the chat this builds on, only from what they wrote (for example ${locale === "ar" ? '"يحبون القهوة ومتفرغون يوم السبت"' : '"They love coffee and are free Saturday"'})`;
+
+/** One short line fits under the reply. */
+const MAX_REASON = 110;
+
+/**
+ * The reason, only when the words it is built on are really in the chat and it
+ * is a line the user can read. No reason is better than a made-up one.
+ */
+export const readReason = (
+  raw: string,
+  c: Conversation,
+  locale: Settings["locale"],
+): string => {
+  const parsed = asObject<Record<string, unknown> | null>(raw);
+  if (typeof parsed?.why !== "string" || typeof parsed.from !== "string")
+    return "";
+  const why = parsed.why.trim();
+  const { from } = parsed;
+  return why &&
+    why.length <= MAX_REASON &&
+    !why.includes("\n") &&
+    /\p{Script=Arabic}/u.test(why) === (locale === "ar") &&
+    saidIn(c, from) &&
+    !namesRemoved(c, why, from)
+    ? why
+    : "";
+};
+
 /** Ordinary replies: meeting is the user's call, never the model's. */
 const NO_PLANS =
   "Never suggest, hint at, accept or set a meeting, day or time. If they suggest one, stay warm and keep chatting, but don't say yes, no or when.";
@@ -645,6 +694,8 @@ export const draftFor = async (
   noMeeting?: boolean;
   kind?: AskWay;
   options?: string[];
+  /** What in the chat it builds on, in the panel's language. */
+  why?: string;
   error?: AiErrorCode;
 }> => {
   let c = thread;
@@ -674,6 +725,16 @@ export const draftFor = async (
   // An invitation or a contact ask needs no label: it is one.
   const labeled = label && !contact && !proposeDate;
   const settings = await storage.getSettings();
+  const known = knownOf(c);
+  // For one reply YOVLO writes by itself. Three come with theirs, a labeled
+  // one is read too strictly to carry more, and a tap may spend a free draft:
+  // there the server takes JSON with "options" only.
+  const explained =
+    auto &&
+    !many &&
+    !labeled &&
+    !contact &&
+    c.messages.some((m) => m.role === "them");
   const { handles } = settings;
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
   const language = spokenLanguage(c, settings);
@@ -691,14 +752,15 @@ export const draftFor = async (
       : contact
         ? `Draft ONE short message to ${c.name} that answers their last message and casually asks for their ${WAY_NAME[contact]} to keep talking there${own ? ` (the user can share theirs too: ${own})` : ""}. Give one light reason, keep it low pressure, and make it easy to say no.`
         : proposeDate
-          ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${c.insight?.dateIdeas.length ? ` (ideas: ${c.insight.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
+          ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${known.dateIdeas.length ? ` (ideas: ${known.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
           : c.triage?.category === "stale"
             ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
             : `Draft ONE short reply (1-2 sentences) to ${c.name}. ${ANSWER_FIRST} ${aimOf(c)}`;
   const facts = [
-    c.insight
-      ? `What you know about ${c.name}: ${c.insight.summary} Interests: ${c.insight.interests.join(", ")}.`
+    known.summary || known.interests.length
+      ? `What you know about ${c.name}: ${known.summary} Interests: ${known.interests.join(", ")}.`
       : "",
+    notTrue(known.wrong),
     c.photoNote && !c.messages.length
       ? `Their main photo shows: ${c.photoNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
       : "",
@@ -728,10 +790,12 @@ export const draftFor = async (
             : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps. That is a rule for you, not a topic: don't mention it, or Tinder, unless they just asked for one; then turn it down lightly."
         } ${contact || proposeDate ? "" : NO_PLANS} ${
           count === 3
-            ? `Output only a JSON object with two keys, in this order: ${c.messages.length ? READ_FIRST : '"meaning", an empty string'}; then "options", an array of the three messages, each written out in full and ready to send.`
+            ? `Output only a JSON object with two keys, in this order: ${c.messages.length ? READ_FIRST : '"meaning", an empty string'}; then "options", an array of the three messages, each written out in full and ready to send${c.messages.length && !contact ? `; then ${reasonKeys(settings.locale)}` : ""}.`
             : labeled
               ? LABELED
-              : "Output only the message text — no quotes, no explanation."
+              : explained
+                ? `Output only a JSON object with these keys, in this order: "message", the message text, written out in full and ready to send; ${reasonKeys(settings.locale)}.`
+                : "Output only the message text — no quotes, no explanation."
         }${better && `\n${better}`}`,
         language,
         flavor,
@@ -764,7 +828,7 @@ export const draftFor = async (
             }${contact ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}`,
       temperature: arabic ? 0.35 : 0.8,
       arabic,
-      json: count === 3 || labeled,
+      json: count === 3 || labeled || explained,
       auto,
       free: !auto,
     });
@@ -778,10 +842,16 @@ export const draftFor = async (
   // Any answer that isn't a clear "no" counts for the chat: a rewrite never
   // clears what the first try didn't.
   let noMeeting = true;
+  // What each text was said to build on: a rewrite has its own reason.
+  const reasons = new Map<string, string>();
   const ask = async (tried?: string) => {
     const raw = await request(1, tried && betterThan(tried, whyNot(tried)));
-    if (!labeled) return cleanLine(raw);
+    if (!labeled && !explained) return cleanLine(raw);
     const answer = readLabeled(raw);
+    if (explained) {
+      reasons.set(answer.text, readReason(raw, c, settings.locale));
+      return answer.text;
+    }
     if (answer.text) noMeeting &&= answer.noMeeting;
     return answer.text;
   };
@@ -822,16 +892,19 @@ export const draftFor = async (
                 : "it is generic and would fit any chat";
 
   // Options: one call for three angles; anything off is dropped, never shown.
+  const answer = many ? await request(3).catch(() => "") : "";
   const found = many
     ? [
         ...new Set(
-          readReplyOptions(await request(3).catch(() => ""))
+          readReplyOptions(answer)
             .slice(0, 3)
             .map(cleanLine)
             .filter((t) => !bad(t)),
         ),
       ]
     : [];
+  const shared = readReason(answer, c, settings.locale);
+  for (const option of found) reasons.set(option, shared);
   // The first that isn't generic; when all are, one is asked for that isn't.
   const best = found.find((t) => !weak(t)) ?? found[0];
   const text = await withoutSlop(
@@ -871,6 +944,7 @@ export const draftFor = async (
         ? undefined
         : (contact ?? (proposeDate ? "date" : undefined)),
     options: options.length > 1 ? options : undefined,
+    why: (usable && !contact && reasons.get(usable)) || undefined,
   };
 };
 
@@ -890,7 +964,7 @@ const asObject = <T>(raw: string): T | null => {
 /** The message's text up to the next key or the end, even when it isn't valid
  * JSON (quotes or line breaks inside, single quotes, no closing brace). */
 const MESSAGE =
-  /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|$)/;
+  /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|(?:,\s*(?:["']\w*["']?)?\s*)?$)/;
 
 const STRING = '"(?:[^"\\\\]|\\\\.)*"';
 const MESSAGE_KEY = `"message"\\s*:\\s*${STRING}`;
@@ -941,6 +1015,13 @@ const messageIn = (raw: string) => {
     return quoted.replace(/\\n/g, "\n").replace(/\\(["'\\/])/g, "$1");
   const plain = raw
     .replace(/```\w*/g, "")
+    // The reason, after a message that came without its own quotes.
+    .replace(/\s*\{\s*"(from|why)"\s*:[^]*$/, "")
+    .replace(/\n\s*"?(from|why)"?\s*:[^]*$/i, "")
+    .replace(
+      /^(\s*"?(?:message|reply)"?\s*:[^]*?)[\s,]*"?from"?\s*:[^]*$/i,
+      "$1",
+    )
     .replace(/[\s,]*"?meeting"?\s*[:=]\s*"?(yes|no|true|false)\b[^]*$/i, "")
     .replace(/^\s*"?(message|reply)"?\s*:\s*/i, "")
     .trim();
@@ -959,26 +1040,50 @@ export type InsightResult =
   | { error: "unreadable" };
 
 /** Memory notes are data, not a text message: no voice or texting rules here. */
-const insightSystem = (locale: Settings["locale"]) =>
+const insightSystem = (locale: Settings["locale"], wrong: string[]) =>
   [
     "You take short memory notes about a dating match from a chat, so the user remembers who they are.",
     "Return ONLY one JSON object, no other text, with keys:",
-    "summary (1-2 sentences about who they are), interests (array of concrete interests they mentioned), vibe (2-4 words about their energy), dateIdeas (2-3 simple date ideas that fit them), redFlags (array: scam patterns, inconsistency, pushiness; [] if none).",
+    'summary (1-2 sentences about who they are), facts (array of at most 5, the most useful for the next message first, each {"text": 2-4 words on what they like, do or have coming up, "quote": up to 8 words copied exactly from their own message that says so}), vibe (2-4 words about their energy), dateIdeas (2 simple date ideas that fit them), redFlags (array: scam patterns, inconsistency, pushiness; [] if none).',
+    "facts are only what they said about themselves, never what the user said, nor their health, religion, politics, sex life or money.",
     "Use only facts from the messages, never invent. With few messages, keep it short and leave arrays empty.",
-    `Write the values in ${{ ar: "Arabic", en: "English" }[locale]}.`,
-  ].join("\n");
+    notTrue(wrong),
+    `Write the values in ${LANGUAGE_NAME[locale]}, except each quote: it stays in their words.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-const toInsight = (raw: string, messages: number): Insight | null => {
+const MAX_KEPT_FACTS = 5;
+
+/** Only those with their own words in the chat to show for it. */
+const toFacts = (value: unknown, c: Conversation): Fact[] =>
+  (Array.isArray(value) ? value : [])
+    .flatMap((item: unknown) => {
+      if (typeof item !== "object" || item === null) return [];
+      const text = "text" in item && item.text;
+      const quote = "quote" in item && item.quote;
+      return typeof text === "string" &&
+        typeof quote === "string" &&
+        text.trim() &&
+        saidIn(c, quote)
+        ? [{ text: text.trim(), quote: quote.trim() }]
+        : [];
+    })
+    .slice(0, MAX_KEPT_FACTS);
+
+const toInsight = (raw: string, c: Conversation): Insight | null => {
   const parsed = asObject<Record<string, unknown>>(raw);
   if (typeof parsed?.summary !== "string" || !parsed.summary.trim())
     return null;
+  const facts = toFacts(parsed.facts, c);
   return {
     summary: parsed.summary.trim(),
-    interests: strings(parsed.interests, 8),
+    facts,
+    interests: facts.map((f) => f.text),
     vibe: typeof parsed.vibe === "string" ? parsed.vibe : "",
     dateIdeas: strings(parsed.dateIdeas, 3),
     redFlags: strings(parsed.redFlags, 5),
-    messages,
+    messages: c.messages.length,
     at: Date.now(),
   };
 };
@@ -995,7 +1100,7 @@ export const generateInsight = async (
   const { locale } = await storage.getSettings();
   const ask = (strict: boolean) =>
     chatResult({
-      system: insightSystem(locale),
+      system: insightSystem(locale, knownOf(c).wrong),
       prompt: `Their name: ${c.name}\nThe conversation so far (oldest first):\n${transcript(c, 60)}${
         strict ? '\n\nAnswer with the JSON object only, starting with "{".' : ""
       }`,
@@ -1006,11 +1111,11 @@ export const generateInsight = async (
     });
 
   let answer = await ask(false);
-  let insight = toInsight(answer.text, c.messages.length);
+  let insight = toInsight(answer.text, c);
   if (answer.text && !insight) {
     console.warn("[yovlo] unreadable memory notes, retrying:", answer.text);
     answer = await ask(true);
-    insight = toInsight(answer.text, c.messages.length);
+    insight = toInsight(answer.text, c);
   }
   if (insight) return { insight };
   return answer.text

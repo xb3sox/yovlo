@@ -394,6 +394,11 @@ describe("dates + next move", () => {
     expect(
       needsInsight(convo(warm, { insight: { ...insight, messages: 2 } })),
     ).toBe(true);
+    // A young chat tells the most: its second message is read soon.
+    const young = [them("hey"), me("hi"), them("I just moved here")];
+    const notes = (messages: number) => ({ insight: { ...insight, messages } });
+    expect(needsInsight(convo(young, notes(1)))).toBe(true);
+    expect(needsInsight(convo(young, notes(2)))).toBe(false);
   });
   it("hears a yes in every language, and not a no", () => {
     const said = (text: string) =>

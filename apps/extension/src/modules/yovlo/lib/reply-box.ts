@@ -39,7 +39,14 @@ export const withoutVersion = (
   const text = past.pop();
   return text === undefined
     ? undefined
-    : { ...draft, text, options: undefined, cleared: undefined, past };
+    : {
+        ...draft,
+        text,
+        options: undefined,
+        cleared: undefined,
+        why: undefined,
+        past,
+      };
 };
 
 /** Plenty to choose from; older ones go. */

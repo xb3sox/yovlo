@@ -107,7 +107,17 @@ for (const [locale, copy] of [
 
     // This chat only: the other accent, one tap away.
     const before = drafts().length;
-    await pick(accent, nameOf("region", "EG"));
+    await button(page, copy.chat.adjust).click();
+    await expect(
+      page.getByRole("group", { name: accent }).getByRole("menuitemradio", {
+        name: nameOf("region", "KW"),
+      }),
+    ).toBeChecked();
+    await expectNoA11yViolations(page, `adjust ${locale}`);
+    await page.screenshot({ path: info.outputPath("adjust.png") });
+    await page
+      .getByRole("menuitemradio", { name: nameOf("region", "EG"), exact: true })
+      .click();
     await expect.poll(() => drafts().length).toBeGreaterThan(before);
     expect(drafts().at(-1)).toContain("spoken Arabic of Egypt");
     await expect(button(page, copy.chat.redo)).toBeVisible({ timeout: 20_000 });

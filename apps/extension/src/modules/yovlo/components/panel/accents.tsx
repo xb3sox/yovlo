@@ -28,7 +28,7 @@ import { storage } from "~/modules/yovlo/lib/storage";
 
 import { HIT } from "./kit";
 
-import type { Conversation } from "~/modules/yovlo/lib/storage";
+import type { Conversation, Settings } from "~/modules/yovlo/lib/storage";
 
 /**
  * A new Arabic accent: drafts waiting in the old one go, before Autopilot
@@ -142,25 +142,28 @@ const Accent = ({ tag, accents }: { tag: string; accents: string[] }) => {
   );
 };
 
+/** Every accent of a language, named in the panel's. */
+const countriesOf = (tag: string, locale: Settings["locale"]) => {
+  const code = languageOf(tag);
+  return (ACCENTS[code] ?? []).map((country) => ({
+    value: `${code}-${country}`,
+    label: countryName(country, locale),
+  }));
+};
+
 const Countries = ({
   tag,
   label,
   onChange,
-  disabled,
   className,
 }: {
   tag: string;
   label: string;
   onChange: (tag: string) => void;
-  disabled?: boolean;
   className?: string;
 }) => {
   const { locale } = useSettings();
-  const code = languageOf(tag);
-  const items = (ACCENTS[code] ?? []).map((country) => ({
-    value: `${code}-${country}`,
-    label: countryName(country, locale),
-  }));
+  const items = countriesOf(tag, locale);
   const current = countryName(countryOf(tag) ?? "", locale);
   return (
     <Select
@@ -171,7 +174,6 @@ const Countries = ({
       <SelectTrigger
         className={cn("w-auto max-w-44", className)}
         aria-label={`${label}: ${current}`}
-        disabled={disabled}
       >
         <SelectValue />
       </SelectTrigger>
@@ -221,19 +223,10 @@ const Suggestions = ({ conversations }: { conversations: Conversation[] }) => {
  * This chat's accent. Only where there is something to choose: the match
  * writes another Arabic dialect than the user, or the user already picked.
  */
-export const ChatAccent = ({
-  c,
-  onPick,
-  disabled,
-  className,
-}: {
-  c: Conversation;
-  onPick: (accent: string | undefined) => void;
-  disabled?: boolean;
-  className?: string;
-}) => {
-  const { t } = useT();
-  const { accents, locale } = useSettings();
+export const chatAccents = (
+  c: Conversation,
+  { accents, locale }: Pick<Settings, "accents" | "locale">,
+) => {
   const own = arabicIn(accents);
   if (!own) return null;
   const theirs = detectDialect(
@@ -244,13 +237,10 @@ export const ChatAccent = ({
       .join("\n"),
   );
   if (!c.accent && (theirs === "msa" || theirs === dialectOf(own))) return null;
-  return (
-    <Countries
-      tag={c.accent ?? own}
-      label={t("style.accentOf", { language: languageName("ar", locale) })}
-      onChange={(tag) => onPick(tag === own ? undefined : tag)}
-      disabled={disabled}
-      className={className}
-    />
-  );
+  return {
+    own,
+    current: c.accent ?? own,
+    language: languageName("ar", locale),
+    items: countriesOf(own, locale),
+  };
 };

@@ -8,7 +8,11 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@workspace/ui-web/dropdown-menu";
@@ -18,14 +22,8 @@ import {
   InputGroupAddon,
   InputGroupTextarea,
 } from "@workspace/ui-web/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from "@workspace/ui-web/select";
 
-import { ChatAccent } from "~/modules/yovlo/components/panel/accents";
+import { chatAccents } from "~/modules/yovlo/components/panel/accents";
 import {
   AiNotice,
   ChatAi,
@@ -43,6 +41,7 @@ import {
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { PauseButton } from "~/modules/yovlo/components/panel/pause";
+import { Remembers } from "~/modules/yovlo/components/panel/remembers";
 import {
   checkPhoto,
   openChat,
@@ -54,6 +53,7 @@ import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { bestWay } from "~/modules/yovlo/lib/ask";
 import { isStub, waitsForPlan } from "~/modules/yovlo/lib/auto-draft";
+import { isSameMemory, knownOf, withNotes } from "~/modules/yovlo/lib/facts";
 import {
   NEW_ACCOUNT_DAYS,
   accountCreated,
@@ -82,6 +82,7 @@ import {
 } from "~/modules/yovlo/lib/reply-box";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
 import { isResting, isSlotBusy, sendStatus } from "~/modules/yovlo/lib/sends";
+import { nextStep } from "~/modules/yovlo/lib/stage";
 import { FLAVORS, storage } from "~/modules/yovlo/lib/storage";
 import {
   YovloEvent,
@@ -172,6 +173,7 @@ export const ChatScreen = ({
     );
   const c = withTriage(found);
   const isScam = Boolean(c.flags?.length);
+  const ids = conversations.map((x) => x.matchId);
 
   if (showsNotes)
     return (
@@ -180,6 +182,7 @@ export const ChatScreen = ({
           title={`${t("chat.memory")}: ${c.name}`}
           onBack={() => setShowsNotes(false)}
         />
+        <AccountAge c={c} ids={ids} />
         <ChatAi c={c}>
           <Memory c={c} />
         </ChatAi>
@@ -191,6 +194,7 @@ export const ChatScreen = ({
       <ScreenHeader
         // Beside Send, unless there is nothing to send here.
         hasResume={!isScam && !isStub(c)}
+        heading={<Person c={c} />}
         right={
           <More
             c={c}
@@ -202,7 +206,15 @@ export const ChatScreen = ({
           />
         }
       />
-      <Person c={c} ids={conversations.map((x) => x.matchId)} />
+      {isScam ? (
+        <p className="text-destructive px-1 text-sm font-medium">
+          {flagText(c, t)}
+        </p>
+      ) : null}
+      <AccountAge c={c} ids={ids} isWarning />
+      <Remembers key={c.matchId} c={c} />
+      {/* The reply stays at the thumb, whatever is known above it. */}
+      <div className="flex-1" />
       <ChatAi c={c}>
         <Thread c={c} takeWanted={takeWanted} />
       </ChatAi>
@@ -210,30 +222,33 @@ export const ChatScreen = ({
   );
 };
 
-/** Who this is about. It takes the room the reply leaves. */
-const Person = ({ c, ids }: { c: Conversation; ids: string[] }) => {
+/** Who this is about, and what the next reply is for. */
+const Person = ({ c }: { c: Conversation }) => {
   const { t } = useT();
-  const isScam = Boolean(c.flags?.length);
+  const step = isStub(c) ? null : nextStep(c);
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pb-2 text-center">
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
       <Avatar
         name={c.name}
         photo={c.photo}
-        flagged={isScam}
-        className="mb-1 size-14 text-xl [@media(min-height:620px)]:mb-2 [@media(min-height:620px)]:size-24 [@media(min-height:620px)]:text-4xl"
+        flagged={Boolean(c.flags?.length)}
+        className="size-9"
       />
-      <h1
-        // Its own direction, so a Latin name in the Arabic panel (or the
-        // reverse) cuts at its end, not its start.
-        dir="auto"
-        className="max-w-full truncate text-2xl leading-snug font-bold tracking-tight rtl:tracking-normal"
-      >
-        {c.name}
-      </h1>
-      {isScam ? (
-        <p className="text-destructive text-sm font-medium">{flagText(c, t)}</p>
-      ) : null}
-      <AccountAge c={c} ids={ids} />
+      <div className="min-w-0 flex-1">
+        <h1
+          // Its own direction, so a Latin name in the Arabic panel (or the
+          // reverse) cuts at its end, not its start.
+          dir="auto"
+          className="truncate text-lg leading-snug font-bold tracking-tight rtl:text-right rtl:tracking-normal"
+        >
+          {c.name}
+        </h1>
+        {step ? (
+          <p className="text-muted-foreground text-sm leading-tight text-balance">
+            {t("chat.nextStep", { step: t(`chat.step.${step}`) })}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 };
@@ -397,18 +412,28 @@ const Ask = ({
 };
 
 /** How old their Tinder account is: fresh accounts are often fakes. */
-const AccountAge = ({ c, ids }: { c: Conversation; ids: string[] }) => {
+const AccountAge = ({
+  c,
+  ids,
+  isWarning = false,
+}: {
+  c: Conversation;
+  ids: string[];
+  /** Only when it is a reason to be careful. */
+  isWarning?: boolean;
+}) => {
   const { t } = useT();
   const { locale } = useSettings();
   const created = accountCreated(c.matchId, ids);
   if (!created) return null;
   const days = ageInDays(created);
   const fresh = days < NEW_ACCOUNT_DAYS;
+  if (isWarning && !fresh) return null;
 
   return (
     <span
       className={cn(
-        "flex items-start gap-1 text-sm leading-tight",
+        "flex items-start gap-1 px-1 text-sm leading-tight",
         fresh ? "text-destructive font-medium" : "text-muted-foreground",
       )}
     >
@@ -456,7 +481,7 @@ const Thread = ({
         >
           {isMine ? <span className="sr-only">{t("common.you")} </span> : null}
           {/* Cut inside the padding, or half a line shows under the dots. */}
-          <span className="line-clamp-6">
+          <span className="line-clamp-6 [@media(max-height:619px)]:line-clamp-2">
             {isGif(last) ? t("chat.gif") : last.content}
           </span>
         </p>
@@ -788,6 +813,9 @@ const Suggestion = ({
         mood ?? undefined,
       );
       if (run.current !== mine) return;
+      const now = (await storage.getConversations()).find(
+        (x) => x.matchId === c.matchId,
+      );
       if (result.text)
         await storage.setDraft(
           c.matchId,
@@ -797,6 +825,8 @@ const Suggestion = ({
           result.options,
           undefined,
           pastFor(result, c.draft, rejected),
+          // It may name a fact that was removed meanwhile.
+          isSameMemory(now, chat) ? result.why : undefined,
         );
       else setFailed(draftErrorKey(result.error));
       // Nothing new will show: the request is over.
@@ -885,6 +915,14 @@ const Suggestion = ({
     last?.role === "me" &&
     isSameText(last.content, arrived);
   const hasWords = Boolean(c.draft || text.trim());
+  // True of the words it was written with: not of an edit or an older version.
+  const reason =
+    state === "draft" &&
+    !busy &&
+    c.draft?.why &&
+    [c.draft.text, ...(c.draft.options ?? [])].includes(text)
+      ? c.draft.why
+      : null;
   const isSent = state === "sent" || hasArrived;
   // Quiet for days is the user's turn again: a nudge.
   const isTheirTurn =
@@ -968,6 +1006,18 @@ const Suggestion = ({
               state === "draft" && "text-draft-foreground",
             )}
           >
+            {reason ? (
+              <p className="flex w-full items-start gap-2 px-2 pt-1 text-start text-sm leading-snug font-normal">
+                <Icons.Lightbulb
+                  aria-hidden
+                  className="mt-0.5 !size-4 shrink-0"
+                />
+                <span className="sr-only">{t("chat.why")} </span>
+                <span dir="auto" className="min-w-0 wrap-anywhere">
+                  {reason}
+                </span>
+              </p>
+            ) : null}
             {busy ? (
               <Button variant="ghost" className={LINK} onClick={stop}>
                 {t("chat.stop")}
@@ -1007,39 +1057,16 @@ const Suggestion = ({
                 {c.draft ? t("chat.redo") : writeLabel}
               </Button>
             ) : null}
-            <Select
-              value={flavor}
-              items={FLAVORS.map((f) => ({
-                value: f,
-                label: t(`style.${f}`),
-              }))}
-              onValueChange={(v) => {
-                if (!v) return;
-                setFlavor(v);
-                // With no draft yet, picking a mood only sets it for the first one.
-                if (c.draft) void draft({ mood: v });
-              }}
-            >
-              <SelectTrigger
-                className={cn(LINK, QUIET, "w-auto")}
-                aria-label={`${t("style.flavor")}: ${t(`style.${flavor}`)}`}
-                disabled={busy}
-              >
-                {t(`style.${flavor}`)}
-              </SelectTrigger>
-              <SelectContent>
-                {FLAVORS.map((f) => (
-                  <SelectItem key={f} value={f}>
-                    {t(`style.${f}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <ChatAccent
+            <Adjust
               c={c}
+              flavor={flavor}
               disabled={busy}
-              className={cn(LINK, QUIET)}
-              onPick={(accent) => {
+              onFlavor={(mood) => {
+                setFlavor(mood);
+                // With no draft yet, picking a mood only sets it for the first one.
+                if (c.draft) void draft({ mood });
+              }}
+              onAccent={(accent) => {
                 void storage.updateConversation(c.matchId, (x) => ({
                   ...x,
                   accent,
@@ -1182,10 +1209,93 @@ const Versions = ({
 
 /** A quiet button in the box, on card or on peach. */
 const LINK =
-  "h-11 rounded-full px-2 text-sm text-inherit hover:bg-current/10 hover:text-inherit dark:hover:bg-current/10";
-/** A select that reads like the links beside it. */
-const QUIET =
-  "gap-1.5 border-0 bg-transparent font-medium shadow-none dark:bg-transparent [&_svg]:!text-current";
+  "h-11 rounded-full px-2 text-sm text-inherit hover:bg-current/10 hover:text-inherit aria-expanded:bg-current/10 aria-expanded:text-inherit dark:hover:bg-current/10";
+/** How this reply should sound: a tap writes it again. */
+const Adjust = ({
+  c,
+  flavor,
+  disabled,
+  onFlavor,
+  onAccent,
+}: {
+  c: Conversation;
+  flavor: Flavor;
+  disabled: boolean;
+  onFlavor: (flavor: Flavor) => void;
+  /** Undefined: the user's usual one. */
+  onAccent: (accent: string | undefined) => void;
+}) => {
+  const { t } = useT();
+  const accents = chatAccents(c, useSettings());
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        render={<Button variant="ghost" className={LINK} />}
+      >
+        <Icons.SlidersHorizontal /> {t("chat.adjust")}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        side="top"
+        className="w-56 rounded-2xl p-1.5"
+      >
+        <Choices
+          title={t("style.flavor")}
+          value={flavor}
+          items={FLAVORS.map((value) => ({
+            value,
+            label: t(`style.${value}`),
+          }))}
+          onPick={onFlavor}
+        />
+        {accents ? (
+          <>
+            <DropdownMenuSeparator />
+            <Choices
+              title={t("style.accentOf", { language: accents.language })}
+              value={accents.current}
+              items={accents.items}
+              onPick={(tag) => onAccent(tag === accents.own ? undefined : tag)}
+            />
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+/** One of a few, under its name. */
+const Choices = <T extends string>({
+  title,
+  value,
+  items,
+  onPick,
+}: {
+  title: string;
+  value: T;
+  items: { value: T; label: string }[];
+  onPick: (value: T) => void;
+}) => (
+  <DropdownMenuGroup>
+    <DropdownMenuLabel className="px-3">{title}</DropdownMenuLabel>
+    <DropdownMenuRadioGroup value={value}>
+      {items.map((item) => (
+        <DropdownMenuRadioItem
+          key={item.value}
+          value={item.value}
+          closeOnClick
+          className={ITEM}
+          onClick={() => {
+            if (item.value !== value) onPick(item.value);
+          }}
+        >
+          {item.label}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  </DropdownMenuGroup>
+);
 
 /** Nothing to do here until they answer: who is next, or done. */
 const TheirTurn = ({
@@ -1284,7 +1394,8 @@ const Memory = ({ c }: { c: Conversation }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<DraftErrorKey | "unreadable" | null>(null);
   const { freeDrafts } = useAiNeed();
-  const insight = c.insight;
+  const known = knownOf(c);
+  const insight = c.insight && { ...c.insight, ...known };
   const canLearn = c.messages.some((m) => m.role === "them");
 
   const learn = async () => {
@@ -1297,10 +1408,9 @@ const Memory = ({ c }: { c: Conversation }) => {
           result.error === "noAi" ? draftErrorKey(result.code) : result.error,
         );
       else
-        await storage.updateConversation(c.matchId, (x) => ({
-          ...x,
-          insight: result.insight,
-        }));
+        await storage.updateConversation(c.matchId, (x) =>
+          withNotes(x, result.insight, c),
+        );
     } finally {
       setBusy(false);
     }
@@ -1357,9 +1467,11 @@ const Memory = ({ c }: { c: Conversation }) => {
       {/* The AI's words may not be in the panel's language: each line
           finds its own direction. */}
       <Card className="flex flex-col gap-1.5">
-        <p dir="auto" className="text-sm leading-relaxed break-words">
-          {insight.summary}
-        </p>
+        {insight.summary ? (
+          <p dir="auto" className="text-sm leading-relaxed break-words">
+            {insight.summary}
+          </p>
+        ) : null}
         {insight.vibe ? (
           <p dir="auto" className="text-muted-foreground text-xs break-words">
             {insight.vibe}
