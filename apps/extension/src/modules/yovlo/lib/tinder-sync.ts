@@ -35,7 +35,13 @@ export const syncOpenThread = async (doc: Document, url: string) => {
 
   const visible = site().extractThread(doc);
   if (visible.length) threadRead = { matchId, at: Date.now() };
-  const identity = { platform: site().id, matchId, name };
+  const gender = site().genderOf(doc) ?? existing?.gender;
+  const identity = {
+    platform: site().id,
+    matchId,
+    name,
+    ...(gender && { gender }),
+  };
   const preview = mergeThread(existing, identity, visible);
   const imported = preview.messages.length - (existing?.messages.length ?? 0);
 
@@ -44,7 +50,8 @@ export const syncOpenThread = async (doc: Document, url: string) => {
     imported === 0 &&
     fromList(existing.messages) === fromList(preview.messages) &&
     sameEnd(existing.messages, preview.messages) &&
-    existing.triage?.category === preview.triage?.category
+    existing.triage?.category === preview.triage?.category &&
+    existing.gender === gender
   ) {
     return { matchId, name, imported }; // nothing changed — skip the write
   }
@@ -60,7 +67,7 @@ export const syncOpenThread = async (doc: Document, url: string) => {
 /** Pure merge: appends unseen messages, keeps insight, invalidates stale drafts. */
 export const mergeThread = (
   existing: Conversation | undefined,
-  identity: Pick<Conversation, "platform" | "matchId" | "name">,
+  identity: Pick<Conversation, "platform" | "matchId" | "name" | "gender">,
   visible: Conversation["messages"],
   now = Date.now(),
 ): Conversation => {

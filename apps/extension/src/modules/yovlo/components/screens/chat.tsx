@@ -74,7 +74,9 @@ import {
   isEdit,
   isSameText,
   openBox,
+  pastFor,
   syncDraft,
+  versionsOf,
   wordsToRestore,
 } from "~/modules/yovlo/lib/reply-box";
 import { useSendStates } from "~/modules/yovlo/lib/send-state";
@@ -723,7 +725,7 @@ const Suggestion = ({
     if (!isOther && !isSameText(text, words.text)) {
       setText(words.text);
       // An option is a suggestion; anything else is the user's own.
-      setBase(c.draft?.options?.find((option) => option === words.text));
+      setBase(versionsOf(c.draft).find((v) => v === words.text));
     }
   } else if (synced !== c.draft?.text) {
     const next = syncDraft(
@@ -751,12 +753,17 @@ const Suggestion = ({
         : undefined,
     );
   }, [c.matchId, c.draft?.text, text, base, previous, sent]);
-  const options = c.draft?.options ?? [];
+  const versions = versionsOf(c.draft);
+  // Where the words in the box came from; the user's own start at the draft.
+  const shown = [base ?? text, c.draft?.text ?? ""]
+    .map((v) => versions.indexOf(v))
+    .find((at) => at >= 0);
 
   const draft = async ({
     mood = picked,
     way = "auto",
-  }: { mood?: Flavor | null; way?: Way } = {}) => {
+    rejected,
+  }: { mood?: Flavor | null; way?: Way; rejected?: string } = {}) => {
     const mine = ++run.current;
     // On their turn too, the box stays when this is stopped or fails.
     if (c.messages.at(-1)?.role === "me") setWritesMore(true);
@@ -780,6 +787,8 @@ const Suggestion = ({
           c.messages.length,
           result.kind,
           result.options,
+          undefined,
+          pastFor(result, c.draft, rejected),
         );
       else setFailed(draftErrorKey(result.error));
       // Nothing new will show: the request is over.
@@ -798,22 +807,19 @@ const Suggestion = ({
     box.current?.focus();
   };
 
-  /** The next version, if this draft came with more; else a new draft. */
-  const tryAnother = () => {
-    const at = options.indexOf(base ?? text);
-    // Round to the one shown first, which needn't be the first in the list.
-    const next = at < 0 ? undefined : options[(at + 1) % options.length];
-    if (!next || next === c.draft?.text) return void draft();
+  /** Another version of this draft: looking through them is free. */
+  const show = (version: string) => {
     setPrevious(wordsToRestore({ text, base }, previous));
-    setText(next);
+    setText(version);
     setSwaps((n) => n + 1);
-    setBase(next);
+    setBase(version);
   };
   const dislike = async () => {
     if (!c.draft) return;
-    await storage.dislikeDraft(c.matchId, c.draft.text);
+    const rejected = versions[shown ?? 0] ?? c.draft.text;
+    await storage.dislikeDraft(c.matchId, rejected);
     trackEvent(YovloEvent.NOT_LIKE_ME);
-    await draft();
+    await draft({ rejected });
   };
 
   const { need, canTry } = useAiNeed();
@@ -960,8 +966,8 @@ const Suggestion = ({
               </Button>
             ) : null}
             {/* Only the user's own words need this: a replaced version comes
-              back with "Try another". */}
-            {previous && !options.includes(previous.text) ? (
+              back with the arrows. */}
+            {previous && !versions.includes(previous.text) ? (
               <Button
                 variant="ghost"
                 className={LINK}
@@ -976,8 +982,19 @@ const Suggestion = ({
                 <Icons.RotateCcw /> {t("chat.undoChoice")}
               </Button>
             ) : null}
+            {c.draft && !busy && versions.length > 1 ? (
+              <Versions
+                versions={versions}
+                at={shown ?? versions.length - 1}
+                onShow={show}
+              />
+            ) : null}
             {hasWords && !busy ? (
-              <Button variant="ghost" className={LINK} onClick={tryAnother}>
+              <Button
+                variant="ghost"
+                className={LINK}
+                onClick={() => void draft()}
+              >
                 {c.draft ? <Icons.RefreshCw /> : <Icons.Sparkles />}
                 {c.draft ? t("chat.redo") : writeLabel}
               </Button>
@@ -1098,6 +1115,51 @@ const Suggestion = ({
         </Foot>
       ) : null}
     </>
+  );
+};
+
+/** ‹ 2/3 ›: every version written for this moment. */
+const Versions = ({
+  versions,
+  at,
+  onShow,
+}: {
+  versions: string[];
+  at: number;
+  onShow: (version: string) => void;
+}) => {
+  const { t } = useT();
+  const step = (to: number, label: string, icon: ReactNode) => (
+    <Button
+      variant="ghost"
+      className={cn(LINK, "w-9 px-0")}
+      aria-label={label}
+      disabled={versions[to] === undefined}
+      onClick={() => onShow(versions[to]!)}
+    >
+      {icon}
+    </Button>
+  );
+  return (
+    <span className="-ms-2 flex items-center">
+      {step(
+        at - 1,
+        t("chat.versionBefore"),
+        <Icons.ChevronLeft className="rtl:rotate-180" />,
+      )}
+      <span
+        role="status"
+        aria-label={t("chat.version", { n: at + 1, total: versions.length })}
+        className="text-sm tabular-nums"
+      >
+        {at + 1}/{versions.length}
+      </span>
+      {step(
+        at + 1,
+        t("chat.versionAfter"),
+        <Icons.ChevronRight className="rtl:rotate-180" />,
+      )}
+    </span>
   );
 };
 

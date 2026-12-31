@@ -2,6 +2,7 @@ import {
   composerValue,
   currentMatchName,
   extractThread,
+  genderOf,
   isConversationPage,
   isOwnProfilePage,
   loggedOutState,
@@ -34,6 +35,7 @@ export const tinder: Platform = {
   readMatchList,
   currentMatchName,
   extractThread,
+  genderOf,
 
   composerValue,
   sendIntoComposer,

@@ -667,7 +667,9 @@ describe("a message that is out is never peach", () => {
     await show(<ChatScreen matchId="lea" />, chats);
     if (option)
       await act(async () =>
-        (byText(en.chat.redo) as HTMLButtonElement).click(),
+        host
+          .querySelector<HTMLElement>(`[aria-label="${en.chat.versionAfter}"]`)
+          ?.click(),
       );
     else await type(text);
     await act(async () => sendButton()?.click());
@@ -1002,6 +1004,70 @@ describe("Autopilot here", () => {
 
   it("is not there when only likes run", async () => {
     expect(await menu({ ...MODES.copilot, like: "auto" })).toBeNull();
+  });
+});
+
+const tap = (node: Element | null | undefined) =>
+  act(async () => (node as HTMLElement | null | undefined)?.click());
+
+describe("earlier drafts in the box", () => {
+  const box = () => host.querySelector("textarea")?.value;
+  const arrow = (label: string) =>
+    host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`);
+
+  it("browsing costs nothing; only New reply writes, and nothing is lost", async () => {
+    vi.mocked(draftFor).mockClear();
+    await show(<ChatScreen matchId="lea" />, [lea]);
+    expect(host.textContent).toContain("1/2");
+    expect(arrow(en.chat.versionBefore)?.disabled).toBe(true);
+    await tap(arrow(en.chat.versionAfter));
+    expect(box()).toBe("How about Saturday?");
+    expect(arrow(en.chat.versionAfter)?.disabled).toBe(true);
+    expect(draftFor).not.toHaveBeenCalled();
+
+    vi.mocked(draftFor).mockResolvedValueOnce({ text: "Sushi then?" });
+    await tap(byText(en.chat.redo));
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(draftFor).toHaveBeenCalledTimes(1);
+    expect(box()).toBe("Sushi then?");
+    expect(host.textContent).toContain("3/3");
+    await tap(arrow(en.chat.versionBefore));
+    await tap(arrow(en.chat.versionBefore));
+    expect(box()).toBe(DRAFT);
+    expect(draftFor).toHaveBeenCalledTimes(1);
+  });
+
+  it("the user's own words come back after a look at the others", async () => {
+    await show(<ChatScreen matchId="lea" />, [lea]);
+    await type("My own words");
+    await tap(arrow(en.chat.versionAfter));
+    expect(box()).toBe("How about Saturday?");
+    await tap(byText(en.chat.undoChoice));
+    expect(box()).toBe("My own words");
+  });
+
+  it("a rejected one goes; the other stays when no new one comes", async () => {
+    // Usage stats ask the browser first; nothing is shared here.
+    fakeBrowser.permissions.getAll = async () => ({
+      permissions: [],
+      origins: [],
+    });
+    vi.mocked(draftFor).mockResolvedValueOnce({ text: "", error: "rate" });
+    await show(<ChatScreen matchId="lea" />, [lea]);
+    await tap(arrow(en.chat.more));
+    const items = [...document.querySelectorAll('[role="menuitem"]')];
+    await tap(items.find((x) => x.textContent?.includes(en.chat.dislike)));
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    const [saved] = await storage.getConversations();
+    expect(saved?.draft?.text).toBe("How about Saturday?");
+    expect(saved?.draft?.past).toEqual([]);
+  });
+
+  it("one draft has no arrows", async () => {
+    await show(<ChatScreen matchId="lea" />, [
+      { ...lea, draft: { text: DRAFT, at: NOW } },
+    ]);
+    expect(arrow(en.chat.versionAfter)).toBeNull();
   });
 });
 

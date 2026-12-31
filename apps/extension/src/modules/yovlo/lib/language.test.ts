@@ -12,7 +12,21 @@ import {
   wrongLanguage,
 } from "./language";
 
+const dialectOf = (theirs: string, mine: string) =>
+  detectLanguage([theirs], [mine]).dialect;
+
 describe("detectDialect", () => {
+  it("a Gulf yes is not the Egyptian what", () => {
+    expect(detectDialect("هههه ايه والله يصحيني الفجر")).toBe("gulf");
+    expect(detectDialect("انت بتعمل ايه")).toBe("egyptian");
+  });
+
+  it("the user's own words decide when the match's don't", () => {
+    expect(dialectOf("مع أهلي يومين", "وش سويتوا هناك")).toBe("gulf");
+    expect(dialectOf("كيفك هلق", "وش سويتوا هناك")).toBe("levantine");
+    expect(dialectOf("مع أهلي يومين", "كم يوم")).toBe("msa");
+  });
+
   it("names the dialect from its own words", () => {
     expect(detectDialect("هلا والله، وش تسوي الحين؟")).toBe("gulf");
     expect(detectDialect("ازيك؟ عامل ايه النهاردة")).toBe("egyptian");

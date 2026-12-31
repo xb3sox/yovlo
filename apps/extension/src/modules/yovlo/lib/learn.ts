@@ -161,8 +161,14 @@ export const memoryPrompt = (
       ? ARABIC.test(text)
       : !ARABIC.test(text) && isSpanish(text) === (lang === "es"));
   const examples = style?.examples.filter(sameLanguage) ?? [];
-  const winners = openers.winners.filter(sameLanguage);
-  const sparks = sparked(conversations).filter(sameLanguage);
+  // Each line once: the same one three times makes its topic the topic.
+  const winners = openers.winners.filter(
+    (text) => sameLanguage(text) && !examples.includes(text),
+  );
+  const sparks = sparked(conversations).filter(
+    (text) =>
+      sameLanguage(text) && !examples.includes(text) && !winners.includes(text),
+  );
   const emoji = !style
     ? ""
     : style.emojiShare > 0.3
@@ -198,13 +204,13 @@ export const memoryPrompt = (
         }${habits.length ? `; ${habits.join("; ")}` : ""}. Match it.`
       : "",
     examples.length
-      ? `Examples of how the user writes:\n${examples.map((e) => `- ${e}`).join("\n")}`
+      ? `How the user writes, from other chats (copy the style, never the topic):\n${examples.map((e) => `- ${e}`).join("\n")}`
       : "",
     winners.length
-      ? `Openers of the user's that got replies:\n${winners.map((e) => `- ${e}`).join("\n")}`
+      ? `The user's openers that got replies, to other people (copy the tone, never the topic):\n${winners.map((e) => `- ${e}`).join("\n")}`
       : "",
     sparks.length
-      ? `Messages of the user's that got lively replies (do more of this):\n${sparks.map((e) => `- ${e}`).join("\n")}`
+      ? `The user's messages that got lively replies, in other chats (copy the tone, never the topic):\n${sparks.map((e) => `- ${e}`).join("\n")}`
       : "",
   ]
     .filter(Boolean)

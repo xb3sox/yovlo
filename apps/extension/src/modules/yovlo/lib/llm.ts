@@ -512,14 +512,19 @@ export async function runNetwork(
   const base = baseUrlOf(provider, config);
   if (!base) throw aiError("setup");
   const model = config.model || (await pickAndSaveModel(provider, settings));
-  const data = await postJson<{
-    choices?: Array<{ message?: { content?: string } }>;
-  }>(
-    `${base}/chat/completions`,
-    authHeaders(provider, config.key),
-    { model, messages, temperature },
-    timeout,
-  );
+  const ask = (body: object) =>
+    postJson<{ choices?: Array<{ message?: { content?: string } }> }>(
+      `${base}/chat/completions`,
+      authHeaders(provider, config.key),
+      { model, messages, ...body },
+      timeout,
+    );
+  const data = await ask({ temperature }).catch((error: unknown) => {
+    // Newer models (gpt-6) answer 400 to any temperature but their own.
+    if (errorCode(error) === "model" && /temperature/.test(String(error)))
+      return ask({});
+    throw error;
+  });
   return data.choices?.[0]?.message?.content ?? "";
 }
 
