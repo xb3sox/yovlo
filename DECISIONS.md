@@ -2,6 +2,14 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-31 - The home page is a story in bubbles, with photos and drawn headlines
+
+- **Status:** Accepted (owner), after a live prototype.
+- **Decision:** The home page is one conversation: big speech bubbles, AI-made photos with hand-drawn ink on them, and one line that runs to a date. It may use a full peach hero (the message is not sent yet), scroll-linked CSS motion and headlines drawn from Thmanyah Serif Display as vector shapes. The rest of the site and the panel keep the rules of 2026-12-24.
+- **Why:** the old page explained the product well and nobody would remember it.
+- **Alternatives rejected:** loading the font (its licence forbids hosting it); stock photos; a motion library or scroll script (weight, and the browser does it).
+- **Revisit when:** a headline changes and its shapes cannot be drawn again, or the largest picture takes longer than 2.5 s on a phone.
+
 ## 2026-12-31 - The AI decides what a reply is for before it writes it
 
 - **Status:** Accepted (owner asked for replies that change the topic in time and read the mood).

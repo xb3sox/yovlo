@@ -20,10 +20,6 @@ export const HomeSection = ({
   />
 );
 
-/** A narrow column for the title, a wide one for what it says. */
-export const rail =
-  "grid gap-y-6 md:grid-cols-[minmax(0,280px)_minmax(0,1fr)] md:gap-x-12 xl:grid-cols-[340px_minmax(0,1fr)] xl:gap-x-[72px]";
-
 export const HomeTitle = ({
   as: As = "h2",
   className,
@@ -33,20 +29,6 @@ export const HomeTitle = ({
     {...props}
     className={cn(
       "text-[clamp(33px,2vw+27px,56px)] leading-[1.06] font-[750] tracking-[-0.032em] text-balance rtl:leading-[1.3] rtl:tracking-normal",
-      className,
-    )}
-  />
-);
-
-/** The title of a `rail`: long Arabic words must fit the column. */
-export const RailTitle = ({
-  className,
-  ...props
-}: ComponentProps<typeof HomeTitle>) => (
-  <HomeTitle
-    {...props}
-    className={cn(
-      "md:text-[clamp(33px,1.2vw+23px,44px)] xl:ltr:text-[clamp(42px,2vw+19px,52px)]",
       className,
     )}
   />
