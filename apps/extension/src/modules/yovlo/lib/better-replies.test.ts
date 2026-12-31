@@ -101,6 +101,30 @@ describe("a generic draft", () => {
   });
 });
 
+const left = async () => (await storage.getConversations())[0]?.draft;
+
+describe("a draft the user said isn't like them", () => {
+  const c = chat(["them", "I burned the lasagna"]);
+  const rejected = "burned how bad? smoke alarm bad?";
+
+  it("is not offered again when the AI repeats it", async () => {
+    await storage.dislikeDraft("m1", rejected);
+    say(rejected, "so it was takeout all along");
+    expect((await draftFor(c)).text).toBe("so it was takeout all along");
+    say(rejected, rejected);
+    expect((await draftFor(c)).text).toBe("");
+  });
+
+  it("takes only itself away; the rest wait for the user", async () => {
+    const draft = { text: "b", at: 1, options: ["a", "b"], cleared: "x" };
+    await storage.upsertConversation("m1", () => ({ ...c, draft }));
+    await storage.dislikeDraft("m1", "b");
+    expect(await left()).toEqual({ text: "a", at: 1, past: [] });
+    await storage.dislikeDraft("m1", "a");
+    expect(await left()).toBeUndefined();
+  });
+});
+
 describe("one rewrite", () => {
   const lasagna = chat(["them", "I burned the lasagna"]);
   const dull = "haha nice, how was your day?";

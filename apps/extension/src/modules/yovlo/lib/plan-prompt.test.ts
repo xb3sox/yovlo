@@ -30,7 +30,7 @@ const systemOf = async (...args: Parameters<typeof draftFor>) => {
   await draftFor(...args);
   return vi.mocked(chatResult).mock.calls[0]![0].system;
 };
-const NO_PLANS = "Never suggest, accept or set a meeting, day or time";
+const NO_PLANS = "Never suggest, hint at, accept or set a meeting, day or time";
 
 describe("ordinary replies set no plans", () => {
   beforeEach(() => {

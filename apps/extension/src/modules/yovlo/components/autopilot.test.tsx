@@ -8,14 +8,15 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import en from "../../../../../../packages/i18n/src/translations/en/extension.json" with { type: "json" };
 import { AiNeedContext } from "../lib/ai-need";
 import { checkDone } from "../lib/checked.fake";
-import { dayOf } from "../lib/likes";
+import { SKIP_AGE, dayOf } from "../lib/likes";
 import { MODES, storage } from "../lib/storage";
 import { Dock } from "./panel/dock";
 import { NavContext } from "./panel/kit";
 import { Notices } from "./panel/notices";
 import { Autopilot } from "./screens/autopilot";
 
-import type { Actions, LikeState } from "../lib/storage";
+import type { Actions, LikeState, Settings } from "../lib/storage";
+import type { Taste } from "../lib/taste";
 import type { Nav } from "./panel/kit";
 import type { Root } from "react-dom/client";
 
@@ -74,14 +75,22 @@ const show = async (
     allowed = true,
     canSendAlone = true,
     paused = false,
+    settings = {},
   }: {
     state?: Partial<LikeState>;
     allowed?: boolean;
     canSendAlone?: boolean;
     paused?: boolean;
+    settings?: Partial<Settings>;
   } = {},
 ) => {
-  await storage.setSettings({ actions, onboarded: true });
+  await storage.setSettings({
+    actions,
+    onboarded: true,
+    // Said yes to with this version's switch.
+    ...(actions.like && { likeWho: "everyone" }),
+    ...settings,
+  });
   await storage.setKillSwitches({ automation: allowed, photos: true });
   await storage.setAutoRegion(allowed);
   await storage.setLikeState(state);
@@ -123,6 +132,19 @@ const click = async (el?: HTMLElement | null) => {
 const saved = async () => (await storage.getSavedSettings()).actions.like;
 const ON: Actions = { ...MODES.copilot, like: "auto" };
 
+/** Always passed on smokers, liked everyone else. */
+const learned = (swipes: number, passed: number): Taste => ({
+  swipes,
+  likes: swipes - passed,
+  counts: {
+    "Smoking: Smoker": { like: 0, pass: passed },
+    Coffee: { like: swipes - passed, pass: 0 },
+  },
+});
+
+/** Tinder's words as the panel quotes them, in order beside any language. */
+const quoted = (trait: string) => en.like.trait.replace("{{trait}}", trait);
+
 const perDay = async () => (await storage.getSettings()).likesPerDay;
 
 describe("the Autopilot page", () => {
@@ -154,7 +176,9 @@ describe("the Autopilot page", () => {
     expect(sheet()?.textContent).toContain(
       "Tinder may limit or ban your account",
     );
-    expect(sheet()?.textContent).toContain("Up to 25 likes a day");
+    expect(sheet()?.textContent).toContain(
+      "Likes everyone Tinder shows you: up to 25 a day, 5 a minute.",
+    );
     expect(await saved()).toBeUndefined();
     expect(button(en.mode.autoOn)?.disabled).toBe(true);
     await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
@@ -164,6 +188,8 @@ describe("the Autopilot page", () => {
     expect(await storage.getSettings()).toMatchObject({
       riskAccepted: true,
       actions: { ...MODES.copilot, like: "auto" },
+      likeWho: "everyone",
+      manyLikes: false,
     });
   });
 
@@ -190,41 +216,6 @@ describe("the Autopilot page", () => {
     expect(host.textContent).toContain("0 of 25 likes today");
   });
 
-  it("opens every rule for who gets a like from one place", async () => {
-    await show(ON);
-    for (const [label, page] of [
-      [en.like.skip, "dealBreakers"],
-      [en.like.goal, "goal"],
-    ] as const) {
-      const row = [...host.querySelectorAll("button")].find((el) =>
-        el.textContent?.startsWith(label),
-      );
-      opened.length = 0;
-      await click(row);
-      expect(opened).toEqual([{ screen: "settings", page }]);
-    }
-    expect(host.textContent).toContain(en.like.ageDistance);
-  });
-
-  it("says why people were skipped, in the user's own words", async () => {
-    const why = { smoker: 3, "my ex": 1, "@goal": 2, "@scam": 1 };
-    const today = { day: dayOf(NOW), likes: 4, skips: 7, why };
-    await show(ON, { state: { ...today, status: "running" } });
-    expect(host.textContent).toContain(
-      "Skipped today: smoker 3 · another goal 2 · my ex 1 · scam signs 1",
-    );
-    await act(async () => storage.setLikeState({ day: "yesterday" }));
-    await wait(500);
-    expect(host.textContent).not.toContain("Skipped today");
-  });
-
-  it("says when too many skips ended the day, not that it is done", async () => {
-    const today = { day: dayOf(NOW), likes: 4, skips: 75 };
-    await show(ON, { state: { ...today, status: "done" } });
-    expect(host.textContent).toContain(en.like.skippedOut);
-    expect(host.textContent).not.toContain(en.like.done);
-  });
-
   const number = () => host.querySelector<HTMLInputElement>("#likes-per-day")!;
   const type = async (text: string) => {
     await act(async () => {
@@ -238,6 +229,215 @@ describe("the Autopilot page", () => {
     await act(async () => number().blur());
     await wait(500);
   };
+  const radio = (group: string, name: string) =>
+    [
+      ...host.querySelectorAll<HTMLElement>(
+        `[role="radiogroup"][aria-label="${group}"] [role="radio"]`,
+      ),
+    ].find((el) => el.textContent === name);
+  const isPicked = (group: string, name: string) =>
+    radio(group, name)?.getAttribute("aria-checked") === "true";
+
+  it("likes everyone at up to 5 a minute, until the user picks another", async () => {
+    await show(ON);
+    expect(isPicked(en.like.who, en.like.everyone)).toBe(true);
+    expect(isPicked(en.like.perMinute, "5")).toBe(true);
+    await click(radio(en.like.perMinute, "1"));
+    expect(sheet()).toBeNull();
+    expect((await storage.getSettings()).likesPerMinute).toBe(1);
+    expect(isPicked(en.like.perMinute, "1")).toBe(true);
+    // The rules it once skipped people for are not here any more.
+    expect(host.textContent).not.toMatch(/deal-breaker|looking for/i);
+    expect(host.textContent).toContain(en.like.ageDistance);
+  });
+
+  it("15 a minute asks for the same yes as many likes, once for both", async () => {
+    await show(ON, { settings: { riskAccepted: true } });
+    await click(radio(en.like.perMinute, "15"));
+    expect(sheet()?.textContent).toContain("Up to 15 likes a minute?");
+    expect(sheet()?.textContent).toContain(en.like.moreWarn);
+    await click(button(en.mode.notNow));
+    expect(await storage.getSettings()).toMatchObject({
+      likesPerMinute: 5,
+      manyLikes: false,
+    });
+    await click(radio(en.like.perMinute, "15"));
+    await click(button("Like up to 15 a minute"));
+    expect(await storage.getSettings()).toMatchObject({
+      likesPerMinute: 15,
+      manyLikes: true,
+    });
+    await type("60");
+    expect(sheet()).toBeNull();
+    expect(await perDay()).toBe(60);
+  });
+
+  it("an old yes to many likes does not cover a faster pace", async () => {
+    await show(MODES.copilot, {
+      settings: { manyLikes: true, riskAccepted: true },
+    });
+    await click(toggle());
+    await click(button(en.mode.autoOn));
+    await checkDone();
+    await click(radio(en.like.perMinute, "15"));
+    expect(sheet()?.textContent).toContain("Up to 15 likes a minute?");
+    expect((await storage.getSettings()).likesPerMinute).toBe(5);
+  });
+
+  it("picked fast while off, turning on asks with that pace", async () => {
+    // An older yes to many likes was for one a minute.
+    await show(MODES.copilot, { settings: { manyLikes: true } });
+    await click(radio(en.like.perMinute, "15"));
+    expect(sheet()).toBeNull();
+    await click(toggle());
+    expect(sheet()?.textContent).toContain("up to 25 a day, 15 a minute");
+    expect(sheet()?.textContent).toContain(en.like.moreWarn);
+    await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
+    await click(button(en.mode.autoOn));
+    expect(await storage.getSettings()).toMatchObject({ manyLikes: true });
+  });
+
+  describe("my type", () => {
+    const pickMyType = () => click(radio(en.like.who, en.like.myType));
+
+    it("says how it learns, and where that stays, the moment it is picked", async () => {
+      await show(MODES.copilot);
+      expect(host.textContent).not.toContain("swipe yourself");
+      await pickMyType();
+      expect((await storage.getSettings()).likeWho).toBe("myType");
+      expect(host.textContent).toContain(
+        "Open profiles and swipe yourself: 0 of 20. Until then it likes everyone. What it learns stays on this device.",
+      );
+      expect(button(en.like.forget)).toBeUndefined();
+      // Turning it on keeps that pick, and says what it skips.
+      await click(toggle());
+      expect(sheet()?.textContent).toContain("except what you always skip");
+      await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
+      await click(button(en.mode.autoOn));
+      await checkDone();
+      expect(await storage.getSettings()).toMatchObject({
+        likeWho: "myType",
+        actions: { like: "auto" },
+      });
+    });
+
+    it("names what it skips, and forgets with one tap and an Undo", async () => {
+      const taste = learned(42, 12);
+      await storage.setTaste(taste);
+      await show(ON, { settings: { likeWho: "myType" } });
+      expect(host.textContent).toContain(
+        `Learned from 42 of your swipes. Skips ${quoted("Smoking: Smoker")}.`,
+      );
+      await click(button(en.like.forget));
+      expect(host.textContent).toContain("0 of 20");
+      expect((await storage.getTaste()).swipes).toBe(0);
+      await click(button(en.chat.undoChoice));
+      expect(await storage.getTaste()).toEqual(taste);
+      expect(button(en.like.forget)).toBeDefined();
+    });
+
+    it("forgets today's reasons too, but not an age", async () => {
+      const why = { "Smoking: Smoker": 3, [SKIP_AGE]: 1 };
+      await storage.setTaste(learned(42, 12));
+      await storage.setLikeState({ day: dayOf(), skips: 4, why });
+      await show(ON, { settings: { likeWho: "myType" } });
+      await click(button(en.like.forget));
+      expect((await storage.getLikeState()).why).toEqual({ [SKIP_AGE]: 1 });
+      expect(host.textContent).not.toContain("Smoker");
+      await click(button(en.chat.undoChoice));
+      expect((await storage.getLikeState()).why).toEqual(why);
+    });
+
+    it("the same button forgets and undoes, so the keyboard never loses it", async () => {
+      await storage.setTaste(learned(42, 12));
+      await show(ON, { settings: { likeWho: "myType" } });
+      const forget = button(en.like.forget)!;
+      await click(forget);
+      await click(button(en.chat.undoChoice));
+      expect(button(en.like.forget)).toBe(forget);
+      // And again: it brings back what was forgotten last.
+      await click(forget);
+      expect((await storage.getTaste()).swipes).toBe(0);
+      expect(button(en.chat.undoChoice)).toBe(forget);
+    });
+
+    it("says that swipes don't count while paused", async () => {
+      const settings = { likeWho: "myType" } as const;
+      await show(MODES.copilot, { paused: true, settings });
+      expect(host.textContent).toContain(
+        "Paused, so your swipes don't count yet: 0 of 20.",
+      );
+      expect(host.textContent).not.toContain("swipe yourself");
+    });
+
+    it("says so when nothing is clear, and starts over from an old version's", async () => {
+      await storage.setTaste(learned(40, 2));
+      await show(ON, { settings: { likeWho: "myType" } });
+      expect(host.textContent).toContain("No clear pattern yet");
+      await act(async () =>
+        storage.setTaste({ ...learned(90, 40), hidden: [] } as Taste),
+      );
+      await wait(500);
+      expect(host.textContent).toContain("0 of 20");
+    });
+  });
+
+  it.each(["waiting", "running"] as const)(
+    "says it is paused, not that Tinder has to be open: %s",
+    async (status) => {
+      await show(ON, { state: { status }, paused: true });
+      expect(host.textContent).toContain("likes today · Paused");
+      expect(host.textContent).not.toContain(en.like.waiting);
+    },
+  );
+
+  it("the day's end keeps its own words while paused", async () => {
+    await show(ON, { state: { status: "outOfLikes" }, paused: true });
+    expect(host.textContent).toContain(en.like.outOfLikes);
+  });
+
+  it("turning it on ends the notice that it is off", async () => {
+    await storage.setSwipeNotice(true);
+    await show(MODES.copilot);
+    expect(host.textContent).toContain(en.swipeOff.title);
+    await click(toggle());
+    await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
+    await click(button(en.mode.autoOn));
+    await checkDone();
+    await wait(500);
+    expect((await storage.getSettings()).actions.like).toBe("auto");
+    expect(host.textContent).not.toContain(en.swipeOff.title);
+  });
+
+  it("says it waits for the user, while Tinder is in their hands", async () => {
+    await show(ON, { state: { status: "yours" } });
+    expect(host.textContent).toContain(
+      "likes today · Waiting for you on Tinder",
+    );
+  });
+
+  it("says why people were skipped, in the profile's own words", async () => {
+    const why = { "Smoking: Smoker": 3, Clubbing: 1, [SKIP_AGE]: 2 };
+    const today = { day: dayOf(NOW), likes: 4, skips: 6, why };
+    await show(ON, { state: { ...today, status: "running" } });
+    expect(host.textContent).toContain(
+      `Skipped today: ${quoted("Smoking: Smoker")} 3 · under 18 2 · ${quoted("Clubbing")} 1`,
+    );
+    await act(async () => storage.setLikeState({ day: "yesterday" }));
+    await wait(500);
+    expect(host.textContent).not.toContain("Skipped today");
+  });
+
+  it("says when too many skips ended the day, not that it is done", async () => {
+    const today = { day: dayOf(NOW), likes: 4, skips: 75 };
+    await show(ON, {
+      state: { ...today, status: "done" },
+      settings: { likeWho: "myType" },
+    });
+    expect(host.textContent).toContain(en.like.skippedOut);
+    expect(host.textContent).not.toContain(en.like.done);
+  });
+
   const step = (name: string) =>
     host.querySelector<HTMLElement>(`[aria-label="${name}"]`);
 
@@ -295,7 +495,7 @@ describe("the Autopilot page", () => {
     await type("60");
     expect(await perDay()).toBe(60);
     await click(toggle());
-    expect(sheet()?.textContent).toContain("Up to 60 likes a day");
+    expect(sheet()?.textContent).toContain("up to 60 a day, 5 a minute");
     expect(sheet()?.textContent).toContain(en.like.moreWarn);
     await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
     await click(button(en.mode.autoOn));

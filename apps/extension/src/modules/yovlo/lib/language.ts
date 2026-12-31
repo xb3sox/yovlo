@@ -4,6 +4,8 @@
  * free, instant, offline, and good enough to steer the model.
  */
 
+import { ARABIC_ONLY, bestOther, PERSIAN, wordsOf } from "./other-language";
+
 import type { Conversation } from "./storage";
 
 export type Dialect =
@@ -20,6 +22,10 @@ export interface ChatLanguage {
   dialect?: Dialect;
   /** Arabic written in Latin letters ("kifak", "3amel eh"). */
   arabizi?: boolean;
+  /** The user's own accent for this language ("ar-SA"): see `accents.ts`. */
+  accent?: string;
+  /** Written in `accent`'s language, which is not one of `lang`'s. */
+  isOther?: boolean;
 }
 
 const ARABIC_LETTER = /[؀-ۿ]/g;
@@ -32,8 +38,14 @@ export const arabicShare = (text: string) => {
   return ar + la ? ar / (ar + la) : 0;
 };
 
+/** "ايه والله" is a Gulf yes; "ايه" anywhere else is the Egyptian "what". */
+const YES_BY_GOD = "ايه_والله";
+
+/** Except to start a message: half the region says yes with it. */
+const YES = /^\s*(?:ه+\s+)?[اإ]يه(?![؀-ۿ_])/gm;
+
 /** Words only one dialect (mostly) uses. Spelling variants included. Shared
- * ones ("شي", "ليش") stay out: everyday Arabic beats the wrong dialect. */
+ * ones ("شي", "شو", "زين") stay out: the chat itself beats a wrong hint. */
 const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
   gulf: [
     "شلونك",
@@ -41,9 +53,6 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "شخبارك",
     "وش",
     "ويش",
-    "وشو",
-    "ابي",
-    "أبي",
     "ابغى",
     "أبغى",
     "ودي",
@@ -51,6 +60,15 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "حيل",
     "مب",
     "الحين",
+    "ذلحين",
+    "دحين",
+    "جذي",
+    "چذي",
+    "عيل",
+    "صج",
+    "انزين",
+    "تكفى",
+    "تكفين",
     "توني",
     "شفيك",
     "عساك",
@@ -59,11 +77,18 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "سالفة",
     "سوالف",
     "يالغلا",
-    "زين",
-    "هلا",
-    "عاد",
     "يبه",
-    "شلون",
+    "ايش",
+    "إيش",
+    "كذا",
+    "تبي",
+    "تبين",
+    "يبي",
+    "تبغى",
+    "تبغين",
+    "اللحين",
+    "قطو",
+    YES_BY_GOD,
   ],
   egyptian: [
     "ازيك",
@@ -72,7 +97,6 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "ايه",
     "إيه",
     "كده",
-    "كدا",
     "دلوقتي",
     "اوي",
     "أوي",
@@ -85,18 +109,13 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "دي",
     "ازاي",
     "إزاي",
-    "لسه",
     "مفيش",
-    "بقى",
     "جامد",
     "النهاردة",
     "النهارده",
-    "بكرة",
-    "طب",
   ],
   levantine: [
     "كيفك",
-    "شو",
     "هلق",
     "هلأ",
     "منيح",
@@ -109,23 +128,18 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "مبارح",
     "هون",
     "هنيك",
-    "كمان",
     "تقبرني",
   ],
   iraqi: [
     "شكو",
     "ماكو",
     "اكو",
-    "هواية",
     "شنو",
-    "اريد",
-    "أريد",
     "هسه",
     "هسة",
     "چا",
     "گلبي",
     "اشلون",
-    "عيوني",
     "باچر",
     "ديروح",
   ],
@@ -143,7 +157,6 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "ديال",
     "شحال",
     "لاباس",
-    "صافي",
     "نتا",
     "نتي",
     "واخا",
@@ -158,6 +171,8 @@ const tokens = (text: string) =>
   text
     // The Arabic comma, semicolon and question mark stick to words otherwise.
     .replace(/[^؀-ۿ\s]|[،؛؟]/g, " ")
+    .replace(/(?<![؀-ۿ])[اإ]يه\s+والله(?![؀-ۿ])/g, YES_BY_GOD)
+    .replace(YES, " ")
     .split(/\s+/)
     .filter(Boolean);
 
@@ -274,7 +289,15 @@ export const detectLanguage = (
       .reverse()
       .map(classify)
       .find((x) => x !== undefined) ?? classify(text);
-  if (found?.lang === "ar") return { lang: "ar", dialect: detectDialect(text) };
+  if (found?.lang === "ar") {
+    const dialect = detectDialect(text);
+    // Their words don't say: the user's own dialect, since the user writes.
+    return {
+      lang: "ar",
+      dialect:
+        dialect === "msa" ? detectDialect(mine.slice(-10).join("\n")) : dialect,
+    };
+  }
   // No evidence either way: the user's own language decides.
   return found ?? { lang: fallback === "ar" ? "en" : fallback };
 };
@@ -317,18 +340,101 @@ const classify = (text: string): ChatLanguage | undefined => {
   return undefined;
 };
 
+/**
+ * A language beyond Arabic, English and Spanish, with more of its words than
+ * either of those has. Two are enough for one the user writes; for any other
+ * three, since slang looks like everything ("oi um").
+ */
+export const otherLanguage = (
+  text: string,
+  mine: readonly string[],
+): string | undefined => {
+  const best = bestOther(text, mine);
+  if (best?.language !== "ur" && mine.includes("fa") && isPersian(text))
+    return "fa";
+  // Arabic in Latin letters has words like any language's ("di", "ma").
+  const isMine = best && mine.includes(best.language) && !ARABIZI.test(text);
+  if (!best || best.count < (isMine ? 2 : 3)) return undefined;
+  const { es, en } = score(text);
+  return best.count > Math.max(es, en) ? best.language : undefined;
+};
+
+/**
+ * Persian for someone who writes it: its letters, and nothing that only
+ * Arabic has (a letter, "ال", a dialect's word).
+ */
+const isPersian = (text: string) =>
+  PERSIAN.test(text) &&
+  !ARABIC_ONLY.test(text) &&
+  !/(?<!\p{L})ال(?!ان|و)\p{L}{2}/u.test(text) &&
+  !hasDialect(text);
+
+/** A dialect's word, also typed with Persian letters ("شلونک"). */
+const hasDialect = (text: string) =>
+  detectDialect(text.replaceAll("ی", "ي").replaceAll("ک", "ك")) !== "msa";
+
+/** The other language the match writes in now, if any. */
+export const otherLanguageOf = (
+  theirs: string[],
+  mine: readonly string[],
+): string | undefined => {
+  const recent = theirs.slice(-3);
+  const last = recent.at(-1) ?? "";
+  const now = otherLanguage(last, mine);
+  if (now) return now;
+  // Older messages count only when the latest says nothing itself.
+  if (
+    arabicShare(last) >= 0.5 ||
+    SPANISH_MARK.test(last) ||
+    isClearly("en", last) ||
+    isClearly("es", last)
+  )
+    return undefined;
+  const older = otherLanguage(recent.join("\n"), mine);
+  if (!older || wordsOf(last, older)) return older;
+  // One English or Spanish word decides a sentence with none of theirs.
+  const { es, en } = score(last);
+  return es + en > 0 && words(last).length > 2 ? undefined : older;
+};
+
+/** One word can be anyone's ("was" is German too); two are a choice. */
+const isClearly = (lang: "en" | "es", text: string) => {
+  const { es, en } = score(text);
+  return lang === "en" ? en > 1 && en > es : es > 1 && es > en;
+};
+
+/**
+ * The language of one of the user's texts: `mine` lists the ones they write
+ * beyond Arabic, English and Spanish. One too short to say is in `around`,
+ * the language of that chat, else English.
+ */
+export const textLanguage = (
+  text: string,
+  mine: readonly string[],
+  around?: string,
+): string => {
+  const isArabizi = ARABIZI.test(text);
+  if (mine.length) {
+    const other = otherLanguage(text, mine);
+    if (other && mine.includes(other)) return other;
+  }
+  if (arabicShare(text) >= 0.5) return "ar";
+  if (around && !isArabizi && !isClearly("en", text) && !isClearly("es", text))
+    return around;
+  return isSpanish(text) ? "es" : "en";
+};
+
 /** How the dialect is named to the model. */
-export const DIALECT_NAME: Record<Dialect, string> = {
+export const DIALECT_NAME: Record<Exclude<Dialect, "msa">, string> = {
   gulf: "Gulf (Saudi/Khaleeji)",
   egyptian: "Egyptian",
   levantine: "Levantine (Syrian/Lebanese/Jordanian/Palestinian)",
   iraqi: "Iraqi",
   maghrebi: "Maghrebi (Moroccan/Algerian/Tunisian)",
-  msa: "light, everyday Arabic (not formal MSA)",
 };
 
 /** How people really text in each dialect: short, informal, no gendered "you". */
-export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
+export const DIALECT_EXAMPLES: Record<Exclude<Dialect, "msa">, string[]> = {
   gulf: [
     "هههه لا عاد، وش صار بعدها؟",
     "والله سالفة حلوة، من وين جات الفكرة؟",
@@ -354,17 +460,23 @@ export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
     "زوين بزاف هادشي، كيفاش بديتي فيه؟",
     "دابا شفت الميساج 😅 عندك الحق",
   ],
-  msa: [
-    "هههه فعلاً؟ وماذا حدث بعدها؟",
-    "حلو هذا، كيف بدأت فيه؟",
-    "الآن رأيت الرسالة 😅 معك حق",
-  ],
 };
 
 /** A draft in the wrong language for this chat (small models drift to English). */
 export const wrongLanguage = (text: string, target: ChatLanguage) => {
   if (!text.trim()) return false;
   const share = arabicShare(text);
+  if (target.isOther) {
+    const language = target.accent?.split("-")[0] ?? "";
+    if (language === "fa" || language === "ur")
+      return share < 0.5 || ARABIC_ONLY.test(text) || hasDialect(text);
+    if (share > 0.5) return true;
+    // Shared words are no proof ("was", "como"): the most words win. Spanish
+    // needs a clear lead over its neighbors.
+    const { es, en } = score(text);
+    const own = wordsOf(text, language);
+    return (en > 1 && en > own) || (es > 1 && es > own + 1);
+  }
   if (target.lang === "ar") return share < 0.5;
   // A Spanish chat: Arabic, or English words leading (even with a Spanish
   // greeting or "¿"). Unknown words are not evidence ("Me apetece salir").

@@ -36,8 +36,8 @@ export default function MobileNavigationSheet({
         side="top"
         showCloseButton={false}
         aria-label={t("common:menu")}
-        className="z-30 gap-4 border-b px-6 pt-2 pb-6 shadow-none data-[side=top]:top-16"
-        overlay={{ className: "top-16 z-30" }}
+        className="z-30 gap-4 rounded-b-[36px] px-6 pt-24 pb-6 shadow-none"
+        overlay={{ className: "z-30" }}
       >
         <nav aria-label={t("common:menu")}>
           <ul className="flex flex-col">

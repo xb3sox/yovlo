@@ -223,6 +223,16 @@ describe("mergeThread", () => {
   });
   it("keeps the draft when nothing changed", () =>
     expect(mergeThread(base, base, [them("hi")], NOW).draft?.text).toBe("hey"));
+  it("older messages that load later are not new since the invitation", () => {
+    const messages = [them("hi"), me("hey"), them("so, tapas?")];
+    const invited = { ...base, messages, offeredAt: 3 };
+    const older = [me("first!"), them("second")];
+    const read = (visible: Message[]) =>
+      mergeThread(invited, base, visible, NOW).offeredAt;
+    expect(read([...older, ...messages])).toBe(5);
+    expect(read([...messages, me("yes")])).toBe(3);
+    expect(mergeThread(base, base, older, NOW).offeredAt).toBeUndefined();
+  });
 });
 
 describe("tinder adapter", () => {
@@ -394,6 +404,11 @@ describe("dates + next move", () => {
     expect(
       needsInsight(convo(warm, { insight: { ...insight, messages: 2 } })),
     ).toBe(true);
+    // A young chat tells the most: its second message is read soon.
+    const young = [them("hey"), me("hi"), them("I just moved here")];
+    const notes = (messages: number) => ({ insight: { ...insight, messages } });
+    expect(needsInsight(convo(young, notes(1)))).toBe(true);
+    expect(needsInsight(convo(young, notes(2)))).toBe(false);
   });
   it("hears a yes in every language, and not a no", () => {
     const said = (text: string) =>

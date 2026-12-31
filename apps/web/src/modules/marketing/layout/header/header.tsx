@@ -21,15 +21,15 @@ export const Header = ({
 }) => {
   const { t } = useTranslation("common");
   return (
-    <header className="bg-background sticky top-(--banner-height,0px) z-40 w-full border-b">
+    <header className="pointer-events-none sticky top-[calc(var(--banner-height,0px)+20px)] z-40 mt-5 w-full px-3">
       <a
         href="#main"
         className="bg-background text-foreground focus-visible:ring-ring sr-only z-50 rounded-md border px-4 py-3 font-medium focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus-visible:ring-2 focus-visible:outline-none"
       >
         {t("skipToContent")}
       </a>
-      <div className="mx-auto flex h-16 items-center justify-between gap-4 px-6 sm:container">
-        <div className="flex items-center gap-6">
+      <div className="bg-card text-card-foreground shadow-float pointer-events-auto mx-auto flex h-16 max-w-[680px] items-center justify-between gap-4 rounded-full ps-5 pe-2.5">
+        <div className="flex items-center gap-4">
           <TurboLink
             href={pathsConfig.index}
             className="focus-visible:ring-ring/50 -mx-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-2 outline-none focus-visible:ring-[3px]"
@@ -44,7 +44,7 @@ export const Header = ({
         <div className="flex items-center gap-1">
           <ThemeToggle />
           <CtaButton
-            className="ms-2 hidden h-11 md:inline-flex"
+            className="ms-2 hidden h-11 rounded-full px-5 md:inline-flex"
             initialSession={initialSession}
           />
           <MobileNavigation

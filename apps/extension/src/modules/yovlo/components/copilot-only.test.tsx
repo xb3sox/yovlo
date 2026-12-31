@@ -206,12 +206,16 @@ describe("where automatic actions are not offered", () => {
   });
 
   it("the emergency stop alone still shows in the saved mode", async () => {
+    await storage.setSettings({ likeWho: "myType" });
     await show(OUTSIDE);
     await act(() =>
       storage.setKillSwitches({ automation: false, photos: true }),
     );
     await wait(500);
     expect(await saved()).toEqual(MODES.copilot);
+    // Nothing is learned meanwhile, but their pick is there afterwards.
+    expect((await storage.getSettings()).likeWho).toBe("everyone");
+    expect((await storage.getSavedSettings()).likeWho).toBe("myType");
   });
 
   it.each([

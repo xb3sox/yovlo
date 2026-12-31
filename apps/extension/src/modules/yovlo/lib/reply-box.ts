@@ -1,10 +1,72 @@
 import { isGif } from "./gif";
 
+import type { Conversation } from "./storage";
+
 /** What the reply box holds: the text shown and the option it started from. */
 export interface ReplyBox {
   text: string;
   base?: string;
 }
+
+interface Versions {
+  text: string;
+  options?: string[];
+  past?: string[];
+}
+
+/** Everything written for this moment, oldest first: looking back is free. */
+export const versionsOf = (draft?: Versions): string[] =>
+  draft
+    ? [
+        ...new Set([
+          ...(draft.past ?? []),
+          ...(draft.options ?? []),
+          draft.text,
+        ]),
+      ]
+    : [];
+
+/**
+ * One version rejected: the others stay to pick from, even if no new draft
+ * comes. Never cleared for Autopilot: the user hasn't picked any of them.
+ */
+export const withoutVersion = (
+  draft: Conversation["draft"],
+  rejected: string,
+): Conversation["draft"] => {
+  if (!draft) return undefined;
+  const past = versionsOf(draft).filter((text) => text !== rejected);
+  const text = past.pop();
+  return text === undefined
+    ? undefined
+    : {
+        ...draft,
+        text,
+        options: undefined,
+        cleared: undefined,
+        why: undefined,
+        past,
+      };
+};
+
+/** Plenty to choose from; older ones go. */
+const MAX_PAST = 9;
+
+/**
+ * What stays to look back at once a new draft is here. An invitation and a
+ * reply are counted differently, so they are never mixed.
+ */
+export const pastFor = (
+  next: { text: string; kind?: string; options?: string[] },
+  before?: Versions & { kind?: string },
+  /** Said to be nothing like the user: gone. */
+  rejected?: string,
+): string[] | undefined => {
+  if (!before || before.kind !== next.kind) return undefined;
+  const fresh = new Set([...versionsOf(next), rejected]);
+  const past = versionsOf(before).filter((text) => !fresh.has(text));
+  return past.length ? past.slice(-MAX_PAST) : undefined;
+};
 
 export type Thread = readonly { role: string; content: string }[];
 
@@ -123,10 +185,10 @@ export const wordsToRestore = (
  * suggestion the current draft no longer offers.
  */
 export const openBox = (
-  draft: { text: string; options?: string[] } | undefined,
+  draft: Versions | undefined,
   left?: ReplyBox,
 ): ReplyBox =>
-  left && (isEdit(left) || draft?.options?.includes(left.text))
+  left && (isEdit(left) || versionsOf(draft).includes(left.text))
     ? { text: left.text, base: left.base }
     : { text: draft?.text ?? "", base: draft?.text };
 

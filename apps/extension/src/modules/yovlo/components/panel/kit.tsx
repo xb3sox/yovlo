@@ -70,12 +70,15 @@ export const useNav = () => useContext(NavContext)!;
 /** Detail screen header: back + title (+ optional right side). */
 export const ScreenHeader = ({
   title,
+  heading,
   right,
   onBack,
   hasResume,
 }: {
   /** None: the page has its own heading below. */
   title?: ReactNode;
+  /** The page's own heading, in the title's place. */
+  heading?: ReactNode;
   right?: ReactNode;
   /** This screen has its own Resume. */
   hasResume?: boolean;
@@ -101,7 +104,7 @@ export const ScreenHeader = ({
           {title}
         </h1>
       ) : (
-        <span className="flex-1" />
+        (heading ?? <span className="flex-1" />)
       )}
       <HeaderPause hasResume={hasResume} />
       {right}

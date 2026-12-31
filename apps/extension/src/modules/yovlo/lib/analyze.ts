@@ -213,7 +213,7 @@ const PLACEHOLDER = new RegExp(
 
 /** The labeled answer's format, copied into the message itself. */
 const FORMAT =
-  /^\s*["']?message["']?\s*:|(?<!\p{L})(meeting|reuni[oó]n|quedar|اجتماع|لقاء)["']?\s*[:=]\s*["']?(yes|no|true|false|s[ií]|نعم|لا)(?!\p{L})/iu;
+  /^\s*["']?(message|gender|meaning|topic|need|answer|change|comfort|space|sorry|cheer|bye)["']?\s*:|(?<!\p{L})need["']?\s*:\s*["']?(answer|change|comfort|space|sorry|cheer|bye)(?!\p{L})|(?<!\p{L})(meeting|reuni[oó]n|quedar|اجتماع|لقاء)["']?\s*[:=]\s*["']?(yes|no|true|false|s[ií]|نعم|لا)(?!\p{L})/iu;
 
 /**
  * Not a message at all: a bare number, a label or punctuation that a model

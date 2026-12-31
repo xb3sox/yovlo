@@ -25,6 +25,7 @@ import {
 } from "~/modules/yovlo/components/panel/kit";
 import { draftFor } from "~/modules/yovlo/lib/ai";
 import { dateLabel } from "~/modules/yovlo/lib/dates-view";
+import { knownOf } from "~/modules/yovlo/lib/facts";
 import { useConversations, useT } from "~/modules/yovlo/lib/hooks";
 import { whenOf } from "~/modules/yovlo/lib/journey";
 import { draftErrorKey } from "~/modules/yovlo/lib/llm";
@@ -109,6 +110,7 @@ const PlanForm = ({
   conversations: Conversation[];
   retry?: Outbox;
 }) => {
+  const { dateIdeas } = knownOf(c);
   const { t, locale } = useT();
   const nav = useNav();
   const matchId = c.matchId;
@@ -440,9 +442,9 @@ const PlanForm = ({
             className="h-11 px-9"
           />
         </div>
-        {c.insight?.dateIdeas.length ? (
+        {dateIdeas.length ? (
           <div className="flex flex-wrap gap-x-1.5 gap-y-3.5">
-            {c.insight.dateIdeas.slice(0, 3).map((idea) => (
+            {dateIdeas.slice(0, 3).map((idea) => (
               <Chip
                 key={idea}
                 on={place === idea}

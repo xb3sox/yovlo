@@ -137,8 +137,21 @@ export interface ProviderConfig {
   baseUrl?: string;
 }
 
-/** Order the auto chain tries: strongest the user set up first, free on-device next. */
+const isPaid = (id: PresetId) => PRESETS[id].tier === "paid";
+
+/** Order the auto chain tries: an AI the user pays for first (they added it to
+ * be used), then the free ones, on-device next. */
 export const DEFAULT_ORDER: Provider[] = [
+  ...PRESET_IDS.filter(isPaid),
+  ...PRESET_IDS.filter((id) => !isPaid(id)),
+  "ollama",
+  "builtin",
+  "cloud",
+];
+
+/** The default until 2026-12: free AIs first. Saved with any other setting, so
+ * it doesn't mean the user chose it. */
+export const OLD_ORDER: Provider[] = [
   ...PRESET_IDS,
   "ollama",
   "builtin",

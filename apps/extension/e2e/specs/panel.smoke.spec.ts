@@ -88,7 +88,7 @@ const LOCALES = {
     when: "When",
     sent: "Messages sent",
     dateWithMia: "Date with Mia",
-    another: en.chat.redo,
+    another: en.chat.versionAfter,
     undo: en.chat.undoChoice,
     suggested: "Suggested reply",
     openTinder: "Open Tinder",
@@ -103,7 +103,7 @@ const LOCALES = {
     when: "متى",
     sent: "رسائل مرسلة",
     dateWithMia: "موعد مع Mia",
-    another: ar.chat.redo,
+    another: ar.chat.versionAfter,
     undo: ar.chat.undoChoice,
     suggested: "رد مقترح",
     openTinder: "افتح تيندر",
@@ -360,7 +360,7 @@ test("Another shows every option before a new draft", async ({
       {
         ...chat,
         updatedAt: Date.now(),
-        // The best one is last: the others still come before a new draft.
+        // The best one is last: the others are a look back away.
         draft: {
           text: "Third",
           at: Date.now() - 1_000,
@@ -373,8 +373,9 @@ test("Another shows every option before a new draft", async ({
   await page.locator('[data-match="m-chat"]').click();
   const draft = page.getByRole("textbox", { name: en.chat.suggested });
   await expect(draft).toHaveValue("Third");
-  for (const next of ["First", "Second"]) {
-    await page.getByRole("button", { name: en.chat.redo }).click();
+  await expect(page.getByText("3/3")).toBeVisible();
+  for (const next of ["Second", "First"]) {
+    await page.getByRole("button", { name: en.chat.versionBefore }).click();
     await expect(draft).toHaveValue(next);
   }
 });
@@ -414,7 +415,7 @@ test("an option that went out is not sent twice from a reopened panel", async ({
   });
   await page.reload();
   await page.locator('[data-match="m-chat"]').click();
-  await page.getByRole("button", { name: "Another", exact: true }).click();
+  await page.getByRole("button", { name: en.chat.versionAfter }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator("#state-m-chat")).toHaveText(/Sending/);
   // Tinder takes it, but YOVLO never reads the chat again.

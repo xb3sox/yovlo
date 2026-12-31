@@ -248,7 +248,15 @@ export const yovloRouter = new Hono()
           temperature: temperature ?? 0.8,
           maxOutputTokens: env.YOVLO_DRAFT_MAX_OUTPUT_TOKENS,
           // The privacy policy says drafts are not stored; the SDK defaults to storing.
-          providerOptions: { openai: { store: false } },
+          // Thinking is billed as output, and a text message needs little of it.
+          providerOptions: {
+            openai: {
+              store: false,
+              reasoningEffort: "low",
+              // The SDK asks for one with any effort; nobody reads it.
+              reasoningSummary: null,
+            },
+          },
           // A free draft is one paid call at most: the SDK would ask again after
           // a broken answer, too.
           ...(held !== null && { maxRetries: 0 }),

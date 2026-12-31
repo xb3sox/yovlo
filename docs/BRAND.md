@@ -77,6 +77,7 @@ People read a few words while they chat. Every text earns its place.
 | Your waitlist message before you send it          | Emails and the dashboard: nothing waits |
 | The small label that says so ("Draft, not sent")  | Hover, focus, charts, badges            |
 
+- The home page's first bubble is peach because it is a message not sent yet; Send turns it ink. The line and the sun behind a photo may be peach there too.
 - A picture of the product may show a peach draft if it says it is a sample.
 - Color never works alone: each state also has a word, and an icon or its own shape.
 
@@ -111,7 +112,7 @@ One theme object holds them: `packages/ui/shared/src/styles/themes/colors/orange
 
 - **How to use a token:** panel and website, `bg-draft text-draft-foreground` (Tailwind) or `var(--draft)`. Emails and other places without CSS variables, `themes.orange.light.draft` with `toHex` from `@workspace/ui`.
 - **Quiet fills:** `muted`, `secondary` and `accent` (switch tracks, quiet buttons, hover) share the grey of `theirs`. `popover` is `card`, `sidebar` is `background`.
-- **People:** a person without a photo gets a soft circle of their own: sky `#C5D8E9`, sage `#C3DDCD`, rose `#EACBD4`, sea `#C1D8D9` or sand `#DED7D0` (`person-1` to `person-5`), with an ink letter in both modes. The name picks the color, so it never changes. It means nothing else: never use these for a state, a button or a chart.
+- **People:** a person without a photo gets a soft circle of their own: sky `#C5D8E9`, sage `#C3DDCD`, rose `#EACBD4`, sea `#C1D8D9` or sand `#DED7D0` (`person-1` to `person-5`), with an ink letter in both modes. The name picks the color, so it never changes. It means nothing else: never use these for a state, a button or a chart. Only the home page also uses them, as the ground of a bubble or a card.
 - **Old names:** `bg-peach` and `text-on-tint` are gone. Use `draft` and `draft-foreground`.
 - **Focus ring on a fill:** inside peach the ring is ink in both modes; inside an ink (`primary`) card it is `primary-foreground`. `globals.css` does this for you.
 - **Contrast:** text 4.5:1; button and field edges, the focus ring and the edge of an editable draft 3:1. Dividing lines have no limit.
@@ -126,7 +127,7 @@ One theme object holds them: `packages/ui/shared/src/styles/themes/colors/orange
 | Email      | The reader's system font | Web fonts do not load in many inboxes |
 | Code, keys | Geist Mono               | Only where text must line up          |
 
-Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md`.
+Sentence case everywhere, no all caps, no second display face. One exception: headlines on the home page are drawn from Thmanyah Serif Display, as shapes. The font file is never shipped, shared or put in this repository: its licence forbids it. Sizes: `DESIGN.md`.
 
 ## Shapes
 
@@ -160,8 +161,10 @@ Sentence case everywhere, no all caps, no second display face. Sizes: `DESIGN.md
 
 ## Pictures
 
-- Show the product itself: real captures with made-up people, said to be made up.
-- No generated photo of the product or a phone: YOVLO runs on a computer. No stock couples. No photos in the panel.
+- Show the product itself: real captures or a drawn window, with made-up people, said to be made up.
+- Home page: **what is real is photographed, what YOVLO adds is drawn.** People and objects are photos on a transparent ground; ink, the line and faces on things are drawn by hand on top.
+- The people are AI-made adults who do not exist. The page says so, and that they are not users. Never a real person, never a name or quote beside them as if they were a customer.
+- No generated photo of the product or a phone: YOVLO runs on a computer. No stock pictures. No photos in the panel.
 - No Tinder logo, colors or screens in our art. No fake reviews, user counts or ratings.
 - Every picture has alt text in the page's language.
 
@@ -171,23 +174,25 @@ Short and calm, never in the way of sending. Rules and values: [`DESIGN.md`, Mot
 
 ## Assets
 
-| Asset                                                              | Size                                       | Licence                                                                              |
-| ------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Icon: `apps/extension/store-assets/src/mark.svg`, `mark-small.svg` | Vector                                     | YOVLO                                                                                |
-| Icon PNG: `apps/extension/store-assets/icon-1024.png`              | 1024 × 1024                                | YOVLO                                                                                |
-| Toolbar icons: `apps/extension/public/icons/`                      | 16, 32, 48, 128 px                         | YOVLO                                                                                |
-| Email icon: `apps/web/public/images/email-icon.png`                | 128 × 128, shown at 48                     | YOVLO                                                                                |
-| Wordmark: `packages/ui/shared/src/assets/svg/logo-text.svg`        | Vector                                     | YOVLO                                                                                |
-| Wordmark PNG: `apps/web/public/images/logo-text.png`               | 898 × 208                                  | YOVLO                                                                                |
-| Web icons: `apps/web/src/app/icon.svg`, `apple-icon.png`           | Vector, 180 × 180                          | YOVLO                                                                                |
-| Share pictures: `apps/web/public/images/share/`                    | 1200 × 630, one per language               | YOVLO                                                                                |
-| Store pictures: `apps/extension/store-assets/`                     | 1280 × 800, tiles 440 × 280 and 1400 × 560 | YOVLO                                                                                |
-| Blog pictures: `apps/web/public/images/panel/`                     | 1200 × 800, one per language               | YOVLO                                                                                |
-| Launch film: `media/launch-film/renders/yovlo-launch.mp4`          | 19.6 s                                     | YOVLO; music in `assets/music/CREDITS.md`                                            |
-| Plus Jakarta Sans, IBM Plex Sans Arabic, Geist Mono                | Variable or 400 to 700                     | OFL 1.1: `apps/extension/public/fonts/`; Arabic also in `apps/web/src/assets/fonts/` |
-| Geist, Geist Mono, Source Serif 4 (mobile template)                | Variable                                   | OFL 1.1: `apps/mobile/public/fonts/`                                                 |
-| Geist (launch film)                                                | Variable                                   | OFL 1.1: `media/launch-film/assets/fonts/`                                           |
-| Lucide icons                                                       | Vector                                     | ISC                                                                                  |
+| Asset                                                                                | Size                                       | Licence                                                                              |
+| ------------------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Icon: `apps/extension/store-assets/src/mark.svg`, `mark-small.svg`                   | Vector                                     | YOVLO                                                                                |
+| Icon PNG: `apps/extension/store-assets/icon-1024.png`                                | 1024 × 1024                                | YOVLO                                                                                |
+| Toolbar icons: `apps/extension/public/icons/`                                        | 16, 32, 48, 128 px                         | YOVLO                                                                                |
+| Email icon: `apps/web/public/images/email-icon.png`                                  | 128 × 128, shown at 48                     | YOVLO                                                                                |
+| Wordmark: `packages/ui/shared/src/assets/svg/logo-text.svg`                          | Vector                                     | YOVLO                                                                                |
+| Wordmark PNG: `apps/web/public/images/logo-text.png`                                 | 898 × 208                                  | YOVLO                                                                                |
+| Web icons: `apps/web/src/app/icon.svg`, `apple-icon.png`                             | Vector, 180 × 180                          | YOVLO                                                                                |
+| Share pictures: `apps/web/public/images/share/`                                      | 1200 × 630, one per language               | YOVLO                                                                                |
+| Store pictures: `apps/extension/store-assets/`                                       | 1280 × 800, tiles 440 × 280 and 1400 × 560 | YOVLO                                                                                |
+| Blog pictures: `apps/web/public/images/panel/`                                       | 1200 × 800, one per language               | YOVLO                                                                                |
+| Home page pictures: `apps/web/public/images/home/*.webp`                             | Up to 1500 × 1000                          | YOVLO, AI-made with ChatGPT; no real person                                          |
+| Home page headlines: `home/words.json`, `hero-words.json`, `images/home/words-*.svg` | Vector shapes                              | Drawn from Thmanyah Serif Display; the font itself is not included                   |
+| Launch film: `media/launch-film/renders/yovlo-launch.mp4`                            | 19.6 s                                     | YOVLO; music in `assets/music/CREDITS.md`                                            |
+| Plus Jakarta Sans, IBM Plex Sans Arabic, Geist Mono                                  | Variable or 400 to 700                     | OFL 1.1: `apps/extension/public/fonts/`; Arabic also in `apps/web/src/assets/fonts/` |
+| Geist, Geist Mono, Source Serif 4 (mobile template)                                  | Variable                                   | OFL 1.1: `apps/mobile/public/fonts/`                                                 |
+| Geist (launch film)                                                                  | Variable                                   | OFL 1.1: `media/launch-film/assets/fonts/`                                           |
+| Lucide icons                                                                         | Vector                                     | ISC                                                                                  |
 
 **Copy and press:** store listing `apps/extension/STORE.md`, emails `marketing/copy/emails.md`, social drafts `marketing/copy/social.md`, press kit `marketing/PRESS.md`, pitch `marketing/deck/OUTLINE.md`.
 
