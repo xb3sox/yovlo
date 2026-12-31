@@ -455,7 +455,8 @@ const isLikeWho = (who: unknown): who is LikeWho =>
 
 /** Like for me: where it is, and today's counts. No names, no profiles. */
 export interface LikeState {
-  status: "waiting" | "running" | "done" | "outOfLikes" | "stuck";
+  /** "waiting" is for Tinder's main page, "yours" for the user to finish there. */
+  status: "waiting" | "yours" | "running" | "done" | "outOfLikes" | "stuck";
   /** The local day the counts are for (see `dayOf`). */
   day: string;
   likes: number;
@@ -1113,6 +1114,12 @@ export const storage = {
       const taste = await storage.getTaste();
       const next = learnSwipe(taste, traits, isLike);
       if (next !== taste) await set(KEYS.taste, next);
+    }),
+  /** On update: nobody asked the old auto-swipe to learn, so it goes. */
+  dropOldTaste: () =>
+    serial(async () => {
+      const saved = await get(KEYS.taste, EMPTY_TASTE);
+      if (tasteOf(saved) !== saved) await set(KEYS.taste, EMPTY_TASTE);
     }),
   /** The user's Forget, or its Undo. */
   setTaste: (taste: Taste) => serial(() => set(KEYS.taste, taste)),

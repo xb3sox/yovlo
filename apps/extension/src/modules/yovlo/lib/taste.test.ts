@@ -106,6 +106,8 @@ describe("what a profile says", () => {
   it.each([
     "Spirituality",
     "Church",
+    "Gospel",
+    "Góspel",
     "Ramadan",
     "Black Lives Matter",
     "Stop Asian Hate",
@@ -235,6 +237,17 @@ describe("where it is kept", () => {
     expect((await storage.getTaste()).counts).toEqual({
       Coffee: { like: 1, pass: 0 },
     });
+  });
+
+  it("an update erases what the old auto-swipe learned, and only that", async () => {
+    const key = `local:${KEYS.taste}` as const;
+    const own = { ...EMPTY_TASTE, counts: { Tea: { like: 1, pass: 0 } } };
+    await browserStorage.setItem(key, { ...own, hidden: ["tall"] });
+    await storage.dropOldTaste();
+    expect(await browserStorage.getItem(key)).toEqual(EMPTY_TASTE);
+    await browserStorage.setItem(key, own);
+    await storage.dropOldTaste();
+    expect(await browserStorage.getItem(key)).toEqual(own);
   });
 
   it("the Tinder tab can't pick it, nor the pace", () => {

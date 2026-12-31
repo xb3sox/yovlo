@@ -348,6 +348,28 @@ describe("the Autopilot page", () => {
       expect((await storage.getLikeState()).why).toEqual(why);
     });
 
+    it("the same button forgets and undoes, so the keyboard never loses it", async () => {
+      await storage.setTaste(learned(42, 12));
+      await show(ON, { settings: { likeWho: "myType" } });
+      const forget = button(en.like.forget)!;
+      await click(forget);
+      await click(button(en.chat.undoChoice));
+      expect(button(en.like.forget)).toBe(forget);
+      // And again: it brings back what was forgotten last.
+      await click(forget);
+      expect((await storage.getTaste()).swipes).toBe(0);
+      expect(button(en.chat.undoChoice)).toBe(forget);
+    });
+
+    it("says that swipes don't count while paused", async () => {
+      const settings = { likeWho: "myType" } as const;
+      await show(MODES.copilot, { paused: true, settings });
+      expect(host.textContent).toContain(
+        "Paused, so your swipes don't count yet: 0 of 20.",
+      );
+      expect(host.textContent).not.toContain("swipe yourself");
+    });
+
     it("says so when nothing is clear, and starts over from an old version's", async () => {
       await storage.setTaste(learned(40, 2));
       await show(ON, { settings: { likeWho: "myType" } });
@@ -358,6 +380,40 @@ describe("the Autopilot page", () => {
       await wait(500);
       expect(host.textContent).toContain("0 of 20");
     });
+  });
+
+  it.each(["waiting", "running"] as const)(
+    "says it is paused, not that Tinder has to be open: %s",
+    async (status) => {
+      await show(ON, { state: { status }, paused: true });
+      expect(host.textContent).toContain("likes today · Paused");
+      expect(host.textContent).not.toContain(en.like.waiting);
+    },
+  );
+
+  it("the day's end keeps its own words while paused", async () => {
+    await show(ON, { state: { status: "outOfLikes" }, paused: true });
+    expect(host.textContent).toContain(en.like.outOfLikes);
+  });
+
+  it("turning it on ends the notice that it is off", async () => {
+    await storage.setSwipeNotice(true);
+    await show(MODES.copilot);
+    expect(host.textContent).toContain(en.swipeOff.title);
+    await click(toggle());
+    await click(sheet()?.querySelector<HTMLElement>('[role="checkbox"]'));
+    await click(button(en.mode.autoOn));
+    await checkDone();
+    await wait(500);
+    expect((await storage.getSettings()).actions.like).toBe("auto");
+    expect(host.textContent).not.toContain(en.swipeOff.title);
+  });
+
+  it("says it waits for the user, while Tinder is in their hands", async () => {
+    await show(ON, { state: { status: "yours" } });
+    expect(host.textContent).toContain(
+      "likes today · Waiting for you on Tinder",
+    );
   });
 
   it("says why people were skipped, in the profile's own words", async () => {

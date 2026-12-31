@@ -47,7 +47,7 @@ const END =
 
 /** Tinder's interests and causes that say something about a protected trait. */
 const SENSITIVE =
-  /relig|faith|spirit|church|mosque|bible|quran|pray|christ|catholic|islam|muslim|jew|hindu|buddh|atheis|ramadan|halal|kosher|politic|\bvot|activis|rights|equal|inclusi|feminis|empower|pride|lgbt|queer|\bgay\b|lesbian|\btrans|\bdrag\b|black|asian|\blatin|\barab|africa|indigen|mental|disab|autis|\badhd\b|therap|iglesia|biblia|pol[ií]tic|derechos|igualdad|orgullo|salud|discapac|دين|[إا]سلام|مسلم|مسيح|كنيس|مسجد|قر[آا]ن|صلا|رمضان|روحاني|سياس|ناشط|حقوق|مساوا|نسوي|مثلي|الصحة|صحة نفسية|[إا]عاق|قبيل/i;
+  /relig|faith|spirit|church|g[oó]spel|mosque|bible|quran|pray|christ|catholic|islam|muslim|jew|hindu|buddh|atheis|ramadan|halal|kosher|politic|\bvot|activis|rights|equal|inclusi|feminis|empower|pride|lgbt|queer|\bgay\b|lesbian|\btrans|\bdrag\b|black|asian|\blatin|\barab|africa|indigen|mental|disab|autis|\badhd\b|therap|iglesia|biblia|pol[ií]tic|derechos|igualdad|orgullo|salud|discapac|دين|[إا]سلام|مسلم|مسيح|كنيس|مسجد|قر[آا]ن|صلا|رمضان|روحاني|سياس|ناشط|حقوق|مساوا|نسوي|مثلي|الصحة|صحة نفسية|[إا]عاق|قبيل/i;
 
 const linesOf = (text: string) =>
   text

@@ -148,6 +148,39 @@ describe("the user's own swipes", () => {
     expect(seen[1]?.[0]).toContain("Mia");
   });
 
+  it("someone else with the same name and age is not the one they had open", async () => {
+    people = ["Lina 29", "Mia 30", "Lina 29"];
+    isOpen = true;
+    draw();
+    for (const name of ["ArrowRight", "ArrowRight", "ArrowLeft"]) {
+      key(name);
+      leaves();
+      await settled();
+    }
+    expect(seen.map(([text]) => text.includes(LIFESTYLE))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it("a pass taken back with Rewind and then liked counts both, alike", async () => {
+    isOpen = true;
+    draw();
+    key("ArrowLeft");
+    leaves();
+    await settled();
+    people.unshift("Lina 29");
+    draw();
+    key("ArrowRight");
+    leaves();
+    await settled();
+    expect(seen).toEqual([
+      [`Lina29\n${LIFESTYLE}\nReport Lina`, false],
+      [`Lina29\n${LIFESTYLE}\nReport Lina`, true],
+    ]);
+  });
+
   it("never counts what YOVLO pressed", async () => {
     key("ArrowRight", {}, false);
     leaves();

@@ -89,6 +89,8 @@ export const whySkip = (
 
 /** The card no key could move: left alone until another one is on top. */
 let stuckOn: string | null = null;
+/** A press its card has not followed yet: counted when it does. */
+let late: { why: string | null; at: number } | null = null;
 /** A profile YOVLO opened and could not close: Pause or the user came first. */
 let leftOpen: string | null = null;
 
@@ -112,7 +114,25 @@ const mayAct = async (doc: Document, isUserBusy: () => boolean) => {
   );
 };
 
-/** One card at most. The content script calls it every few seconds. */
+/**
+ * One more for today. Read again: since the card came up, midnight may have
+ * passed or Forget may have cleared the reasons.
+ */
+const count = async (why: string | null, swipedAt: number) => {
+  const today = likesToday(await storage.getLikeState());
+  await storage.setLikeState({
+    status: "running",
+    day: dayOf(),
+    likes: today.likes + (why === null ? 1 : 0),
+    skips: today.skips + (why === null ? 0 : 1),
+    why: why ? { ...today.why, [why]: (today.why[why] ?? 0) + 1 } : today.why,
+    // A pass takes its turn too, so the pace is the same for all. From its
+    // start, or a slow profile would slow the pace down twice.
+    swipedAt,
+  });
+};
+
+/** One card at most. The content script calls it every second. */
 export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
   const settings = await storage.getSettings();
   // Touched since: that open profile is the user's now.
@@ -127,27 +147,37 @@ export const likeTick = async (doc: Document, isUserBusy: () => boolean) => {
       await storage.setLikeState(patch);
   };
 
-  const outOfLikes = () =>
-    set({
+  const outOfLikes = () => {
+    // That press sent no like.
+    late = null;
+    return set({
       status: "outOfLikes",
       likesOutUntil: Date.now() + LIKES_BACK_AFTER,
     });
+  };
   if ((state.likesOutUntil ?? 0) > Date.now())
     return set({ status: "outOfLikes" });
   const today = likesToday(state);
   if (isDone(today, settings)) return set({ status: "done" });
-  if (!(await mayAct(doc, isUserBusy))) return set({ status: "waiting" });
+  const since = Date.now() - (state.swipedAt ?? 0);
+  if (!(await mayAct(doc, () => false))) {
+    // A hidden tab keeps quiet while another one is at work.
+    const isOther = doc.hidden && since < likeGap(settings) + LIKE_IDLE_MS;
+    return isOther ? undefined : set({ status: "waiting" });
+  }
   if (likesGone(doc)) return outOfLikes();
-  if (Date.now() - (state.swipedAt ?? 0) < likeGap(settings))
-    return set({ status: "running" });
+  if (isUserBusy()) return set({ status: "yours" });
+  if (since < likeGap(settings)) return set({ status: "running" });
   if (leftOpen !== null && !hasPopup(doc) && cardText(doc) === leftOpen)
     pressCard(doc, "close");
   leftOpen = null;
-  // A popup, no card, or a profile the user opened: theirs, not ours.
-  if (hasPopup(doc) || !hasCard(doc) || isCardOpen(doc))
-    return set({ status: "waiting" });
+  // A match to close, or a profile the user opened: theirs, not ours.
+  if (hasPopup(doc) || isCardOpen(doc)) return set({ status: "yours" });
+  if (!hasCard(doc)) return set({ status: "waiting" });
   const card = cardText(doc);
   if (card === stuckOn) return set({ status: "stuck" });
+  // Someone who comes later may look just the same.
+  stuckOn = null;
 
   // Two Tinder windows share one count: only one works on a card at a time.
   const startedAt = Date.now();
@@ -174,6 +204,12 @@ const likeCard = async (
     outOfLikes: () => Promise<void>;
   },
 ) => {
+  // The last card left after all, only late.
+  if (late) {
+    const { why, at } = late;
+    late = null;
+    return count(why, at);
+  }
   // Counted again: another tab may have liked someone just before our turn.
   const [state, settings] = await Promise.all([
     storage.getLikeState(),
@@ -219,8 +255,7 @@ const likeCard = async (
     return set({ status: "waiting" });
 
   const why = whySkip(profile, latest.likeWho, taste);
-  const choice = why === null ? "like" : "skip";
-  pressCard(doc, choice);
+  pressCard(doc, why === null ? "like" : "skip");
   // Counted once the card is gone; the upsell or a dead key moves nothing.
   const isGone = await waitFor(
     () => cardText(doc) !== card || likesGone(doc),
@@ -229,18 +264,8 @@ const likeCard = async (
   if (likesGone(doc)) return outOfLikes();
   if (!isGone) {
     stuckOn = card;
+    late = { why, at: startedAt };
     return set({ status: "stuck" });
   }
-  // Read again: Forget may have cleared them since this card came up.
-  const { why: reasons } = likesToday(await storage.getLikeState());
-  await storage.setLikeState({
-    status: "running",
-    day: dayOf(),
-    likes: today.likes + (choice === "like" ? 1 : 0),
-    skips: today.skips + (choice === "skip" ? 1 : 0),
-    why: why ? { ...reasons, [why]: (reasons[why] ?? 0) + 1 } : reasons,
-    // A pass takes its turn too, so the pace is the same for all. From its
-    // start, or a slow profile would slow the pace down twice.
-    swipedAt: startedAt,
-  });
+  return count(why, startedAt);
 };

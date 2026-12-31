@@ -24,6 +24,7 @@ import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
+  useAutomation,
   useLikeState,
   useSettings,
   useT,
@@ -149,7 +150,18 @@ const LikePeople = () => {
   const today = likesToday(state);
   const isTinderClosed = useTinderOpen() === false;
   const isOn = actions.like === "auto";
+  const { paused } = useAutomation();
   const status = isTinderClosed ? "waiting" : state.status;
+  const isOver = ["done", "outOfLikes", "stuck"].includes(status);
+  /** Why nobody is liked right now, if so. */
+  const note =
+    paused && !isOver
+      ? "status.paused"
+      : status === "running"
+        ? null
+        : status === "done" && isSkippedOut(today, settings)
+          ? "like.skippedOut"
+          : (`like.${status}` as const);
 
   /** The change that waits for a yes. */
   const [asked, setAsked] = useState<Partial<Amount> | null>(null);
@@ -179,15 +191,7 @@ const LikePeople = () => {
                   n: today.likes,
                   max: likesPerDay,
                 }),
-                ...(status === "running"
-                  ? []
-                  : [
-                      t(
-                        status === "done" && isSkippedOut(today, settings)
-                          ? "like.skippedOut"
-                          : `like.${status}`,
-                      ),
-                    ]),
+                ...(note ? [t(note)] : []),
               ].join(" · ")
             : t("like.desc", { max: likesPerDay })
         }
@@ -210,6 +214,7 @@ const LikePeople = () => {
             riskAccepted: true,
             manyLikes: isMany(settings),
           });
+          await storage.setSwipeNotice(false);
         }}
         onTurnOff={() => {
           const { like: _like, ...rest } = actions;
@@ -317,6 +322,7 @@ const MyType = () => {
     why: Record<string, number>;
   } | null>(null);
   const canUndo = forgotten !== null && n === 0;
+  const { paused } = useAutomation();
 
   return (
     <div className="flex items-start gap-3 pb-2">
@@ -325,7 +331,10 @@ const MyType = () => {
         className="text-muted-foreground min-w-0 flex-1 text-xs leading-5 wrap-anywhere"
       >
         {n < TASTE_READY
-          ? t("like.learning", { n, all: TASTE_READY })
+          ? t(paused ? "like.learningPaused" : "like.learning", {
+              n,
+              all: TASTE_READY,
+            })
           : skips.length
             ? t("like.learned", {
                 n,
@@ -340,7 +349,7 @@ const MyType = () => {
           variant="ghost"
           className="-mt-3 h-11 shrink-0 rounded-full px-3 text-xs"
           onClick={() => {
-            setForgotten(canUndo ? null : { taste, why });
+            if (!canUndo) setForgotten({ taste, why });
             void storage.setTaste(canUndo ? forgotten.taste : EMPTY_TASTE);
             // Today's skips name what it learned; an age is none of that.
             const age = why[SKIP_AGE];

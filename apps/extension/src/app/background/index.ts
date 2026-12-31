@@ -64,6 +64,7 @@ const main = () => {
           ? list.map((c) => (hasBadDraft(c) ? { ...c, draft: undefined } : c))
           : list,
       )
+      .then(() => storage.dropOldTaste())
       .catch((error: unknown) => logger.error("[yovlo] update cleanup", error));
   });
 

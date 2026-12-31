@@ -88,7 +88,8 @@ Object.defineProperty(HTMLElement.prototype, "innerText", {
     return this.textContent;
   },
 });
-Object.defineProperty(document, "hidden", { get: () => false });
+let isHidden = false;
+Object.defineProperty(document, "hidden", { get: () => isHidden });
 
 /** A small Tinder stack that listens to the keys the real one does. */
 let cards: string[] = [];
@@ -144,6 +145,7 @@ describe("Like for me on Tinder's stack", () => {
     document.body.innerHTML = "<main></main>";
     cards = Array.from({ length: 40 }, (_, i) => `Sara ${i} 26`);
     isOpen = false;
+    isHidden = false;
     keys = [];
     onKey = null;
     fullProfile = "";
@@ -191,6 +193,36 @@ describe("Like for me on Tinder's stack", () => {
     const likes = await inAMinute();
     expect(likes).toBeLessThanOrEqual(most);
     expect(likes).toBeGreaterThanOrEqual(most - 1);
+  });
+
+  it("a card that leaves late still counts, and the pace holds", async () => {
+    await run(storage.setSettings({ likesPerMinute: 1 }));
+    document.body.removeEventListener("keydown", listen);
+    // Longer than YOVLO waits for the next card.
+    const late = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowRight") return listen(e);
+      keys.push(e.key);
+      setTimeout(() => {
+        cards.shift();
+        draw();
+      }, 3500);
+    };
+    document.body.addEventListener("keydown", late);
+    const likes = await inAMinute();
+    document.body.removeEventListener("keydown", late);
+    expect(likes).toBe(1);
+    expect(await state()).toMatchObject({ status: "running", likes: 1 });
+  });
+
+  it("a like that runs over midnight starts the new day at one", async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 23, 59, 59));
+    await fakeBrowser.storage.local.set({
+      autoRegion: { allowed: true, at: Date.now() },
+    });
+    await run(storage.setLikeState({ day: dayOf(), likes: 24 }));
+    await tick();
+    expect(keys).toContain("ArrowRight");
+    expect(likesToday(await state()).likes).toBe(1);
   });
 
   it("my type: a pass takes its turn too", async () => {
@@ -317,17 +349,36 @@ describe("Like for me on Tinder's stack", () => {
     expect(keys).toEqual([]);
   });
 
-  it("keeps its hands off while the user is on the page", async () => {
-    await tick(() => true);
+  // Theirs, not ours: the panel says it waits for them, not for Tinder.
+  it.each([
+    ["is on the page", () => undefined, true],
+    ["has a match to close", () => popup("It's a match!"), false],
+    [
+      "opened a profile",
+      () => {
+        isOpen = true;
+        draw();
+      },
+      false,
+    ],
+  ])("keeps its hands off while the user %s", async (_, setup, isBusy) => {
+    setup();
+    await tick(() => isBusy);
     expect(keys).toEqual([]);
-    expect((await state()).status).toBe("waiting");
+    expect((await state()).status).toBe("yours");
   });
 
-  it("leaves a profile the user opened alone", async () => {
-    isOpen = true;
-    draw();
+  it("a hidden second Tinder tab says nothing while another is at work", async () => {
+    await run(
+      storage.setLikeState({ status: "running", swipedAt: Date.now() }),
+    );
+    isHidden = true;
     await tick();
-    expect(keys).toEqual([]);
+    expect((await state()).status).toBe("running");
+    // Nobody at work any more: now it is true.
+    vi.setSystemTime(Date.now() + likeGap(DEFAULT_SETTINGS) + 10_000);
+    await tick();
+    expect((await state()).status).toBe("waiting");
   });
 
   it("a Pause while the profile is open stops the like", async () => {

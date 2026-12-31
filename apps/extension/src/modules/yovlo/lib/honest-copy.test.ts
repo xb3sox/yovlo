@@ -15,6 +15,7 @@ const MAY_SAY_SWIPE = new Set([
   "insights.swiped",
   "impression.noCard",
   "like.learning",
+  "like.learningPaused",
   "like.learned",
   "like.noPattern",
 ]);

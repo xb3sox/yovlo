@@ -72,7 +72,9 @@ export const watchOwnSwipes = (
     }
     const mine = { who, isClear: true, isLike };
     waiting = mine;
-    const text = whoOn(opened) === who ? opened : card;
+    // Only the person on top: someone later may share the name and age.
+    if (whoOn(opened) !== who) opened = "";
+    const text = opened || card;
     const isGone = await waitFor(() => whoOn(cardText(doc)) !== who, LANDS_MS);
     if (waiting === mine) waiting = null;
     if (
