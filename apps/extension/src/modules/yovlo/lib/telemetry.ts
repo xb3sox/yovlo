@@ -5,6 +5,7 @@ import { hasUsageConsent, track } from "@workspace/analytics-extension";
 import { version } from "../../../../package.json";
 import { useActivity, useTinderChanged } from "./hooks";
 import { outboxOp } from "./outbox";
+import { versionsOf } from "./reply-box";
 import { countSince, storage } from "./storage";
 
 import type { Conversation, Mode, SentAs } from "./storage";
@@ -155,8 +156,7 @@ export const sentAs = (
 ): SentAs => {
   if (base) return text === base ? "asis" : "edited";
   if (!draft) return "own";
-  const options = draft.options ?? [draft.text];
-  return text === draft.text || options.includes(text) ? "asis" : "edited";
+  return versionsOf(draft).includes(text) ? "asis" : "edited";
 };
 
 export type PauseSource = "header" | "settings" | "chats";

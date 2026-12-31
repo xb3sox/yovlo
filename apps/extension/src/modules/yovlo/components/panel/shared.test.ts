@@ -88,7 +88,10 @@ describe("a chat opened in the panel", () => {
   });
 
   it("leaves the swipe page alone while Like for me works on it", async () => {
-    await storage.setSettings({ actions: { ...MODES.copilot, like: "auto" } });
+    await storage.setSettings({
+      actions: { ...MODES.copilot, like: "auto" },
+      likeWho: "everyone",
+    });
     await storage.setKillSwitches({ automation: true, photos: true });
     await storage.setAutoRegion(true);
     await checkDone();

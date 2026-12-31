@@ -84,17 +84,9 @@
       "description": "أدِر العملاء واشتراكاتهم."
     },
     "customer": {
-      "delete": { "success": "Customer deleted successfully!" },
       "updatePlan": {
         "title": "Update {{name}}'s plan",
-        "description": "Pick a plan and a status for the customer. This action will immediately update the customer's plan and status.`",
-        "plan": {
-          "info": "The plan determines the features and pricing for the customer."
-        },
-        "status": {
-          "info": "The status determines the subscription status for the customer."
-        },
-        "success": "Customer plan updated successfully!"
+        "description": "Pick a plan and a status for the customer. This action will immediately update the customer's plan and status.`"
       }
     }
   },

@@ -97,7 +97,7 @@ apps/
 packages/
   api/         @workspace/api       Hono modules (admin,auth,billing,organization,status,user,waitlist,yovlo)
   auth/        @workspace/auth      Better Auth server + clients (src/client/{web,mobile}.ts)
-  billing/     @workspace/billing   Shared + web (Stripe,LemonSqueezy,Polar) + mobile (RevenueCat,Superwall)
+  billing/     @workspace/billing   Shared + web (Stripe) + mobile (RevenueCat)
   flags/       @workspace/flags     OpenFeature helpers + flags-web / flags-mobile / flags-extension
   cms/         @workspace/cms       MDX content (blog, legal)
   db/          @workspace/db        Drizzle schema, migrations, scripts

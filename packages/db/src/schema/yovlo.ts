@@ -10,8 +10,6 @@ import {
 import { createInsertSchema, createSelectSchema } from "../lib/zod";
 import { user } from "./auth";
 
-import type * as z from "zod";
-
 /** A goal as YOVLO keeps it (dates target + deadline). */
 export interface YovloGoal {
   targetDates: number;
@@ -50,9 +48,6 @@ export const yovloSnapshot = pgTable("yovlo_snapshot", {
 
 export const insertYovloSnapshotSchema = createInsertSchema(yovloSnapshot);
 export const selectYovloSnapshotSchema = createSelectSchema(yovloSnapshot);
-
-export type SelectYovloSnapshot = z.infer<typeof selectYovloSnapshotSchema>;
-export type InsertYovloSnapshot = z.infer<typeof insertYovloSnapshotSchema>;
 
 /**
  * Admitted cloud drafts, one row each, for the rolling rate limits. In the

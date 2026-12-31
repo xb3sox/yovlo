@@ -26,7 +26,3 @@ export const FEATURES = {
   [BillingPlan.PREMIUM]: PREMIUM_FEATURES,
   [BillingPlan.ENTERPRISE]: PREMIUM_FEATURES,
 } as const;
-
-export type Feature =
-  | (typeof FREE_FEATURES)[keyof typeof FREE_FEATURES]
-  | (typeof PREMIUM_FEATURES)[keyof typeof PREMIUM_FEATURES];

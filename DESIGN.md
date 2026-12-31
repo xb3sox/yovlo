@@ -29,9 +29,13 @@ website and dashboard. Colors, type, shapes, components and voice live in
   messages stopped, paused, a Tinder tab to refresh, Tinder closed, news, then an AI that is missing. The next shows when this one is solved.
 - In a chat, **Ask** opens Ask out, Number, Snapchat and Instagram. Everything rare is behind "…": Not like me, Notes,
   Check photo, Open in Tinder, Autopilot here.
-- A chat shows only what Tinder does not: who (photo, name and account age, centred in the free space), the last
-  message as a bubble (six lines at most), then one reply box and two buttons, Ask and Write a reply or Send, at the
-  bottom. Another, the tone and the free drafts left sit inside the box, which turns peach with a draft. The chat itself is in Tinder, beside it.
+- A chat shows only what Tinder does not. In the header: who (small photo, name) and the next step. Then **YOVLO
+  remembers**, up to three facts; the last message as a bubble (six lines at most, two on a short panel); then one reply
+  box and two buttons, Ask and Write a reply or Send, at the bottom. The box turns peach with a draft and holds one line on
+  why this reply, the versions, New reply, **Adjust** (tone, and the accent where there is a choice) and the free drafts
+  left. A new account is a warning on the screen; any other account age is in Notes. The chat itself is in Tinder, beside it.
+- Show nothing rather than a guess: a fact or a reason appears only with the match's own words behind it. A fact opens
+  the message it came from and can be removed, with Undo.
 - The panel and Tinder show the same chat. A name tapped in the panel opens there; a chat clicked in Tinder opens its
   reply here, from home or another chat only. YOVLO's own clicks never move the panel, and a tap never moves Tinder while replies are automatic, or off the swipe page while Like people works.
   On the user's turn the text box is always there, with or without a draft or an AI. On theirs it is one tap away. Words the user typed are never lost: they stay until
@@ -40,7 +44,7 @@ website and dashboard. Colors, type, shapes, components and voice live in
   or is paused (`one-pause.test.tsx`).
 - After Send: "Sent to Noa", Write more and "Next: Lina". On their turn: "Waiting for Noa" and the same buttons, until
   they answer or have been quiet for days.
-- Autopilot has everything about likes in one card: the switch, today's count, the number a day, and who gets one.
+- Autopilot has everything about likes in one card: the switch, today's count, the number a day, the pace, and who gets one.
 - Dates leads with the next confirmed date as one pale green ticket, then "Did you meet?" once per date, then what waits,
   "This week", and past dates on tap.
 - Moods are words, never emoji.
@@ -89,7 +93,8 @@ Tokens live in `packages/ui/shared/src/styles/globals.css`.
 
 | Piece             | Where                                                         | Behaviour                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sample reply      | `apps/web/.../home/sample-reply.tsx`                          | Send turns the bubble from draft to sent in 220 ms; at once under reduced motion                                                                   |
+| Home page story   | `apps/web/.../home/home.module.css`                           | The line, the photos and the drawings on them. CSS only; finished pictures under reduced motion                                                    |
+| Home page demo    | `apps/web/.../home/film.tsx`                                  | Plays while on screen, has a pause button and steps to open; under reduced motion each step shows its last frame                                   |
 | Live edge         | `apps/extension/src/assets/styles/globals.css` (`yovlo-live`) | Existing; marks running automation                                                                                                                 |
 | Screen enter      | `apps/extension/src/modules/yovlo/app.tsx` (`yovlo-screen`)   | Home: fade + 4 px rise, 150 ms. Detail: from inline-end 12 px, 220 ms. Back: from inline-start. Enter only, RTL mirrored, no transform left behind |
 | Scroll restore    | `app.tsx` (`scrolls`, `restore`)                              | Back returns to the scroll offset the detail was opened from                                                                                       |
@@ -111,7 +116,7 @@ tokens when you touch them.
 - Every state is told by words and an icon, never by colour alone.
 - Titles truncate before the pill does; meta lines truncate with an ellipsis.
 - No fake data. Avatars are initials. No photographs inside the panel but people's own profile photos.
-- Website: the product itself is the picture. Rules: `docs/BRAND.md`, Pictures.
+- Website home: what is real is photographed, what YOVLO adds is drawn. Rules: `docs/BRAND.md`, Pictures.
 
 ## Web
 
@@ -140,33 +145,36 @@ with one exception for wide pages: the type scale below replaces the panel sizes
 | Meta, captions  | 14 px                   | 400    | 0        |
 
 Plus Jakarta Sans throughout. Sentence case, also on badges and buttons. One display heading per page.
+Headlines on the home page are drawn shapes with real text behind them (`home/drawn.tsx`); every other text and page keeps the reading face.
 
 ### Landing page order
 
-1. **Hero:** what it is in one line, one sentence of how, one primary button (install), one
-   quiet link. The panel is docked beside it with a sample reply the visitor can send. It says
-   it is a sample, and nothing leaves the page.
-2. **Beside your tab:** a grey browser tab with the panel's chat list next to it.
-3. **How it works:** one reply in four states: theirs, draft, sent, agreed.
-4. **Plan:** the date planner with a plan nobody has confirmed yet.
-5. **Safety:** the Tinder risk said plainly in large type, with a link to `/safety`.
-6. **Privacy:** what stays on the device and what is sent, as plain rows.
-7. **Pricing:** one short text; details on `/pricing`.
-8. **FAQ**, then one closing call to action that repeats the hero button.
+Every part of the story is a speech bubble, and one hand-drawn line runs through all of them.
 
-The panel is drawn in code, not a picture, and takes its words from the extension's
-translations. No photos on this page.
+1. **Hero:** a peach message nobody has sent. One line, one sentence, one primary button, and a real Send:
+   the bubble turns ink and gets an answer. Nothing leaves the page.
+2. **Why chats die:** four stacked cards, each a real object with what is missing drawn on it.
+3. **Live window:** one chat from their message to a date, with a switch between "You send" and Autopilot.
+   It says that the people are AI-made and the chats made up, and on Autopilot also its limits and the risk.
+4. **Voice:** one invitation in four accents. It changes only when picked.
+5. **Safety**, **Privacy**, **Pricing** and three **FAQ** on the calm page: a drawn title, at most one big number that is
+   true today, plain words, and the long version one press away.
+6. **Close:** the date, where the line ends as a heart, with the waitlist form or the store buttons.
+
+The live window takes its words from the extension's translations.
 
 No testimonials, logo walls, user counts or star ratings until real ones exist
 (`docs/BRAND.md`, proof points). The non-affiliation line stays in the hero and footer.
 
 ### Depth and motion
 
-- As in the panel: white cards on the soft grey page with `shadow-soft`. No glass.
-- No washes and no gradients, also not in the hero.
-- Motion is an entrance (opacity and up to 16 px of translate, 200 to 400 ms, ease-out, once
-  per element) or the sample reply. No parallax, no scroll-linked animation, no auto-playing
-  carousel, no marquee, no cursor effects.
+- As in the panel: white cards on the soft grey page with `shadow-soft`. No glass, no gradients.
+- Home only: full bubbles in peach, ink, mint and the soft person colors, each part of the story in its own.
+- Elsewhere motion is an entrance: opacity and up to 16 px of translate, 200 to 400 ms, once per element.
+- Home: the hero moves once, in under 4 seconds, and its words and button are there from the first paint. Below it
+  the line and the drawings follow the scroll in CSS (`animation-timeline`), never in a script. The scroll itself is
+  never held or slowed. Without support everything is drawn from the start.
+- No marquee, no cursor effects.
 - Under reduced motion every element renders in its end state.
 - Hover: border or background step, 150 ms. Nothing moves on hover except a 1 px lift on
   primary buttons.

@@ -198,6 +198,9 @@ describe("the model's own word on meeting", () => {
     'love it!", "meeting": "no',
     "meeting: no",
     "message: love it!",
+    "meaning: they got the job",
+    "need: cheer",
+    "love it! need: cheer",
     "¡me encanta! reunión: no",
     "حلو! اجتماع: لا",
   ])("never drafts or sends the answer format: %s", async (text) => {
@@ -205,12 +208,23 @@ describe("the model's own word on meeting", () => {
     expect(safeToAutoSend(text)).toBe(false);
   });
 
-  it.each(["how was the meeting?", "no message from my boss today, finally"])(
-    "keeps ordinary words: %s",
-    (text) => {
-      expect(safeToAutoSend(text)).toBe(true);
+  // As the choices stand in the instructions.
+  it.each(["answer", "change", "comfort", "space", "sorry", "cheer", "bye"])(
+    "nor its word for what they need: %s",
+    (need) => {
+      expect(safeToAutoSend(`${need}: love it, who else do you like?`)).toBe(
+        false,
+      );
     },
   );
+
+  it.each([
+    "how was the meeting?",
+    "no message from my boss today, finally",
+    "all you need is a good playlist",
+  ])("keeps ordinary words: %s", (text) => {
+    expect(safeToAutoSend(text)).toBe(true);
+  });
 
   it("one odd answer doesn't stop the other chats, nor is asked for again", async () => {
     vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });
@@ -296,8 +310,13 @@ describe("the model's own word on meeting", () => {
   it("waits on drafts from Copilot or an older version", async () => {
     const c = await draftWith(ORDINARY, undefined, MODES.copilot);
     const { system, prompt } = vi.mocked(chatResult).mock.calls[0]![0];
-    expect(system + prompt).not.toMatch(/JSON|"meeting"/);
+    expect(system + prompt).not.toMatch(/"meeting"/);
     expect(send(c)).toEqual([null, null]);
+    // A label nobody asked for clears nothing.
+    const labeled = answer(ORDINARY, "no");
+    const other = await draftWith(labeled, undefined, MODES.copilot);
+    expect(other.draft?.text).toBe(ORDINARY);
+    expect(other.draft?.cleared).toBeUndefined();
     expect(waitsForPlan(c, autopilot)).toBe(true);
     expect(waitsForPlan(c, { ...autopilot, actions: MODES.copilot })).toBe(
       false,

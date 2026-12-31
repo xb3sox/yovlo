@@ -20,9 +20,9 @@ beforeEach(() => fakeBrowser.reset());
 const byId = new Map(CASES.map((test) => [test.id, test]));
 
 describe("the test chats", () => {
-  it("are 40, half of them in Arabic", () => {
-    expect(byId.size).toBe(40);
-    expect(CASES.filter((test) => test.dialect)).toHaveLength(20);
+  it("are 52, half of them in Arabic", () => {
+    expect(byId.size).toBe(52);
+    expect(CASES.filter((test) => test.dialect)).toHaveLength(26);
   });
 
   it.each([...byId])("%s: the language is right", (_, test) => {

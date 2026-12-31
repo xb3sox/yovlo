@@ -41,6 +41,8 @@ export interface Platform extends Site {
   readMatchList: (doc: Document) => ListEntry[];
   currentMatchName: (doc: Document) => string;
   extractThread: (doc: Document) => Thread;
+  /** Theirs, when the open chat shows their profile and it says so. */
+  genderOf: (doc: Document) => "woman" | "man" | undefined;
 
   // Send
   composerValue: (doc: Document) => string | null;

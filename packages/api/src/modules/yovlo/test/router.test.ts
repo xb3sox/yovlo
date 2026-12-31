@@ -287,11 +287,11 @@ describe("yovlo router", () => {
     expect((cost * month) / 1e6).toBeLessThanOrEqual(1.45);
   });
 
-  it("asks OpenAI not to store drafts", async () => {
+  it("asks OpenAI not to store drafts, and to think little", async () => {
     mocks.plan = "premium";
     await draft();
     expect(mocks.generateText.mock.calls[0]?.[0]?.providerOptions).toEqual({
-      openai: { store: false },
+      openai: { store: false, reasoningEffort: "low", reasoningSummary: null },
     });
   });
 

@@ -44,9 +44,11 @@ export const useFlagGuards = () => {
       // Where automation is off by country, the switch says nothing itself.
       const isOff =
         answer?.allowed === false ? isFreshNo(answer) : !flags.automation;
-      // The freshest saved settings too (a newer Off stays).
+      // The freshest saved settings too (a newer Off stays). Not who gets a
+      // like: every read already leaves that out, and their pick stays.
       const saved = await storage.getSavedSettings();
-      const patch = killSwitchPatch(saved, {
+      const own = { actions: saved.actions, usePhotos: saved.usePhotos };
+      const patch = killSwitchPatch(own, {
         automation: !isOff,
         photos: flags.photos,
       });

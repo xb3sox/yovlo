@@ -2,6 +2,35 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-31 - The home page is a story in bubbles, with photos and drawn headlines
+
+- **Status:** Accepted (owner), after a live prototype.
+- **Decision:** The home page is one conversation: big speech bubbles, AI-made photos with hand-drawn ink on them, and one line that runs to a date. It may use a full peach hero (the message is not sent yet), scroll-linked CSS motion and headlines drawn from Thmanyah Serif Display as vector shapes. The rest of the site and the panel keep the rules of 2026-12-24.
+- **Why:** the old page explained the product well and nobody would remember it.
+- **Alternatives rejected:** loading the font (its licence forbids hosting it); stock photos; a motion library or scroll script (weight, and the browser does it).
+- **Revisit when:** a headline changes and its shapes cannot be drawn again, or the largest picture takes longer than 2.5 s on a phone.
+
+## 2026-12-31 - The AI decides what a reply is for before it writes it
+
+- **Status:** Accepted (owner asked for replies that change the topic in time and read the mood).
+- **Decision:** In the same call, before the reply, the AI names the topic, counts the user's messages on it, and picks one word: answer, change, comfort, space, sorry, cheer or bye (`lib/stage.ts`). The word steers the reply, shows as the next step in the chat's header, and drops an invitation YOVLO thought of when the moment needs something else.
+- **Autopilot:** writes but never sends for comfort, space and sorry. A wrong word there hurts, so the user reads it first.
+- **Invitations:** after one is written the chat goes on for six messages before the next. A lively chat used to get one on every turn.
+- **Why:** nothing ever told the AI to leave a topic, and two rules told it to stay. Replies kept asking about the same thing.
+- **Alternatives rejected:** word lists for moods and used-up topics. On 120 made-up chats they had not seen, they caught 9 of 44 moods and 12 of 33 used-up topics, and called 7 calm chats sad or angry ("rest in bread"). A second AI call to decide: slower, and free drafts would cost double.
+- **Limits:** the thresholds (three messages, six messages) are first guesses. No study covers this for dating chats in Arabic; a native reader should check the wording.
+- **Revisit when:** users change the topic by hand right after YOVLO did not, or the other way round.
+
+## 2026-12-31 - Automatic likes like everyone, at the user's pace
+
+- **Status:** Accepted (owner). Replaces "Automatic likes skip only for the user's own rules" (2026-12-29), the one like a minute of 2026-12-28, and "no learning" of 2026-12-27.
+- **Who:** everyone Tinder shows. Deal-breakers, goals and scam words are for drafts and chats only. One skip stays: someone who says they are 13 to 17.
+- **My type:** the user can pick it instead of Everyone. It counts what the profiles they swipe by hand say, in Tinder's own words (goal, lifestyle, interests), and passes only on a clear no: seen in at least 4 people, liked in fewer than one in five of them, and too rarely for the user's usual rate to be luck (5% for everything it learned together). Unsure is a like, and before 20 swipes everyone is.
+- **Pace:** 1, 5 (the start) or 15 likes a minute; a pass takes its turn too. 15 takes the same extra yes as more than 25 a day. No random waits or other tricks to look human.
+- **Privacy:** it learns only while My type is picked, and never from YOVLO's own likes. Counts only, on the device: no names, photos, looks or bios, nothing about faith, politics, origin, orientation or health. No AI, sync or usage stats read them (`taste.test.ts`). **Forget** clears them.
+- **Upgrade:** likes that were on are switched off once, with a notice: that yes was to other rules.
+- **Why:** the owner saw people skipped that they like, and one a minute is too slow. Both raise the account risk; the panel says so before it turns on.
+
 ## 2026-12-30 - Some chats are never automatic
 
 - **Status:** Proposed, waits for the owner's merge. Adds one skip to "Automatic likes skip only for the user's own rules" below.

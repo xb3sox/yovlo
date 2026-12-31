@@ -12,7 +12,28 @@ import {
   wrongLanguage,
 } from "./language";
 
+const dialectOf = (theirs: string, mine: string) =>
+  detectLanguage([theirs], [mine]).dialect;
+
 describe("detectDialect", () => {
+  it("a Gulf yes is not the Egyptian what", () => {
+    expect(detectDialect("هههه ايه والله يصحيني الفجر")).toBe("gulf");
+    expect(detectDialect("انت بتعمل ايه")).toBe("egyptian");
+  });
+
+  it("nor is a yes that starts a message, from anywhere", () => {
+    expect(detectDialect("ايه شوي\nهههه ايه الحمد لله")).toBe("msa");
+    expect(detectDialect("خلاص ما بقى شي")).toBe("msa");
+    expect(detectDialect("عامل ايه")).toBe("egyptian");
+    expect(detectDialect("ايه ده")).toBe("egyptian");
+  });
+
+  it("the user's own words decide when the match's don't", () => {
+    expect(dialectOf("مع أهلي يومين", "وش سويتوا هناك")).toBe("gulf");
+    expect(dialectOf("كيفك هلق", "وش سويتوا هناك")).toBe("levantine");
+    expect(dialectOf("مع أهلي يومين", "كم يوم")).toBe("msa");
+  });
+
   it("names the dialect from its own words", () => {
     expect(detectDialect("هلا والله، وش تسوي الحين؟")).toBe("gulf");
     expect(detectDialect("ازيك؟ عامل ايه النهاردة")).toBe("egyptian");
@@ -23,6 +44,29 @@ describe("detectDialect", () => {
 
   it("falls back to msa for formal or unknown text", () => {
     expect(detectDialect("مرحبا، كيف حالك اليوم؟")).toBe("msa");
+  });
+
+  // Beirut and Dubai both ask "شو"; Kuwait and Baghdad are both "زين".
+  it.each([
+    "شو صار؟",
+    "وشو قالت",
+    "الحمد لله زين",
+    "طب وبعدين",
+    "هلا والله",
+    "بكرة ان شاء الله",
+    "كنت مع ابي في البيت",
+    "هي أكثر من هواية",
+    "وانا كمان",
+    "الجو صافي",
+    "أريد قهوة",
+  ])("a word several dialects share names none of them: %s", (text) => {
+    expect(detectDialect(text)).toBe("msa");
+  });
+
+  it("nor does it outvote a word only one dialect has", () => {
+    expect(detectDialect("شو استوى؟ شو صاير؟ وايد تأخرت")).toBe("gulf");
+    expect(detectDialect("طب شو بدك تعمل")).toBe("levantine");
+    expect(detectDialect("زين زين، شكو ماكو")).toBe("iraqi");
   });
 
   it("reads a word with a glued و", () => {
@@ -149,6 +193,25 @@ describe("Spanish drafts", () => {
     expect(prompt).toContain("tú (never usted)");
     expect(await voiceSystem("", { lang: "en" })).not.toContain(
       "Write ONLY in Spanish",
+    );
+  });
+});
+
+describe("Arabic drafts", () => {
+  it("follow the chat's own dialect; a word list only hints at it", async () => {
+    const rule = "Write ONLY in the same Arabic dialect as this chat";
+    const unnamed = await voiceSystem("", { lang: "ar", dialect: "msa" });
+    expect(unnamed).toContain(`${rule},`);
+    // Examples from nowhere pull it away from how the two of them write.
+    expect(unnamed).not.toContain("Examples of the style");
+    const gulf = await voiceSystem("", { lang: "ar", dialect: "gulf" });
+    expect(gulf).toContain(`${rule} (it looks Gulf`);
+    expect(gulf).toContain("Examples of the style");
+  });
+
+  it("are light, everyday Arabic when there is no chat yet", async () => {
+    expect(await voiceSystem("", { lang: "ar" })).toContain(
+      "Write ONLY in light, everyday Arabic",
     );
   });
 });

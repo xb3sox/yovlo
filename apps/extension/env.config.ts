@@ -26,12 +26,6 @@ export default defineEnv({
 
     VITE_POSTHOG_KEY: import.meta.env.VITE_POSTHOG_KEY,
     VITE_POSTHOG_HOST: import.meta.env.VITE_POSTHOG_HOST,
-    VITE_GOOGLE_ANALYTICS_MEASUREMENT_ID: import.meta.env
-      .VITE_GOOGLE_ANALYTICS_MEASUREMENT_ID,
-    VITE_GOOGLE_ANALYTICS_SECRET: import.meta.env.VITE_GOOGLE_ANALYTICS_SECRET,
-
-    VITE_SENTRY_DSN: import.meta.env.VITE_SENTRY_DSN,
-    VITE_SENTRY_ENVIRONMENT: import.meta.env.VITE_SENTRY_ENVIRONMENT,
   },
   skip:
     // Vite exposes only VITE_ vars on import.meta.env; installs and lint

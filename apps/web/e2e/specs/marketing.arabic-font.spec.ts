@@ -59,7 +59,8 @@ test.describe("Arabic font on a first visit", () => {
       await cdp.send("DOM.enable");
       await cdp.send("CSS.enable");
       const { root } = await cdp.send("DOM.getDocument");
-      for (const selector of ["h1", "main p"]) {
+      // The headline is a drawing, so real text is checked.
+      for (const selector of ["main p", "#hero a[href]"]) {
         const { nodeId } = await cdp.send("DOM.querySelector", {
           nodeId: root.nodeId,
           selector,

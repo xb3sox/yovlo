@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 
+import { cn } from "@workspace/ui";
 import { Button } from "@workspace/ui-web/button";
 import { Checkbox } from "@workspace/ui-web/checkbox";
 import { Icons } from "@workspace/ui-web/icons";
@@ -15,39 +16,45 @@ import {
 import {
   Card,
   ScreenHeader,
+  Segmented,
   SwitchRow,
   useNav,
 } from "~/modules/yovlo/components/panel/kit";
 import { openTinderProfile } from "~/modules/yovlo/components/panel/shared";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
-import { dealBreakerLabel } from "~/modules/yovlo/lib/deal-breakers";
 import { useYovloFlags } from "~/modules/yovlo/lib/flags";
 import {
+  useAutomation,
   useLikeState,
   useSettings,
   useT,
+  useTaste,
   useTinderOpen,
 } from "~/modules/yovlo/lib/hooks";
-import {
-  isSkippedOut,
-  likesToday,
-  SKIP_AGE,
-  SKIP_GOAL,
-  SKIP_SCAM,
-} from "~/modules/yovlo/lib/likes";
+import { isSkippedOut, likesToday, SKIP_AGE } from "~/modules/yovlo/lib/likes";
 import {
   isAllOff,
+  LIKE_PACES,
   LIKES_ASK_OVER,
   MAX_LIKES_PER_DAY,
   modeOf,
+  PACE_ASK_OVER,
   sendsReplies,
   storage,
   withDrafts,
   withReplies,
 } from "~/modules/yovlo/lib/storage";
+import {
+  EMPTY_TASTE,
+  passesOn,
+  TASTE_READY,
+  tasteOf,
+} from "~/modules/yovlo/lib/taste";
 import { trackModeChange } from "~/modules/yovlo/lib/telemetry";
 
 import type { ReactNode } from "react";
+import type { Settings } from "~/modules/yovlo/lib/storage";
+import type { Taste } from "~/modules/yovlo/lib/taste";
 
 /** The one place that says what YOVLO does by itself. */
 export const Autopilot = () => {
@@ -126,33 +133,48 @@ const WriteDrafts = () => {
   );
 };
 
+/** How many likes, and how fast. */
+type Amount = Pick<Settings, "likesPerDay" | "likesPerMinute">;
+
+/** This many, or this fast, takes one more yes: the risk grows with them. */
+const isMany = ({ likesPerDay, likesPerMinute }: Amount) =>
+  likesPerDay > LIKES_ASK_OVER || likesPerMinute > PACE_ASK_OVER;
+
 /** Automatic likes: off until the user says yes here. */
 const LikePeople = () => {
   const { t } = useT();
   const settings = useSettings();
-  const { actions, likesPerDay, manyLikes, boundaries, intent } = settings;
-  const nav = useNav();
+  const { actions, likesPerDay, likesPerMinute, manyLikes } = settings;
+  const { likeWho = "everyone" } = settings;
   const state = useLikeState();
   const today = likesToday(state);
   const isTinderClosed = useTinderOpen() === false;
   const isOn = actions.like === "auto";
+  const { paused } = useAutomation();
   const status = isTinderClosed ? "waiting" : state.status;
+  const isOver = ["done", "outOfLikes", "stuck"].includes(status);
+  /** Why nobody is liked right now, if so. */
+  const note =
+    paused && !isOver
+      ? "status.paused"
+      : status === "running"
+        ? null
+        : status === "done" && isSkippedOut(today, settings)
+          ? "like.skippedOut"
+          : (`like.${status}` as const);
 
-  /** The number that waits for a yes. */
-  const [asked, setAsked] = useState<number | null>(null);
+  /** The change that waits for a yes. */
+  const [asked, setAsked] = useState<Partial<Amount> | null>(null);
 
-  // More than today's count: go on, without waiting for the next look.
-  const save = async (next: number, isYes = false) => {
-    await storage.setSettings({
-      likesPerDay: next,
-      ...(isYes && { manyLikes: true }),
-    });
-    if (state.status === "done" && today.likes < next)
+  const save = async (next: Partial<Amount>, isYes = false) => {
+    await storage.setSettings({ ...next, ...(isYes && { manyLikes: true }) });
+    // More than today's count: go on, without waiting for the next look.
+    if (state.status === "done" && today.likes < (next.likesPerDay ?? 0))
       await storage.setLikeState({ status: "waiting" });
   };
-  // While likes are off, turning them on asks, with the number in it.
-  const pick = (next: number) =>
-    isOn && next > LIKES_ASK_OVER && !manyLikes
+  // While likes are off, turning them on asks, with the numbers in it.
+  const pick = (next: Partial<Amount>) =>
+    isOn && !manyLikes && isMany({ likesPerDay: 0, likesPerMinute: 1, ...next })
       ? setAsked(next)
       : void save(next);
 
@@ -169,34 +191,30 @@ const LikePeople = () => {
                   n: today.likes,
                   max: likesPerDay,
                 }),
-                ...(status === "running"
-                  ? []
-                  : [
-                      t(
-                        status === "done" && isSkippedOut(today, settings)
-                          ? "like.skippedOut"
-                          : `like.${status}`,
-                      ),
-                    ]),
+                ...(note ? [t(note)] : []),
               ].join(" · ")
             : t("like.desc", { max: likesPerDay })
         }
         isOn={isOn}
         ask={t("like.ask")}
         warn={[
-          t("like.warn", { max: likesPerDay }),
-          ...(likesPerDay > LIKES_ASK_OVER && !manyLikes
-            ? [t("like.moreWarn")]
-            : []),
+          t(likeWho === "myType" ? "like.warnMyType" : "like.warn", {
+            max: likesPerDay,
+            pace: likesPerMinute,
+          }),
+          ...(isMany(settings) ? [t("like.moreWarn")] : []),
         ].join(" ")}
         onTurnOn={async () => {
           // A fresh yes looks again, also after Tinder ran out of likes.
           await storage.setLikeState({ status: "waiting", likesOutUntil: 0 });
+          // It covers what the sheet said, not what an older one did.
           await storage.setSettings({
             actions: { ...actions, like: "auto" },
+            likeWho,
             riskAccepted: true,
-            ...(likesPerDay > LIKES_ASK_OVER && { manyLikes: true }),
+            manyLikes: isMany(settings),
           });
+          await storage.setSwipeNotice(false);
         }}
         onTurnOff={() => {
           const { like: _like, ...rest } = actions;
@@ -214,37 +232,74 @@ const LikePeople = () => {
         </div>
       ) : null}
       <div className="divide-border flex flex-col divide-y ps-12">
-        <div className="flex min-h-13 items-center gap-3 pb-1">
-          <label htmlFor="likes-per-day" className="flex-1 text-sm">
+        <div className={ROW}>
+          <label htmlFor="likes-per-day" className="flex-1">
             {t("like.perDay")}
           </label>
-          <LikesNumber value={likesPerDay} onPick={pick} />
+          <LikesNumber
+            value={likesPerDay}
+            onPick={(next) => pick({ likesPerDay: next })}
+          />
         </div>
-        <Who
-          label={t("like.skip")}
-          value={
-            boundaries.map((b) => dealBreakerLabel(b, t)).join(", ") ||
-            t("like.nobody")
-          }
-          onClick={() => nav.open({ screen: "settings", page: "dealBreakers" })}
-        />
-        <Who
-          label={t("like.goal")}
-          value={t(`intent.${intent}`)}
-          onClick={() => nav.open({ screen: "settings", page: "goal" })}
-        />
-        <Who
-          label={t("like.ageDistance")}
-          value={t("like.inTinder")}
-          isOutside
+        <div className={ROW}>
+          <span className="flex-1">{t("like.perMinute")}</span>
+          <Segmented
+            label={t("like.perMinute")}
+            value={String(likesPerMinute)}
+            onChange={(next) => {
+              const pace = LIKE_PACES.find((n) => String(n) === next);
+              if (pace) pick({ likesPerMinute: pace });
+            }}
+            options={LIKE_PACES.map((n) => [
+              String(n),
+              <span key={n} className="min-w-5 tabular-nums">
+                {n}
+              </span>,
+            ])}
+          />
+        </div>
+        <div className="flex flex-col">
+          <div className={ROW}>
+            <span className="flex-1">{t("like.who")}</span>
+            <Segmented
+              label={t("like.who")}
+              value={likeWho}
+              onChange={(next) => void storage.setSettings({ likeWho: next })}
+              options={[
+                ["everyone", t("like.everyone")],
+                ["myType", t("like.myType")],
+              ]}
+            />
+          </div>
+          {likeWho === "myType" ? <MyType /> : null}
+        </div>
+        {/* Set in Tinder, not here. */}
+        <button
+          type="button"
           onClick={openTinderProfile}
-        />
+          className={cn(ROW, "hover:bg-muted text-start transition-colors")}
+        >
+          <span className="flex-1">{t("like.ageDistance")}</span>
+          <span className="text-muted-foreground">{t("like.inTinder")}</span>
+          <Icons.ExternalLink
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+          />
+        </button>
       </div>
       <RiskSheet
         isOpen={asked !== null}
-        ask={t("like.moreAsk", { max: LIKES_ASK_OVER })}
+        ask={
+          asked?.likesPerMinute
+            ? t("like.paceAsk", { n: asked.likesPerMinute })
+            : t("like.moreAsk", { max: LIKES_ASK_OVER })
+        }
         warn={t("like.moreWarn")}
-        yes={t("like.moreYes", { max: asked ?? likesPerDay })}
+        yes={
+          asked?.likesPerMinute
+            ? t("like.paceYes", { n: asked.likesPerMinute })
+            : t("like.moreYes", { max: asked?.likesPerDay ?? likesPerDay })
+        }
         onYes={() => void (asked && save(asked, true))}
         onClose={() => setAsked(null)}
       />
@@ -252,58 +307,81 @@ const LikePeople = () => {
   );
 };
 
-/** One rule for who gets a like, and the way to change it. */
-const Who = ({
-  label,
-  value,
-  isOutside = false,
-  onClick,
-}: {
-  label: string;
-  value: string;
-  /** Set in Tinder, not here. */
-  isOutside?: boolean;
-  onClick: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="hover:bg-muted flex min-h-11 items-center gap-2 py-2 text-start text-sm transition-colors"
-  >
-    <span className="shrink-0">{label}</span>
-    <span className="text-muted-foreground min-w-0 flex-1 truncate text-end">
-      {value}
-    </span>
-    {isOutside ? (
-      <Icons.ExternalLink
-        aria-hidden
-        className="text-muted-foreground size-4 shrink-0"
-      />
-    ) : (
-      <Icons.ChevronRight
-        aria-hidden
-        className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
-      />
-    )}
-  </button>
-);
+const ROW = "flex min-h-16 items-center gap-3 text-sm";
 
-/** Which of the user's rules skipped people today, so they can change one. */
+/** What "My type" knows so far, and the way to start over. */
+const MyType = () => {
+  const { t } = useT();
+  const taste = tasteOf(useTaste());
+  const { why = {} } = useLikeState();
+  const { swipes: n } = taste;
+  const skips = passesOn(taste);
+  /** Kept until the user leaves this page: one tap brings it back. */
+  const [forgotten, setForgotten] = useState<{
+    taste: Taste;
+    why: Record<string, number>;
+  } | null>(null);
+  const canUndo = forgotten !== null && n === 0;
+  const { paused } = useAutomation();
+
+  return (
+    <div className="flex items-start gap-3 pb-2">
+      <p
+        role="status"
+        className="text-muted-foreground min-w-0 flex-1 text-xs leading-5 wrap-anywhere"
+      >
+        {n < TASTE_READY
+          ? t(paused ? "like.learningPaused" : "like.learning", {
+              n,
+              all: TASTE_READY,
+            })
+          : skips.length
+            ? t("like.learned", {
+                n,
+                why: skips
+                  .map((trait) => t("like.trait", { trait }))
+                  .join(" · "),
+              })
+            : t("like.noPattern", { n })}
+      </p>
+      {n > 0 || canUndo ? (
+        <Button
+          variant="ghost"
+          className="-mt-3 h-11 shrink-0 rounded-full px-3 text-xs"
+          onClick={() => {
+            if (!canUndo) setForgotten({ taste, why });
+            void storage.setTaste(canUndo ? forgotten.taste : EMPTY_TASTE);
+            // Today's skips name what it learned; an age is none of that.
+            const age = why[SKIP_AGE];
+            void storage.setLikeState({
+              why: canUndo
+                ? { ...forgotten.why, ...why }
+                : age
+                  ? { [SKIP_AGE]: age }
+                  : {},
+            });
+          }}
+        >
+          {canUndo ? t("chat.undoChoice") : t("like.forget")}
+        </Button>
+      ) : null}
+    </div>
+  );
+};
+
+/** Why people were skipped today: in the profile's words, or their age. */
 const Skipped = ({ why }: { why: Record<string, number> }) => {
   const { t } = useT();
-  const nameOf = (rule: string) =>
-    rule === SKIP_GOAL
-      ? t("like.why.goal")
-      : rule === SKIP_AGE
-        ? t("like.why.age")
-        : rule === SKIP_SCAM
-          ? t("like.why.scam")
-          : dealBreakerLabel(rule, t);
-  const rules = Object.entries(why).sort(([, a], [, b]) => b - a);
-  return rules.length ? (
+  const reasons = Object.entries(why).toSorted(([, a], [, b]) => b - a);
+  return reasons.length ? (
     <p className="text-muted-foreground text-xs wrap-anywhere">
       {t("like.skipped", {
-        why: rules.map(([rule, n]) => `${nameOf(rule)} ${n}`).join(" · "),
+        why: reasons
+          .map(
+            ([trait, n]) =>
+              `${trait === SKIP_AGE ? t("like.why.age") : t("like.trait", { trait })} ${n}`,
+          )
+          .join(" · "),
       })}
     </p>
   ) : null;

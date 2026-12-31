@@ -15,7 +15,7 @@ export const Footer = async () => {
   });
 
   return (
-    <footer className="bg-background mt-auto w-full border-t">
+    <footer className="bg-background mt-auto w-full">
       <div className="mx-auto px-6 sm:container">
         <div className="grid gap-10 py-12 md:grid-cols-[minmax(0,1fr)_auto] md:gap-16 md:py-16">
           <div className="flex max-w-sm flex-col items-start gap-4">
@@ -24,7 +24,7 @@ export const Footer = async () => {
               className="focus-visible:ring-ring/50 -mx-2 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-2 outline-none focus-visible:ring-[3px]"
               aria-label={t("common:home")}
             >
-              <Icons.LogoText className="text-foreground h-10 w-[88px]" />
+              <Icons.LogoText className="text-foreground h-auto w-[clamp(168px,24vw,340px)]" />
             </TurboLink>
 
             <p className="text-foreground text-pretty">{t("product.title")}</p>

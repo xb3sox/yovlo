@@ -167,6 +167,7 @@ describe("home", () => {
       ["asks for Snapchat", withDraft({ kind: "snapchat" })],
       ["asks for Instagram", withDraft({ kind: "instagram" })],
       ["has a link", withDraft({ text: "Look: https://example.com" })],
+      ["answers bad news", withDraft({ need: "comfort" })],
       ["was cancelled or tried", withDraft({}, { autoTried: [TEXT] })],
       ["was sent by hand", withDraft({}, { manual: [TEXT] })],
     ])("leaves it to you when the draft %s", (_, c) => {

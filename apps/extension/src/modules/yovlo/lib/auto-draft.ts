@@ -1,6 +1,8 @@
+import { arabicIn } from "./accents";
 import { draftFor, generateInsight } from "./ai";
 import { isPlaceholder } from "./analyze";
 import { bestWay } from "./ask";
+import { hasStaleNotes, isSameMemory, withNotes } from "./facts";
 import { isGif } from "./gif";
 import { hasArabicNotes, isArabicChat } from "./language";
 import { dateReady } from "./learn";
@@ -8,6 +10,7 @@ import { clearedKey, planInChat } from "./meetup";
 import { BUSY_MS, autoTriedBefore, awaitingDelivery, outboxOp } from "./outbox";
 import { activePlatform } from "./platforms";
 import { isResting, slotOf, unloggedAuto } from "./sends";
+import { isTender } from "./stage";
 import { isAllOff, storage } from "./storage";
 import { isHandsOff, isUnderage } from "./your-turn";
 
@@ -81,8 +84,13 @@ const needsDraft = (c: Conversation, actions: Actions) => {
   );
 };
 
-/** Notes are refreshed once the chat grew by this many messages. */
+/**
+ * Notes are refreshed once the chat grew by this many messages: sooner in a
+ * young chat, where each message tells the most.
+ */
 const REFRESH_AFTER = 6;
+const refreshAfter = (known: number) =>
+  Math.min(REFRESH_AFTER, Math.max(2, known));
 
 /** Per-match memory: notes from their first message, refreshed as it grows. */
 export const needsInsight = (c: Conversation) =>
@@ -90,7 +98,9 @@ export const needsInsight = (c: Conversation) =>
   !isUnderage(c) &&
   c.messages.some((m) => m.role === "them") &&
   (!c.insight ||
-    c.messages.length - (c.insight.messages ?? 0) >= REFRESH_AFTER);
+    hasStaleNotes(c) ||
+    c.messages.length - (c.insight.messages ?? 0) >=
+      refreshAfter(c.insight.messages ?? 0));
 
 /** The settings while YOVLO may work by itself; null when paused, hidden or all off. */
 const settingsToRun = async () => {
@@ -135,10 +145,9 @@ export const autoDraftTick = async () => {
       if (result.error === "noAi") return; // try again next tick
       continue;
     }
-    await storage.updateConversation(c.matchId, (x) => ({
-      ...x,
-      insight: result.insight,
-    }));
+    await storage.updateConversation(c.matchId, (x) =>
+      withNotes(x, result.insight, c),
+    );
   }
 
   const fresh = await storage.getConversations();
@@ -150,7 +159,7 @@ export const autoDraftTick = async () => {
     // Asking out: the way that suits this match (their hints, what worked).
     const action = actionFor(c);
     const { actions } = settings;
-    const { text, kind, noMeeting, answered, error } = await draftFor(
+    const { text, noMeeting, answered, error, ...rest } = await draftFor(
       c,
       action === "askOut" ? bestWay(c, fresh, settings.askWay).way : "auto",
       undefined,
@@ -174,14 +183,19 @@ export const autoDraftTick = async () => {
       await storage.updateConversation(c.matchId, (x) => ({ ...x, noDraft }));
       continue;
     }
-    await storage.setDraft(
-      c.matchId,
-      text,
-      c.messages.length,
-      kind,
-      undefined,
-      noMeeting ? clearedKey(c, text) : undefined,
+    // Written in the accent the user has just changed: the next look redoes it.
+    const { accents } = await storage.getSettings();
+    if (arabicIn(accents) !== arabicIn(settings.accents)) continue;
+    const now = (await storage.getConversations()).find(
+      (x) => x.matchId === c.matchId,
     );
+    if (now?.accent !== c.accent) continue;
+    // Nor one written with a fact the user has just removed.
+    if (!isSameMemory(now, c)) continue;
+    await storage.setDraft(c.matchId, text, c.messages.length, {
+      ...rest,
+      cleared: noMeeting ? clearedKey(c, text) : undefined,
+    });
   }
 };
 
@@ -583,7 +597,7 @@ const maybeMeeting = (c: Conversation, text: string) =>
  * say "Friday at 8?" or agree to it. Its own permission has to allow it too.
  */
 const draftAllowed = (c: Conversation, actions: Actions) => {
-  if (!c.draft || isHandsOff(c)) return false;
+  if (!c.draft || isHandsOff(c) || isTender(c.draft.need)) return false;
   if (c.draft.kind) return actions.askOut === "auto";
   const action = actionFor(c);
   return (
@@ -608,11 +622,29 @@ export const waitsForPlan = (
   const { draft } = c;
   return (
     draft !== undefined &&
+    // Left to the user because of a fact they removed, not because of a plan.
+    !c.forgotten?.some((f) => f.at > draft.at) &&
     actions[own] === "auto" &&
     // A warm chat also waits for "Ask out" with a draft about anything else.
     (draft.kind === "date" || maybeMeeting(c, draft.text)) &&
     autoText(c, settings, false, false) === null &&
     autoText(c, mayAsk, false, false) !== null
+  );
+};
+
+/** Autopilot would send this one, had it not seen a hard or touchy moment. */
+export const waitsForCare = (
+  c: Conversation,
+  settings: Pick<Settings, "actions" | "autoTo">,
+) => {
+  const { draft } = c;
+  const calm = draft && { ...c, draft: { ...draft, need: undefined } };
+  return (
+    calm !== undefined &&
+    isTender(draft?.need) &&
+    // A plan in the air changes nothing: the moment is why it waits.
+    (autoText(calm, settings, false, false) !== null ||
+      waitsForPlan(calm, settings))
   );
 };
 

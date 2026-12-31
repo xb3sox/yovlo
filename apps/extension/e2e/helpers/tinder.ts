@@ -1,3 +1,5 @@
+import { expect } from "@playwright/test";
+
 import type { BrowserContext, Page } from "@playwright/test";
 
 export interface Match {
@@ -124,16 +126,28 @@ export const openTinder = async (
 };
 
 /** Lets the wait between two likes or two messages to one person pass. */
-export const letTimePass = (page: Page, ms: number) =>
-  page.evaluate(async (by) => {
+export const letTimePass = async (page: Page, ms: number) => {
+  // A like still being closed would save the old time over the new one.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { likeState } = await chrome.storage.local.get<{
+          likeState?: { turnUntil?: number };
+        }>("likeState");
+        return likeState?.turnUntil ?? 0;
+      }),
+    )
+    .toBeLessThan(Date.now());
+  await page.evaluate(async (by) => {
     const { activity = [], likeState } = await chrome.storage.local.get<{
       activity?: { at: number }[];
-      likeState?: { likedAt?: number };
+      likeState?: { swipedAt?: number };
     }>(["activity", "likeState"]);
     await chrome.storage.local.set({
       activity: activity.map((a) => ({ ...a, at: a.at - by })),
-      ...(likeState?.likedAt && {
-        likeState: { ...likeState, likedAt: likeState.likedAt - by },
+      ...(likeState?.swipedAt && {
+        likeState: { ...likeState, swipedAt: likeState.swipedAt - by },
       }),
     });
   }, ms);
+};

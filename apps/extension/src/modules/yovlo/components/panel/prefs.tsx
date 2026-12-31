@@ -3,21 +3,33 @@ import { useState } from "react";
 /** What the user wants and how YOVLO writes: shared by first run and Settings. */
 import { cn } from "@workspace/ui";
 import { Badge } from "@workspace/ui-web/badge";
+import { Button } from "@workspace/ui-web/button";
 import { Icons } from "@workspace/ui-web/icons";
 import { Input } from "@workspace/ui-web/input";
 import { Textarea } from "@workspace/ui-web/textarea";
 
+import {
+  languageName,
+  languageOf,
+  othersIn,
+} from "~/modules/yovlo/lib/accents";
 import { ASK_WAYS, askStats } from "~/modules/yovlo/lib/ask";
 import {
   dealBreakerLabel,
   SUGGESTED_DEAL_BREAKERS,
 } from "~/modules/yovlo/lib/deal-breakers";
-import { useConversations, useSettings, useT } from "~/modules/yovlo/lib/hooks";
+import {
+  useConversations,
+  useSettings,
+  useStats,
+  useT,
+} from "~/modules/yovlo/lib/hooks";
 import { learnStyle } from "~/modules/yovlo/lib/learn";
 import { FLAVORS, storage } from "~/modules/yovlo/lib/storage";
 
-import { ChoiceCard, FilterChips, HIT, RadioGroup } from "./kit";
+import { ChoiceCard, ConfirmInline, FilterChips, HIT, RadioGroup } from "./kit";
 
+import type { Style } from "~/modules/yovlo/lib/learn";
 import type { Flavor, Settings } from "~/modules/yovlo/lib/storage";
 
 const patch = (value: Partial<Settings>) => void storage.setSettings(value);
@@ -240,63 +252,106 @@ export const Boundaries = () => {
 };
 
 /**
- * What YOVLO learned about how the user writes (from every synced chat),
- * plus their own notes, which win over the learned style.
+ * What YOVLO learned about how the user writes, language by language, from
+ * the messages they sent. Theirs to erase: it then learns from new ones.
  */
+export const LearnedStyle = () => {
+  const { t } = useT();
+  const { locale, accents } = useSettings();
+  const conversations = useConversations();
+  const { since, edits, disliked } = useStats();
+  const [asks, setAsks] = useState(false);
+  const written = new Set(["ar", "en", "es", ...accents.map(languageOf)]);
+  const learned = [...written].flatMap((lang) => {
+    const style = learnStyle(conversations, {
+      lang,
+      since,
+      others: othersIn(accents),
+    });
+    return style ? [{ lang, style }] : [];
+  });
+
+  return (
+    <div className="flex flex-col gap-4">
+      {learned.length ? (
+        learned.map(({ lang, style }) => (
+          <div key={lang} className="flex flex-col gap-2">
+            <p className="flex flex-wrap gap-x-2 px-1 text-sm">
+              {languageName(lang, locale)}
+              <span className="text-muted-foreground self-center text-xs">
+                {t("style.learned.from", { count: style.sample })}
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {traitsOf(style, t).map((trait) => (
+                <Badge key={trait} variant="secondary">
+                  {trait}
+                </Badge>
+              ))}
+            </div>
+          </div>
+        ))
+      ) : (
+        <p className="text-muted-foreground px-1 text-xs">
+          {t("style.learned.none")}
+        </p>
+      )}
+      {asks ? (
+        <ConfirmInline
+          text={t("style.learned.forgetAsk")}
+          confirm={t("style.learned.forgetYes")}
+          onCancel={() => setAsks(false)}
+          onConfirm={() => {
+            setAsks(false);
+            void storage.forgetStyle();
+          }}
+        />
+      ) : learned.length || edits.length || disliked.length ? (
+        <Button
+          variant="outline"
+          className="h-11 w-full"
+          onClick={() => setAsks(true)}
+        >
+          {t("style.learned.forget")}
+        </Button>
+      ) : null}
+    </div>
+  );
+};
+
+const traitsOf = (style: Style, t: ReturnType<typeof useT>["t"]) =>
+  [
+    t("style.learned.words", { count: style.avgWords }),
+    t(
+      style.emojiShare > 0.3
+        ? "style.learned.emojiOften"
+        : style.emojiShare > 0.08
+          ? "style.learned.emojiSome"
+          : "style.learned.emojiRare",
+    ),
+    style.lowercaseShare > 0.6 ? t("style.learned.lowercase") : "",
+    style.laugh ? t("style.learned.laugh", { laugh: style.laugh }) : "",
+    style.questionShare > 0.4 ? t("style.learned.questions") : "",
+    ...style.words.slice(0, 3).map((w) => `“${w}”`),
+  ].filter(Boolean);
+
+/** The user's own notes; they win over the learned style. */
 export const StyleNotes = () => {
   const { t } = useT();
   const { styleNotes } = useSettings();
-  const style = learnStyle(useConversations());
-  const traits = style
-    ? [
-        t("style.learned.words", { count: style.avgWords }),
-        t(
-          style.emojiShare > 0.3
-            ? "style.learned.emojiOften"
-            : style.emojiShare > 0.08
-              ? "style.learned.emojiSome"
-              : "style.learned.emojiRare",
-        ),
-        style.lowercaseShare > 0.6 ? t("style.learned.lowercase") : "",
-        style.laugh ? t("style.learned.laugh", { laugh: style.laugh }) : "",
-        style.questionShare > 0.4 ? t("style.learned.questions") : "",
-        ...style.words.slice(0, 3).map((w) => `“${w}”`),
-      ].filter(Boolean)
-    : [];
-
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <span className="text-muted-foreground text-xs">
-          {style
-            ? t("style.learned.from", { count: style.sample })
-            : t("style.learned.none")}
-        </span>
-        {traits.length ? (
-          <div className="flex flex-wrap gap-1.5">
-            {traits.map((trait) => (
-              <Badge key={trait} variant="secondary">
-                {trait}
-              </Badge>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{t("style.notes")}</span>
-        {/* Keyed by the saved value: a change elsewhere resets the field. */}
-        <Textarea
-          key={styleNotes}
-          defaultValue={styleNotes}
-          maxLength={500}
-          rows={3}
-          placeholder={t("style.notesPlaceholder")}
-          onBlur={(e) => {
-            const next = e.target.value.trim();
-            if (next !== styleNotes) patch({ styleNotes: next });
-          }}
-        />
-      </label>
-    </div>
+    <Textarea
+      // Keyed by the saved value: a change elsewhere resets the field.
+      key={styleNotes}
+      aria-label={t("style.notes")}
+      defaultValue={styleNotes}
+      maxLength={500}
+      rows={3}
+      placeholder={t("style.notesPlaceholder")}
+      onBlur={(e) => {
+        const next = e.target.value.trim();
+        if (next !== styleNotes) patch({ styleNotes: next });
+      }}
+    />
   );
 };

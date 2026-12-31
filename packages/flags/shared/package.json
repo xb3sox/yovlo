@@ -4,15 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./server": "./src/server.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules"
   },
   "dependencies": {
     "@openfeature/react-sdk": "1.4.1",
-    "@openfeature/server-sdk": "1.22.0",
     "@openfeature/web-sdk": "1.9.0"
   },
   "devDependencies": {

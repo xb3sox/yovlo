@@ -1,7 +1,6 @@
 import * as z from "zod";
 
 export const periodTypeSchema = z.enum(["intro", "normal", "trial"]);
-export type PeriodType = z.infer<typeof periodTypeSchema>;
 
 export const subscriptionSchema = z.object({
   expires_date: z.string().nullish(),

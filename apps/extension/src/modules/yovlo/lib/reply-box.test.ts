@@ -6,7 +6,9 @@ import {
   onNewDraft,
   openBox,
   pageThread,
+  pastFor,
   syncDraft,
+  versionsOf,
   wordsToRestore,
 } from "./reply-box";
 
@@ -273,5 +275,41 @@ describe("afterArrival", () => {
     expect(
       afterArrival({ text: sent.text, previous: mine }, sent).previous,
     ).toEqual(mine);
+  });
+});
+
+describe("looking back at earlier drafts", () => {
+  const first = { text: "Two", options: ["One", "Two"] };
+
+  it("a new draft keeps the earlier ones, in the order they came", () => {
+    const next = { text: "Three", options: ["Three", "Four"] };
+    const past = pastFor(next, first);
+    expect(versionsOf({ ...next, past })).toEqual([
+      "One",
+      "Two",
+      "Three",
+      "Four",
+    ]);
+  });
+
+  it("the same words are there once, and rejected ones are gone", () => {
+    expect(pastFor({ text: "One" }, first)).toEqual(["Two"]);
+    expect(pastFor({ text: "Three" }, first, "Two")).toEqual(["One"]);
+  });
+
+  it("an invitation and a reply are not mixed", () => {
+    expect(pastFor({ text: "Coffee?", kind: "date" }, first)).toBeUndefined();
+  });
+
+  it("only the latest nine stay", () => {
+    const options = Array.from({ length: 12 }, (_, i) => `v${i}`);
+    expect(pastFor({ text: "x" }, { text: "v0", options })).toEqual(
+      options.slice(3),
+    );
+  });
+
+  it("an earlier one left in the box is still there on return", () => {
+    const draft = { text: "Three", past: ["One"] };
+    expect(openBox(draft, { text: "One", base: "One" }).text).toBe("One");
   });
 });

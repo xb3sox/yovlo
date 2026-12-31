@@ -18,7 +18,6 @@ import {
 } from "@workspace/ui-web/dropdown-menu";
 import { Icons } from "@workspace/ui-web/icons";
 import { SidebarMenuButton, useSidebar } from "@workspace/ui-web/sidebar";
-import { Skeleton } from "@workspace/ui-web/skeleton";
 
 import { pathsConfig } from "~/config/paths";
 import { authClient } from "~/lib/auth/client";
@@ -192,9 +191,5 @@ export const UserNavigation = memo<UserNavigationProps>(
     );
   },
 );
-
-export const UserNavigationSkeleton = () => {
-  return <Skeleton className="size-10 rounded-full" />;
-};
 
 UserNavigation.displayName = "UserNavigation";

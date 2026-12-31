@@ -70,12 +70,15 @@ export const useNav = () => useContext(NavContext)!;
 /** Detail screen header: back + title (+ optional right side). */
 export const ScreenHeader = ({
   title,
+  heading,
   right,
   onBack,
   hasResume,
 }: {
   /** None: the page has its own heading below. */
   title?: ReactNode;
+  /** The page's own heading, in the title's place. */
+  heading?: ReactNode;
   right?: ReactNode;
   /** This screen has its own Resume. */
   hasResume?: boolean;
@@ -101,7 +104,7 @@ export const ScreenHeader = ({
           {title}
         </h1>
       ) : (
-        <span className="flex-1" />
+        (heading ?? <span className="flex-1" />)
       )}
       <HeaderPause hasResume={hasResume} />
       {right}
@@ -200,30 +203,6 @@ export const Section = ({
     ) : null}
     {children}
   </section>
-);
-
-/**
- * A setting: label (+ one line of help) and its control. The control wraps
- * under the label when there's no room (narrow panel, longer Arabic text).
- */
-export const SettingRow = ({
-  label,
-  desc,
-  children,
-}: {
-  label: ReactNode;
-  desc?: ReactNode;
-  children: ReactNode;
-}) => (
-  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-    <span className="flex min-w-28 flex-1 flex-col">
-      <span className="text-sm font-medium">{label}</span>
-      {desc ? (
-        <span className="text-muted-foreground text-xs">{desc}</span>
-      ) : null}
-    </span>
-    {children}
-  </div>
 );
 
 /** The soft square behind a row's icon. */
