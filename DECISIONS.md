@@ -2,6 +2,17 @@
 
 One entry per decision that would be expensive to reverse. Newest first.
 
+## 2026-12-31 - The AI decides what a reply is for before it writes it
+
+- **Status:** Accepted (owner asked for replies that change the topic in time and read the mood).
+- **Decision:** In the same call, before the reply, the AI names the topic, counts the user's messages on it, and picks one word: answer, change, comfort, space, sorry, cheer or bye (`lib/stage.ts`). The word steers the reply, shows as the next step in the chat's header, and drops an invitation YOVLO thought of when the moment needs something else.
+- **Autopilot:** writes but never sends for comfort, space and sorry. A wrong word there hurts, so the user reads it first.
+- **Invitations:** after one is written the chat goes on for six messages before the next. A lively chat used to get one on every turn.
+- **Why:** nothing ever told the AI to leave a topic, and two rules told it to stay. Replies kept asking about the same thing.
+- **Alternatives rejected:** word lists for moods and used-up topics. On 120 made-up chats they had not seen, they caught 9 of 44 moods and 12 of 33 used-up topics, and called 7 calm chats sad or angry ("rest in bread"). A second AI call to decide: slower, and free drafts would cost double.
+- **Limits:** the thresholds (three messages, six messages) are first guesses. No study covers this for dating chats in Arabic; a native reader should check the wording.
+- **Revisit when:** users change the topic by hand right after YOVLO did not, or the other way round.
+
 ## 2026-12-31 - Automatic likes like everyone, at the user's pace
 
 - **Status:** Accepted (owner). Replaces "Automatic likes skip only for the user's own rules" (2026-12-29), the one like a minute of 2026-12-28, and "no learning" of 2026-12-27.

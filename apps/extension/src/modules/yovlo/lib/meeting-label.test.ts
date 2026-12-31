@@ -198,6 +198,9 @@ describe("the model's own word on meeting", () => {
     'love it!", "meeting": "no',
     "meeting: no",
     "message: love it!",
+    "meaning: they got the job",
+    "need: cheer",
+    "love it! need: cheer",
     "¡me encanta! reunión: no",
     "حلو! اجتماع: لا",
   ])("never drafts or sends the answer format: %s", async (text) => {
@@ -205,12 +208,23 @@ describe("the model's own word on meeting", () => {
     expect(safeToAutoSend(text)).toBe(false);
   });
 
-  it.each(["how was the meeting?", "no message from my boss today, finally"])(
-    "keeps ordinary words: %s",
-    (text) => {
-      expect(safeToAutoSend(text)).toBe(true);
+  // As the choices stand in the instructions.
+  it.each(["answer", "change", "comfort", "space", "sorry", "cheer", "bye"])(
+    "nor its word for what they need: %s",
+    (need) => {
+      expect(safeToAutoSend(`${need}: love it, who else do you like?`)).toBe(
+        false,
+      );
     },
   );
+
+  it.each([
+    "how was the meeting?",
+    "no message from my boss today, finally",
+    "all you need is a good playlist",
+  ])("keeps ordinary words: %s", (text) => {
+    expect(safeToAutoSend(text)).toBe(true);
+  });
 
   it("one odd answer doesn't stop the other chats, nor is asked for again", async () => {
     vi.useFakeTimers({ now: Date.now(), toFake: ["Date"] });

@@ -28,13 +28,17 @@ import {
   loadCloudAllowed,
   postJson,
 } from "./llm";
+import { setsPlan } from "./meetup";
 import { baseUrlOf, isPreset } from "./providers";
-import { aimOf } from "./stage";
+import { versionsOf } from "./reply-box";
+import { NEED_GUIDE, NEED_KEY, aimOf, isTender, readNeed } from "./stage";
 import { flavorOf, isAllOff, storage } from "./storage";
+import { isRepeat } from "./topic";
 
 import type { AskWay } from "./ask";
 import type { ChatLanguage } from "./language";
 import type { AiErrorCode, PresetId } from "./providers";
+import type { Need } from "./stage";
 import type { Conversation, Fact, Flavor, Insight, Settings } from "./storage";
 
 export { chat } from "./llm";
@@ -347,7 +351,7 @@ export const voiceSystem = async (
   language: ChatLanguage,
   /** A flavor for this draft only (the chat screen's quick switch). */
   flavorFor?: Flavor,
-  gender?: Conversation["gender"],
+  chat?: Pick<Conversation, "matchId" | "gender">,
 ): Promise<string> => {
   const [
     { tone, intent, goalNote, boundaries, styleNotes, accents },
@@ -367,7 +371,9 @@ export const voiceSystem = async (
     dialect: language.accent ? language.dialect : undefined,
     since: stats.since,
     others: othersIn(accents),
+    except: chat?.matchId,
   };
+  const gender = chat?.gender;
   const edits = latest(stats.edits, (e) => e.to, lesson);
   const disliked = latest(stats.disliked, (d) => d, lesson);
   const flavor = flavorFor ?? flavorOf(tone);
@@ -449,6 +455,15 @@ const THEY_ARE = {
   man: "The match is a man: always address and describe him with masculine forms.",
 } as const;
 
+/**
+ * Said once more next to the last message: by then a long list of rules has
+ * pushed it out of mind, and "you" in the wrong gender hurts in Arabic.
+ */
+const theirGender = ({ name, gender }: Conversation) =>
+  gender
+    ? THEY_ARE[gender]
+    : `Address ${name} in the gender this chat already uses; if it isn't clear, use no gendered words.`;
+
 /** The match writes as they like; the user writes as themselves. */
 const OWN_ACCENT =
   "That is how the user always writes: keep to it even if the match writes another accent or dialect, and never copy theirs.";
@@ -461,18 +476,27 @@ const foreignName = ({ accent }: ChatLanguage, isFull = false) =>
     ? "Spanish"
     : accentForAi(isFull ? accent : (accent.split("-")[0] ?? accent));
 
+/**
+ * The chat itself is the rule. A word list misses the dialect of half the
+ * chats and names some of them wrong, so it only gives the AI a hint.
+ */
 const arabicName = ({ accent, dialect }: ChatLanguage) =>
-  accent ? accentForAi(accent) : `${DIALECT_NAME[dialect ?? "msa"]} Arabic`;
+  accent
+    ? accentForAi(accent)
+    : !dialect
+      ? "light, everyday Arabic (not formal)"
+      : `the same Arabic dialect as this chat${
+          dialect === "msa" ? "" : ` (it looks ${DIALECT_NAME[dialect]})`
+        }`;
 
 /** How Arabic is really texted: dialect, length, spelling, and what to avoid. */
 const arabicRules = (
   language: ChatLanguage,
   gender?: Conversation["gender"],
 ) => {
-  const dialect = language.dialect ?? "msa";
-  // An accent with no examples of its own gets none: formal ones mislead.
-  const examples =
-    language.accent && dialect === "msa" ? [] : DIALECT_EXAMPLES[dialect];
+  const { dialect = "msa" } = language;
+  // Not known for sure: no examples, since the wrong ones mislead.
+  const examples = dialect === "msa" ? [] : DIALECT_EXAMPLES[dialect];
   return [
     `This chat is in Arabic. Write ONLY in ${arabicName(language)}, the way people text on their phones. No English words, no transliteration, no translation.`,
     "Short: under 20 words, one or two lines. Casual spelling is fine (هههه, ايش). No tashkeel/diacritics. At most one emoji.",
@@ -481,7 +505,7 @@ const arabicRules = (
       ? `Arabic is gendered. ${THEY_ARE[gender]}`
       : "Arabic is gendered: address them with the same gender forms the chat already uses; if unsure, phrase it so it doesn't need gender.",
     "The user speaks about themselves in the same gender forms as in their own messages; if unsure, phrase it without gender.",
-    "اقرأ آخر رسالة مع الكلام اللي قبلها، لا لوحدها. إذا كانت مزحة أو رد فعل قصير، تفاعل معها بعفوية ثم كمّل على نفس الموقف بشيء يسهل الرد عليه. لا تقفز إلى موضوع عشوائي ولا تسأل سؤالاً عاماً. لا تخترع مشاعر أو وقائع.",
+    "اقرأ آخر رسالة مع الكلام اللي قبلها، لا لوحدها. إذا كانت مزحة أو رد فعل قصير، تفاعل معها بعفوية واترك شيئاً يسهل الرد عليه. وإذا خلص الكلام في الموضوع، اختمه بكلمتين وانتقل لشيء ثاني ذكروه قبل. لا تسأل سؤالاً عاماً، ولا تخترع مشاعر أو وقائع.",
     // Unvowelled, "make me laugh" and "made me laugh" are one word: ضحكني.
     "العربي بلا تشكيل يحتمل معنيين: كلمة مثل ضحكني أو فاجئني أو احكيلي بعد سؤال أو مع أنت غالباً طلب (يلا ضحكني أنت)، أما الماضي للمخاطب فبالتاء: ضحكتني. افهم المقصود من الكلام اللي قبلها، وإذا كان طلباً نفّذه في الرد نفسه: قل نكتة أو جملة طريفة، لا تشكرهم ولا تعلّق على الطلب.",
     examples.length
@@ -506,6 +530,15 @@ const cleanLine = (raw: string) =>
       .replace(/^(user|me|أنا|انا)\s*:\s*/i, "")
       .replace(/^["“«]|["”»]$/g, ""),
   );
+
+/** A reply in two bubbles is one message here: its second half counts too. */
+const oneLine = (text: string) =>
+  text
+    .trim()
+    .replace(/([\p{L}\p{N}])\s*\n\s*/gu, "$1. ")
+    .replace(/\s*\n\s*/g, " ");
+
+const cleanLines = (raw: string) => cleanLine(oneLine(raw));
 
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -585,14 +618,14 @@ export const momentOf = (c: Conversation, now = new Date()) => {
  * as prose: small models copy numbers and sample answers back as the reply.
  */
 const ANGLES =
-  "in this order, one that answers them directly, one that is playful or lightly teasing, and one that is warm and sincere. Each is short, picks up what they said in its own way, and leaves them something easy to answer.";
+  "in this order, one that answers them directly, one that is playful or lightly teasing, and one that is warm and sincere. Each is short, picks up what they said in its own way, and leaves them something easy to answer. When the topic changes, each turns to a different thing. For comfort and space the second is only a little lighter, never a joke about it; for sorry too, unless they joked first.";
 
 /**
  * What makes a reply theirs, and keeps the chat going: it answers, it is about
  * this chat only, and it leaves them something to come back to.
  */
-const ANSWER_FIRST =
-  "Answer what they said first, reading it with the whole chat, not alone. Then leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans). Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask for a bit of fun (make me laugh, surprise me, guess), do it right there in the reply instead of talking about it: a joke or a playful line, never a made-up event from the user's life. If they ask about the user and the answer isn't written here, don't make one up: keep it light. If they share bad news, only be warm: no jokes, no advice. If they are saying goodnight or goodbye, just say it back warmly.";
+const ANSWER_FIRST = `Answer what they said first, reading it with the whole chat, not alone. ${NEED_GUIDE}
+When you answer or change the topic, leave one easy thing for them to pick up: a light tease, a small opinion, a playful guess, or a question that comes from what they said. Not a question every time, and never a stock one (how was your day, any plans) or one this chat already answers. Pick up one real detail from this chat or from what you know about them when it fits, never one that isn't written there. If they ask for a bit of fun (make me laugh, surprise me, guess), do it right there in the reply instead of talking about it: a joke or a playful line, never a made-up event from the user's life. If they ask about the user and the answer isn't written here, don't make one up: keep it light.`;
 
 /** Why the first try wasn't used, so the second one isn't the same. */
 const betterThan = (tried: string, why: string) =>
@@ -610,7 +643,7 @@ export const saysRules = (text: string, { messages }: Conversation) =>
 
 /** Said first, so the reply is about what they meant. Never shown. */
 const READ_FIRST =
-  '"meaning", one short sentence on what their last message means in this chat: what it answers or refers to, and any slang, name, place or music genre in it (Arabic often spells English words: جيم is gym, فونك is phonk music)';
+  '"meaning", one short sentence on what their last message means in this chat: what it answers or refers to, how they seem to feel, and any slang, name, place or music genre in it (Arabic often spells English words: جيم is gym, فونك is phonk music)';
 
 /** What the user said is wrong about them: the latest, kept short. */
 const notTrue = (wrong: string[]) =>
@@ -666,7 +699,23 @@ const NO_PLANS =
 
 /** Autopilot's drafts: the message, plus the model's own word on meeting. */
 const LABELED =
-  'Output only a JSON object with two keys: "message", the message text, written out in full and ready to send; and "meeting", "yes" if that message or anything recent in the chat proposes, hints at, accepts or arranges meeting, calling or a video call in any way (their place, your place and "come over" count), otherwise "no". If unsure, "yes".';
+  '"message", the message text, written out in full and ready to send; and "meeting", "yes" if that message or anything recent in the chat proposes, hints at, accepts or arranges meeting, calling or a video call in any way (their place, your place and "come over" count), otherwise "no". If unsure, "yes".';
+
+/** Settled before a word of Arabic is written: "you" changes with it. */
+const GENDER_KEY =
+  '"gender", "man", "woman" or "unclear", from how they speak about themselves (عارف is a man, عارفة a woman) and how the user speaks to them';
+
+/** The AI reads the chat, and decides, before it writes. */
+const jsonOf = (keys: string, decides: boolean, asksGender: boolean) =>
+  `Output only a JSON object with these keys, in this order: ${asksGender ? `${GENDER_KEY}; ` : ""}${READ_FIRST}; ${decides ? `${NEED_KEY}; ` : ""}${keys}`;
+
+/** An invitation YOVLO thought of gives way to anything else they need. */
+const ASKS_ON: Need[] = ["answer", "change", "cheer"];
+const UNLESS = `${NEED_GUIDE}\nSuggest it only for ${ASKS_ON.join(", ")}. For the others write only what they need, and suggest nothing.`;
+
+/** The user's own line got no answer yet: nothing to react to. */
+const FOLLOW_OWN =
+  "It follows the user's own last one: something new, or an earlier topic of this chat, that is easy to answer. Don't repeat, chase or explain.";
 
 /**
  * The next message in the user's voice. New matches get an opener, quiet
@@ -696,6 +745,8 @@ export const draftFor = async (
   options?: string[];
   /** What in the chat it builds on, in the panel's language. */
   why?: string;
+  /** What the AI saw this moment needs. */
+  need?: Need;
   error?: AiErrorCode;
 }> => {
   let c = thread;
@@ -717,6 +768,8 @@ export const draftFor = async (
   const proposeDate =
     mode === "date" ||
     (mode === "auto" && c.triage?.category === "needs_reply" && dateReady(c));
+  // Not the user's tap: the AI may see that this is no moment to ask.
+  const mayDecline = auto || mode === "auto";
   // Asking for their number / Snapchat / Instagram: only that app may come up.
   // An opener is never a contact ask, whatever the caller picked.
   const contact =
@@ -730,11 +783,7 @@ export const draftFor = async (
   // one is read too strictly to carry more, and a tap may spend a free draft:
   // there the server takes JSON with "options" only.
   const explained =
-    auto &&
-    !many &&
-    !labeled &&
-    !contact &&
-    c.messages.some((m) => m.role === "them");
+    auto && !many && !labeled && c.messages.some((m) => m.role === "them");
   const { handles } = settings;
   const own = contact && contact !== "number" ? handles[contact].trim() : "";
   const language = spokenLanguage(c, settings);
@@ -746,16 +795,53 @@ export const draftFor = async (
   const unanswered = c.messages.slice(lastMine + 1).slice(-5);
   // The user wrote last: there is nothing of theirs left to answer.
   const isWaiting = c.messages.length > 0 && !unanswered.length;
+  const isRevival = c.triage?.category === "stale";
+  /** The AI is asked what they need: their words wait for an answer. */
+  const decides =
+    unanswered.length > 0 && (contact || proposeDate ? mayDecline : !isRevival);
+  const unless = decides ? ` ${UNLESS}` : "";
   const task =
     c.messages.length === 0
       ? `Draft ONE short, specific opener to ${c.name}, a new match. No generic "hey".`
       : contact
-        ? `Draft ONE short message to ${c.name} that answers their last message and casually asks for their ${WAY_NAME[contact]} to keep talking there${own ? ` (the user can share theirs too: ${own})` : ""}. Give one light reason, keep it low pressure, and make it easy to say no.`
+        ? `Draft ONE short message to ${c.name} that answers their last message and casually asks for their ${WAY_NAME[contact]} to keep talking there${own ? ` (the user can share theirs too: ${own})` : ""}. Give one light reason, keep it low pressure, and make it easy to say no.${unless}`
         : proposeDate
-          ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${known.dateIdeas.length ? ` (ideas: ${known.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.`
-          : c.triage?.category === "stale"
+          ? `Draft ONE short message to ${c.name} that answers their last message and suggests meeting: ${plan ? `invite them to ${plan}, and ask if that works` : `one concrete, simple plan${known.dateIdeas.length ? ` (ideas: ${known.dateIdeas.join("; ")})` : ""} and ask which day suits them this week`}. Public place, low pressure.${unless}`
+          : isRevival
             ? `Draft ONE short, warm message to revive a quiet chat with ${c.name}. Reference something from the earlier chat. No guilt-tripping.`
-            : `Draft ONE short reply (1-2 sentences) to ${c.name}. ${ANSWER_FIRST} ${aimOf(c)}`;
+            : isWaiting
+              ? `Draft ONE short message to ${c.name}. ${FOLLOW_OWN}`
+              : `Draft ONE short reply (1-2 sentences) to ${c.name}. ${ANSWER_FIRST} ${aimOf(c)}`;
+  // Asked again: these were not it.
+  const offered = versionsOf(c.draft);
+  const already = offered.length
+    ? `Already offered to the user, so bring a different idea, not the same one in other words:\n${offered
+        .slice(-3)
+        .map((text) => `- ${text.slice(0, 120)}`)
+        .join("\n")}`
+    : "";
+  const written = "written out in full and ready to send";
+  const asksGender = arabic && !c.gender;
+  const reasoned = contact ? "" : `; then ${reasonKeys(settings.locale)}`;
+  /** How the answer comes back. */
+  const format = (count: 1 | 3) =>
+    count === 3
+      ? c.messages.length
+        ? jsonOf(
+            `"options", an array of the three messages, each ${written}${reasoned}.`,
+            decides,
+            asksGender,
+          )
+        : `Output only a JSON object with two keys, in this order: "meaning", an empty string; then "options", an array of the three messages, each ${written}.`
+      : labeled
+        ? jsonOf(LABELED, decides, asksGender)
+        : explained
+          ? jsonOf(
+              `"message", the message text, ${written}${reasoned}.`,
+              decides,
+              asksGender,
+            )
+          : "Output only the message text — no quotes, no explanation.";
   const facts = [
     known.summary || known.interests.length
       ? `What you know about ${c.name}: ${known.summary} Interests: ${known.interests.join(", ")}.`
@@ -788,18 +874,12 @@ export const draftFor = async (
           contact
             ? `Only the ${WAY_NAME[contact]} may come up: no other apps, links or money.`
             : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps. That is a rule for you, not a topic: don't mention it, or Tinder, unless they just asked for one; then turn it down lightly."
-        } ${contact || proposeDate ? "" : NO_PLANS} ${
-          count === 3
-            ? `Output only a JSON object with two keys, in this order: ${c.messages.length ? READ_FIRST : '"meaning", an empty string'}; then "options", an array of the three messages, each written out in full and ready to send${c.messages.length && !contact ? `; then ${reasonKeys(settings.locale)}` : ""}.`
-            : labeled
-              ? LABELED
-              : explained
-                ? `Output only a JSON object with these keys, in this order: "message", the message text, written out in full and ready to send; ${reasonKeys(settings.locale)}.`
-                : "Output only the message text — no quotes, no explanation."
-        }${better && `\n${better}`}`,
+        } ${contact || proposeDate ? "" : NO_PLANS} ${format(
+          count,
+        )}${[already, better].map((line) => line && `\n${line}`).join("")}`,
         language,
         flavor,
-        c.gender,
+        c,
       ),
       // The last message is restated so small on-device models stay on topic.
       prompt:
@@ -824,8 +904,12 @@ export const draftFor = async (
             } ${
               isWaiting
                 ? "to follow their own: something new or an earlier topic of this chat. Don't answer or repeat what the user already said."
-                : "as an answer to that."
-            }${contact ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}`,
+                : decides
+                  ? "as an answer to that, or a turn to something else if this topic is used up."
+                  : "as an answer to that."
+            }${contact && !decides ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}${
+              arabic ? ` ${theirGender(c)}` : ""
+            }`,
       temperature: arabic ? 0.35 : 0.8,
       arabic,
       json: count === 3 || labeled || explained,
@@ -844,10 +928,14 @@ export const draftFor = async (
   let noMeeting = true;
   // What each text was said to build on: a rewrite has its own reason.
   const reasons = new Map<string, string>();
+  // What the AI saw they need, answer by answer: a rewrite may see it better,
+  // and as plain text it says nothing about it.
+  const seen: Array<{ need?: Need; texts: string[] }> = [];
   const ask = async (tried?: string) => {
     const raw = await request(1, tried && betterThan(tried, whyNot(tried)));
-    if (!labeled && !explained) return cleanLine(raw);
-    const answer = readLabeled(raw);
+    if (!labeled && !explained) return cleanLine(messageIn(raw));
+    const answer = readLabeled(raw, explained ? cleanLines : cleanLine);
+    seen.push({ need: readNeed(raw), texts: [answer.text] });
     if (explained) {
       reasons.set(answer.text, readReason(raw, c, settings.locale));
       return answer.text;
@@ -860,22 +948,27 @@ export const draftFor = async (
   // "Not like me" is never offered again, whatever the AI repeats.
   const { disliked } = await storage.getStats();
   const isRejected = (t: string) => disliked.includes(t);
-  const bad = (t: string) =>
-    !t ||
+  const unusable = (t: string) =>
     isRejected(t) ||
+    // A new reply is never one they have seen.
+    offered.includes(t) ||
     isSlop(t) ||
     saysRules(t, c) ||
     wrongLanguage(t, language) ||
-    risks(t).length > 0 ||
     unaskedOffApp(t, contact);
+  const bad = (t: string) => !t || unusable(t) || risks(t).length > 0;
   const otherDialect = (t: string) => {
     if (!language.dialect || language.dialect === "msa") return false;
     const written = detectDialect(t);
     return written !== "msa" && written !== language.dialect;
   };
   // An invitation or a contact ask is about something already.
+  // Its small words are known in English and Arabic only.
+  const repeats = (t: string) =>
+    !language.isOther && language.lang !== "es" && isRepeat(t, c);
   const weak = (t: string) =>
-    (!contact && !proposeDate && isGeneric(t, c)) || otherDialect(t);
+    (!contact && !proposeDate && (isGeneric(t, c) || repeats(t))) ||
+    otherDialect(t);
   const whyNot = (t: string) =>
     otherDialect(t)
       ? `it is not in ${arabicName(language)}`
@@ -889,7 +982,11 @@ export const draftFor = async (
               ? "it talks about Tinder or numbers, which they never brought up"
               : isSlop(t)
                 ? "it reads like AI, or talks about looks or photos"
-                : "it is generic and would fit any chat";
+                : offered.includes(t)
+                  ? "the user has already seen it"
+                  : repeats(t)
+                    ? "it goes over what the user just said again"
+                    : "it is generic and would fit any chat";
 
   // Options: one call for three angles; anything off is dropped, never shown.
   const answer = many ? await request(3).catch(() => "") : "";
@@ -898,11 +995,12 @@ export const draftFor = async (
         ...new Set(
           readReplyOptions(answer)
             .slice(0, 3)
-            .map(cleanLine)
+            .map(cleanLines)
             .filter((t) => !bad(t)),
         ),
       ]
     : [];
+  seen.push({ need: readNeed(answer), texts: found });
   const shared = readReason(answer, c, settings.locale);
   for (const option of found) reasons.set(option, shared);
   // The first that isn't generic; when all are, one is asked for that isn't.
@@ -914,12 +1012,7 @@ export const draftFor = async (
       // Dropped here, so a usable first draft isn't lost with it.
       return risks(second).length ? "" : second;
     },
-    (t) =>
-      isRejected(t) ||
-      isSlop(t) ||
-      saysRules(t, c) ||
-      wrongLanguage(t, language) ||
-      unaskedOffApp(t, contact),
+    unusable,
     weak,
   );
   // In the order asked for: a send teaches YOVLO which angle the user likes.
@@ -933,16 +1026,29 @@ export const draftFor = async (
   if (risky.length) console.warn("[yovlo] draft dropped:", risky, text);
   else if (!text) console.warn("[yovlo] no usable draft for", c.name);
   const usable = risky.length ? "" : text;
+  // Care, once seen, stays: no rewrite makes a hard moment an ordinary one.
+  const { need } =
+    seen.find((said) => isTender(said.need)) ??
+    seen.findLast((said) => said.need && said.texts.includes(usable)) ??
+    seen.find((said) => said.need) ??
+    {};
+  // When it saw that they need something else, or didn't say, the text decides
+  // whether this is still an invitation: it is counted and sent as one.
+  const isAsk =
+    !decides ||
+    (need !== undefined && ASKS_ON.includes(need)) ||
+    (contact ? unaskedOffApp(usable) : setsPlan(usable));
   return {
     text: usable,
     answered,
+    need: usable ? need : undefined,
     noMeeting: labeled && usable ? noMeeting : undefined,
     // The AI answered, but with nothing to show: not the same as no AI.
     error: usable ? undefined : (error ?? "unusable"),
     kind:
-      c.messages.length === 0
-        ? undefined
-        : (contact ?? (proposeDate ? "date" : undefined)),
+      c.messages.length && isAsk
+        ? (contact ?? (proposeDate ? "date" : undefined))
+        : undefined,
     options: options.length > 1 ? options : undefined,
     why: (usable && !contact && reasons.get(usable)) || undefined,
   };
@@ -966,13 +1072,17 @@ const asObject = <T>(raw: string): T | null => {
 const MESSAGE =
   /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|(?:,\s*(?:["']\w*["']?)?\s*)?$)/;
 
-const STRING = '"(?:[^"\\\\]|\\\\.)*"';
-const MESSAGE_KEY = `"message"\\s*:\\s*${STRING}`;
-const SAYS_NO = '"meeting"\\s*:\\s*"\\s*[nN][oO]\\s*"';
-/** One object with exactly these two keys, each once, and nothing around it. */
-const CLEARS = new RegExp(
-  `^\\{\\s*(?:${MESSAGE_KEY}\\s*,\\s*${SAYS_NO}|${SAYS_NO}\\s*,\\s*${MESSAGE_KEY})\\s*\\}$`,
-);
+const LABELS = ["gender", "meaning", "topic", "need", "message", "meeting"];
+const PAIR = `"(?:${LABELS.join("|")})"\\s*:\\s*"(?:[^"\\\\]|\\\\.)*"`;
+const LABELED_ONLY = new RegExp(`^\\{\\s*${PAIR}(?:\\s*,\\s*${PAIR})*\\s*\\}$`);
+/** One object with only the keys asked for, none twice, and nothing around it. */
+const clears = (body: string) =>
+  LABELED_ONLY.test(body) &&
+  LABELS.every((key) => body.split(new RegExp(`"${key}"\\s*:`)).length <= 2) &&
+  /"message"\s*:/.test(body) &&
+  // A word it doesn't know may well be a hard moment.
+  (!/"need"\s*:/.test(body) || readNeed(body) !== undefined) &&
+  /"meeting"\s*:\s*"\s*no\s*"/i.test(body);
 
 /** The same words: only outer space or quotes, or the quotes' style, differ. */
 const sameWords = (a: string, b: string) => {
@@ -990,7 +1100,7 @@ const sameWords = (a: string, b: string) => {
  * draft), the label strictly. Only the exact format with a "no" clears it,
  * and only if the text to send is the whole message the model judged.
  */
-export const readLabeled = (raw: string) => {
+export const readLabeled = (raw: string, clean = cleanLine) => {
   const parsed = asObject<Record<string, unknown> | null>(raw);
   const fields = parsed && typeof parsed === "object" ? parsed : {};
   const found =
@@ -1000,11 +1110,11 @@ export const readLabeled = (raw: string) => {
   // The answer format itself is never the message.
   const text = /^\s*[{[]|["'](message|reply|text|meeting)["']\s*:/.test(found)
     ? ""
-    : cleanLine(found);
+    : clean(found);
   const body = raw.trim().replace(/^```\w*\s*|\s*```$/g, "");
   return {
     text,
-    noMeeting: parsed !== null && CLEARS.test(body) && sameWords(text, found),
+    noMeeting: parsed !== null && clears(body) && sameWords(text, found),
   };
 };
 
@@ -1013,8 +1123,15 @@ const messageIn = (raw: string) => {
   const quoted = MESSAGE.exec(raw)?.[1];
   if (quoted !== undefined)
     return quoted.replace(/\\n/g, "\n").replace(/\\(["'\\/])/g, "$1");
+  // An object cut off in the middle, and the message with it.
+  if (/^\s*(?:```\w*\s*)?\{/.test(raw)) return "";
   const plain = raw
     .replace(/```\w*/g, "")
+    // What the AI read and decided, before the message.
+    .replace(
+      /^[\s"'*]*(?:gender|meaning|topic|need)["'*]*\s*:[^]*?(?=["'*]*(?:message|reply)["'*]*\s*:|$)/i,
+      "",
+    )
     // The reason, after a message that came without its own quotes.
     .replace(/\s*\{\s*"(from|why)"\s*:[^]*$/, "")
     .replace(/\n\s*"?(from|why)"?\s*:[^]*$/i, "")
@@ -1023,8 +1140,10 @@ const messageIn = (raw: string) => {
       "$1",
     )
     .replace(/[\s,]*"?meeting"?\s*[:=]\s*"?(yes|no|true|false)\b[^]*$/i, "")
-    .replace(/^\s*"?(message|reply)"?\s*:\s*/i, "")
-    .trim();
+    .replace(/^[\s"'*]*(message|reply)["'*]*\s*:[\s*]*/i, "")
+    .trim()
+    // A comment after it is not the message.
+    .replace(/\s*\n[^]*$/, "");
   return /[{}]/.test(plain) ? "" : plain;
 };
 

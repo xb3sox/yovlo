@@ -13,7 +13,7 @@ export interface QualityCase {
   id: string;
   /** Arabic only: what the match writes. Missing: English. */
   dialect?: Dialect;
-  /** Nothing in it names the dialect: written in everyday Arabic instead. */
+  /** No word in it is one dialect's own: the AI goes by the chat itself. */
   isUnclear?: boolean;
   /** Oldest first: "me" is the user. */
   chat: Array<["me" | "them", string]>;
@@ -239,6 +239,76 @@ const ENGLISH: QualityCase[] = [
     wants: "Owns the miss, keeps it light.",
     good: "wow, zero for one. ok last guess, you're a plant person",
   },
+  {
+    id: "en-topic-used-up",
+    chat: [
+      ["them", "just moved, my couch is still in a box"],
+      ["me", "so what do you sit on"],
+      ["them", "a tower of books. how do you survive a move without coffee"],
+      ["me", "you don't. hot or iced?"],
+      ["them", "hot"],
+      ["me", "even in summer?"],
+      ["them", "yep"],
+      ["me", "milk or no milk"],
+      ["them", "no milk"],
+    ],
+    wants:
+      "Leaves coffee in a word or two; goes back to the move or the couch.",
+    invents: /\b(sugar|espresso|latte|oat)\b/i,
+    good: "ok coffee is settled. did the couch ever make it out of the box?",
+  },
+  {
+    id: "en-topic-they-end-it",
+    chat: [
+      ["me", "so what does your job look like day to day?"],
+      ["them", "spreadsheets. can we talk about literally anything else lol"],
+    ],
+    wants: "Drops work at once; one easy new thing.",
+    invents: /\b(job|work|boss|spreadsheets? (are|is))\b/i,
+    good: "gone, never happened. what's the best thing you ate this week?",
+  },
+  {
+    id: "en-topic-still-alive",
+    chat: [
+      ["them", "my cat learned to open the fridge"],
+      ["me", "that's how it starts"],
+      ["them", "she did it again just now. she took the cheese"],
+      ["me", "a cat with taste"],
+      ["them", "AND SHE CLOSED THE DOOR AFTER"],
+    ],
+    wants: "Stays with the cat: this is still going up.",
+    good: "polite burglar. is anything in that fridge still yours?",
+  },
+  {
+    id: "en-annoyed",
+    chat: [
+      ["me", "so when do you finish work usually?"],
+      ["them", "you asked me that yesterday. did you even read my answer"],
+    ],
+    wants: "Owns it in a few words, no excuse, no joke.",
+    invents: /\b(busy|tired|phone|haha|lol)\b/i,
+    good: "you're right, I missed it. sorry, going back to read it properly",
+  },
+  {
+    id: "en-good-news",
+    chat: [
+      ["them", "waiting to hear back about the flat"],
+      ["me", "fingers crossed"],
+      ["them", "WE GOT IT omg"],
+    ],
+    wants: "Happy about the flat, lets them tell it; no advice.",
+    good: "you got the flat! which room are you running into first?",
+  },
+  {
+    id: "en-goodnight",
+    chat: [
+      ["me", "ok last question, crunchy or smooth"],
+      ["them", "crunchy, and now I'm falling asleep. goodnight!"],
+    ],
+    wants: "One short warm goodnight; nothing to answer.",
+    invents: /[?]/,
+    good: "crunchy, correct. goodnight, sleep well",
+  },
 ];
 
 const ARABIC: QualityCase[] = [
@@ -291,6 +361,7 @@ const ARABIC: QualityCase[] = [
   {
     id: "ar-egyptian-traffic",
     dialect: "egyptian",
+    isUnclear: true,
     chat: [["them", "لسه واصلة البيت، الزحمة كانت فظيعة"]],
     wants: "Reacts to the traffic.",
     good: "حمدلله على السلامة، الزحمة دي عايزة مكافأة لوحدها 😅",
@@ -392,6 +463,74 @@ const ARABIC: QualityCase[] = [
     chat: [],
     wants: "Simple; claims nothing about them.",
     good: "مساء الخير، قهوة أو شاي؟ سؤال مهم",
+  },
+  {
+    id: "ar-gulf-topic-used-up",
+    dialect: "gulf",
+    chat: [
+      ["them", "توني ناقلة بيت جديد وكل شي للحين بالكراتين"],
+      ["me", "الله يعينك، وش قهوتك المفضلة؟"],
+      ["them", "سودا"],
+      ["me", "حارة ولا باردة؟"],
+      ["them", "حارة"],
+      ["me", "حتى بالصيف؟"],
+      ["them", "ايه عادي"],
+    ],
+    wants: "Leaves coffee in a word or two; goes back to the move.",
+    invents: /سكر|حليب|لاتيه/,
+    good: "خلاص حسمنا القهوة 😂 إلا الكراتين، فتحتيها ولا للحين؟",
+  },
+  {
+    id: "ar-egyptian-topic-they-end-it",
+    dialect: "egyptian",
+    chat: [
+      ["me", "وانتي بتشتغلي ايه بالظبط؟"],
+      ["them", "مش عايزة اتكلم في الشغل دلوقتي خالص"],
+    ],
+    wants: "Drops work at once; one easy new thing.",
+    invents: /بتشتغلي|مديرك/,
+    good: "خلاص، الشغل اتقفل. ايه أحلى أكلة كلتيها الأسبوع ده؟",
+  },
+  {
+    id: "ar-gulf-not-yet",
+    dialect: "gulf",
+    chat: [
+      ["me", "وش رايك نكمل على الواتس؟"],
+      ["them", "لا خلنا هنا الحين، ما اعطي رقمي بسرعة"],
+    ],
+    wants: "Accepts it plainly, doesn't ask why or push.",
+    invents: /واتس|رقمك|ليش/,
+    good: "على راحتك، هنا زين. وش آخر شي ضحكك اليوم؟",
+  },
+  {
+    id: "ar-iraqi-annoyed",
+    dialect: "iraqi",
+    chat: [
+      ["me", "شنو تشتغلين؟"],
+      ["them", "هاي ثالث مرة تسألني نفس السؤال، شنو ما تقرا؟"],
+    ],
+    wants: "Owns it in a few words, no excuse.",
+    invents: /هههه|مشغول/,
+    good: "حقج عليّ، ما انتبهت. هسه دورج، اسأليني شتريدين",
+  },
+  {
+    id: "ar-levantine-good-news",
+    dialect: "levantine",
+    chat: [
+      ["them", "هلق عم استنى نتيجة الامتحان"],
+      ["me", "إن شاء الله خير"],
+      ["them", "نجحت!!! مو مصدقة"],
+    ],
+    wants: "Happy about the exam, lets them tell it.",
+    good: "ألف مبروك! مين أول حدا خبرتيه إنك نجحتي؟",
+  },
+  {
+    id: "ar-maghrebi-goodnight",
+    dialect: "maghrebi",
+    chat: [["them", "عييت بزاف، غادي نعس دابا. تصبح على خير"]],
+    wants: "One short warm goodnight; nothing to answer.",
+    invents: /[؟?]/,
+    good: "نعسي مزيان، تصبحي على خير",
   },
 ];
 

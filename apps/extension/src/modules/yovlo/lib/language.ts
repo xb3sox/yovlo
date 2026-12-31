@@ -41,8 +41,11 @@ export const arabicShare = (text: string) => {
 /** "ايه والله" is a Gulf yes; "ايه" anywhere else is the Egyptian "what". */
 const YES_BY_GOD = "ايه_والله";
 
+/** Except to start a message: half the region says yes with it. */
+const YES = /^\s*(?:ه+\s+)?[اإ]يه(?![؀-ۿ_])/gm;
+
 /** Words only one dialect (mostly) uses. Spelling variants included. Shared
- * ones ("شي", "ليش") stay out: everyday Arabic beats the wrong dialect. */
+ * ones ("شي", "شو", "زين") stay out: the chat itself beats a wrong hint. */
 const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
   gulf: [
     "شلونك",
@@ -50,9 +53,6 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "شخبارك",
     "وش",
     "ويش",
-    "وشو",
-    "ابي",
-    "أبي",
     "ابغى",
     "أبغى",
     "ودي",
@@ -60,6 +60,15 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "حيل",
     "مب",
     "الحين",
+    "ذلحين",
+    "دحين",
+    "جذي",
+    "چذي",
+    "عيل",
+    "صج",
+    "انزين",
+    "تكفى",
+    "تكفين",
     "توني",
     "شفيك",
     "عساك",
@@ -68,11 +77,7 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "سالفة",
     "سوالف",
     "يالغلا",
-    "زين",
-    "هلا",
-    "عاد",
     "يبه",
-    "شلون",
     "ايش",
     "إيش",
     "كذا",
@@ -92,7 +97,6 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "ايه",
     "إيه",
     "كده",
-    "كدا",
     "دلوقتي",
     "اوي",
     "أوي",
@@ -105,18 +109,13 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "دي",
     "ازاي",
     "إزاي",
-    "لسه",
     "مفيش",
-    "بقى",
     "جامد",
     "النهاردة",
     "النهارده",
-    "بكرة",
-    "طب",
   ],
   levantine: [
     "كيفك",
-    "شو",
     "هلق",
     "هلأ",
     "منيح",
@@ -129,23 +128,18 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "مبارح",
     "هون",
     "هنيك",
-    "كمان",
     "تقبرني",
   ],
   iraqi: [
     "شكو",
     "ماكو",
     "اكو",
-    "هواية",
     "شنو",
-    "اريد",
-    "أريد",
     "هسه",
     "هسة",
     "چا",
     "گلبي",
     "اشلون",
-    "عيوني",
     "باچر",
     "ديروح",
   ],
@@ -163,7 +157,6 @@ const LEXICON: Record<Exclude<Dialect, "msa">, string[]> = {
     "ديال",
     "شحال",
     "لاباس",
-    "صافي",
     "نتا",
     "نتي",
     "واخا",
@@ -179,6 +172,7 @@ const tokens = (text: string) =>
     // The Arabic comma, semicolon and question mark stick to words otherwise.
     .replace(/[^؀-ۿ\s]|[،؛؟]/g, " ")
     .replace(/(?<![؀-ۿ])[اإ]يه\s+والله(?![؀-ۿ])/g, YES_BY_GOD)
+    .replace(YES, " ")
     .split(/\s+/)
     .filter(Boolean);
 
@@ -431,17 +425,16 @@ export const textLanguage = (
 };
 
 /** How the dialect is named to the model. */
-export const DIALECT_NAME: Record<Dialect, string> = {
+export const DIALECT_NAME: Record<Exclude<Dialect, "msa">, string> = {
   gulf: "Gulf (Saudi/Khaleeji)",
   egyptian: "Egyptian",
   levantine: "Levantine (Syrian/Lebanese/Jordanian/Palestinian)",
   iraqi: "Iraqi",
   maghrebi: "Maghrebi (Moroccan/Algerian/Tunisian)",
-  msa: "light, everyday Arabic (not formal MSA)",
 };
 
 /** How people really text in each dialect: short, informal, no gendered "you". */
-export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
+export const DIALECT_EXAMPLES: Record<Exclude<Dialect, "msa">, string[]> = {
   gulf: [
     "هههه لا عاد، وش صار بعدها؟",
     "والله سالفة حلوة، من وين جات الفكرة؟",
@@ -466,11 +459,6 @@ export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
     "هههه بصح؟ وشنو وقع من بعد؟",
     "زوين بزاف هادشي، كيفاش بديتي فيه؟",
     "دابا شفت الميساج 😅 عندك الحق",
-  ],
-  msa: [
-    "هههه فعلاً؟ وماذا حدث بعدها؟",
-    "حلو هذا، كيف بدأت فيه؟",
-    "الآن رأيت الرسالة 😅 معك حق",
   ],
 };
 

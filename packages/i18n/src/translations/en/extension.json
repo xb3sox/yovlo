@@ -303,6 +303,7 @@
     "sendInvite": "Send invite",
     "sendNote": "Opens the chat in Tinder and sends it.",
     "planWaits": "YOVLO can't be sure this chat isn't about meeting up, so it waits for you to send this.",
+    "careWaits": "This one needs care, so YOVLO leaves the sending to you.",
     "status": {
       "sending": "Sending in Tinder…",
       "sent": "Sent",
@@ -351,7 +352,13 @@
       "revive": "start it up again",
       "common": "find common ground",
       "know": "get to know them",
-      "light": "keep it light"
+      "light": "keep it light",
+      "change": "change the topic",
+      "comfort": "comfort them",
+      "space": "give them space",
+      "sorry": "make it right",
+      "cheer": "be happy for them",
+      "bye": "say goodbye"
     }
   },
   "memory": {

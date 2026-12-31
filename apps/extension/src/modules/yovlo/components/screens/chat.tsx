@@ -52,7 +52,11 @@ import { draftFor, generateInsight } from "~/modules/yovlo/lib/ai";
 import { useAiNeed } from "~/modules/yovlo/lib/ai-need";
 import { withTriage } from "~/modules/yovlo/lib/analyze";
 import { bestWay } from "~/modules/yovlo/lib/ask";
-import { isStub, waitsForPlan } from "~/modules/yovlo/lib/auto-draft";
+import {
+  isStub,
+  waitsForCare,
+  waitsForPlan,
+} from "~/modules/yovlo/lib/auto-draft";
 import { isSameMemory, knownOf, withNotes } from "~/modules/yovlo/lib/facts";
 import {
   NEW_ACCOUNT_DAYS,
@@ -95,6 +99,7 @@ import { unsentReplies } from "~/modules/yovlo/lib/unsent";
 import { yourTurn } from "~/modules/yovlo/lib/your-turn";
 
 import type { ReactNode } from "react";
+import type { DraftMode } from "~/modules/yovlo/lib/ai";
 import type { DraftErrorKey } from "~/modules/yovlo/lib/llm";
 import type { DraftRequest } from "~/modules/yovlo/lib/reply-box";
 import type { BoxState, SendStatus } from "~/modules/yovlo/lib/sends";
@@ -467,7 +472,8 @@ const Thread = ({
   const isMine = last?.role === "me";
 
   return (
-    <div className="flex flex-col gap-3">
+    // A short panel keeps the whole reply above the buttons.
+    <div className="flex flex-col gap-3 [@media(max-height:619px)]:gap-2">
       {/* Enough to know what to answer; the rest is in Tinder. */}
       {last ? (
         <p
@@ -728,6 +734,12 @@ const Suggestion = ({
   const [spent, setSpent] = useState<DraftRequest | null>(null);
   // The user's own words, when a draft or an option took their place.
   const [previous, setPrevious] = useState(opened.previous);
+  // An invitation that gave way to a reply, or the other way round: they are
+  // never mixed in the versions. Good until the chat moves on.
+  const [replaced, setReplaced] = useState<{
+    draft: NonNullable<Conversation["draft"]>;
+    messages: number;
+  } | null>(null);
   // Counts replacements (not typing); its parity picks the fade's keyframe name.
   const [swaps, setSwaps] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -792,7 +804,7 @@ const Suggestion = ({
     chat = c,
   }: {
     mood?: Flavor | null;
-    way?: Way;
+    way?: DraftMode;
     rejected?: string;
     /** With what was just changed here, before it is back from storage. */
     chat?: Conversation;
@@ -816,18 +828,17 @@ const Suggestion = ({
       const now = (await storage.getConversations()).find(
         (x) => x.matchId === c.matchId,
       );
+      if (result.text && c.draft && !rejected && c.draft.kind !== result.kind)
+        setReplaced({ draft: c.draft, messages: c.messages.length });
       if (result.text)
-        await storage.setDraft(
-          c.matchId,
-          result.text,
-          c.messages.length,
-          result.kind,
-          result.options,
-          undefined,
-          pastFor(result, c.draft, rejected),
+        await storage.setDraft(c.matchId, result.text, c.messages.length, {
+          kind: result.kind,
+          options: result.options,
+          past: pastFor(result, c.draft, rejected),
           // It may name a fact that was removed meanwhile.
-          isSameMemory(now, chat) ? result.why : undefined,
-        );
+          why: isSameMemory(now, chat) ? result.why : undefined,
+          need: result.need,
+        });
       else setFailed(draftErrorKey(result.error));
       // Nothing new will show: the request is over.
       if (!result.text || result.text === c.draft?.text) setAsked(null);
@@ -845,6 +856,27 @@ const Suggestion = ({
     box.current?.focus();
   };
 
+  // Only the user's own words need this, and a draft of another kind: a
+  // replaced version comes back with the arrows.
+  const ownWords =
+    previous && !versions.includes(previous.text) ? previous : null;
+  const other =
+    c.draft && replaced?.messages === c.messages.length ? replaced.draft : null;
+  /** Swaps, so what took their place can come back too. */
+  const undo = () => {
+    box.current?.focus();
+    if (ownWords) {
+      setPrevious(wordsToRestore({ text, base }));
+      setText(ownWords.text);
+      setBase(ownWords.base);
+    } else if (other && c.draft) {
+      const { text: words, at: _at, ...rest } = other;
+      setReplaced({ draft: c.draft, messages: c.messages.length });
+      setAsked({ way: rest.kind ?? "auto" });
+      void storage.setDraft(c.matchId, words, c.messages.length, rest);
+    }
+  };
+
   /** Another version of this draft: looking through them is free. */
   const show = (version: string) => {
     setPrevious(wordsToRestore({ text, base }, previous));
@@ -857,7 +889,7 @@ const Suggestion = ({
     const rejected = versions[shown ?? 0] ?? c.draft.text;
     await storage.dislikeDraft(c.matchId, rejected);
     trackEvent(YovloEvent.NOT_LIKE_ME);
-    await draft({ rejected });
+    await draft({ rejected, way: c.draft.kind });
   };
 
   const { need, canTry } = useAiNeed();
@@ -897,6 +929,11 @@ const Suggestion = ({
   // YOVLO drafts and sends nothing by itself here: say why.
   const why = yourTurn(c);
   const isAutomatic = settings.actions.chat !== "off";
+  const waits = waitsForCare(c, settings)
+    ? "careWaits"
+    : waitsForPlan(c, settings)
+      ? "planWaits"
+      : null;
 
   // One tree with or without a draft, so one that arrives while the user is
   // typing never remounts the box (and drops their focus).
@@ -993,7 +1030,9 @@ const Suggestion = ({
             aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
             className={cn(
               "max-h-60 px-5 text-base leading-snug md:text-base",
-              isTight ? "min-h-11 py-2" : "min-h-16 pt-4 pb-1",
+              isTight
+                ? "min-h-11 py-2"
+                : "min-h-16 pt-4 pb-1 [@media(max-height:619px)]:min-h-14 [@media(max-height:619px)]:pt-2",
               state === "draft" && "font-semibold",
               busy && "opacity-50",
               swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
@@ -1023,20 +1062,8 @@ const Suggestion = ({
                 {t("chat.stop")}
               </Button>
             ) : null}
-            {/* Only the user's own words need this: a replaced version comes
-              back with the arrows. */}
-            {previous && !versions.includes(previous.text) ? (
-              <Button
-                variant="ghost"
-                className={LINK}
-                onClick={() => {
-                  // Swaps, so words typed since then can come back too.
-                  setPrevious(wordsToRestore({ text, base }));
-                  setText(previous.text);
-                  setBase(previous.base);
-                  box.current?.focus();
-                }}
-              >
+            {ownWords || (other && !busy) ? (
+              <Button variant="ghost" className={LINK} onClick={undo}>
                 <Icons.RotateCcw /> {t("chat.undoChoice")}
               </Button>
             ) : null}
@@ -1064,14 +1091,14 @@ const Suggestion = ({
               onFlavor={(mood) => {
                 setFlavor(mood);
                 // With no draft yet, picking a mood only sets it for the first one.
-                if (c.draft) void draft({ mood });
+                if (c.draft) void draft({ mood, way: kind });
               }}
               onAccent={(accent) => {
                 void storage.updateConversation(c.matchId, (x) => ({
                   ...x,
                   accent,
                 }));
-                if (c.draft) void draft({ chat: { ...c, accent } });
+                if (c.draft) void draft({ chat: { ...c, accent }, way: kind });
               }}
             />
             <FreeDraftsLeft className="ms-auto px-2 text-inherit" />
@@ -1108,8 +1135,8 @@ const Suggestion = ({
         className="text-muted-foreground text-xs"
       >
         {/* Autopilot left this one to the user: say why. */}
-        {!justSent && state === "draft" && waitsForPlan(c, settings) ? (
-          <span className="text-foreground block">{t("chat.planWaits")}</span>
+        {!justSent && state === "draft" && waits ? (
+          <span className="text-foreground block">{t(`chat.${waits}`)}</span>
         ) : null}
         {justSent ? (
           t("chat.justSent", { name: c.name })

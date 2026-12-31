@@ -1037,6 +1037,43 @@ describe("earlier drafts in the box", () => {
     expect(draftFor).toHaveBeenCalledTimes(1);
   });
 
+  it("an invitation that gave way to a reply comes back whole", async () => {
+    const invite = { text: "Dinner?", at: NOW, kind: "date" } as const;
+    const redo = async (text: string) => {
+      vi.mocked(draftFor).mockResolvedValueOnce({ text });
+      await tap(byText(en.chat.redo));
+      await act(() => vi.advanceTimersByTimeAsync(300));
+    };
+    const undo = async () => {
+      await tap(byText(en.chat.undoChoice));
+      await act(() => vi.advanceTimersByTimeAsync(300));
+    };
+    await show(<ChatScreen matchId="lea" />, [{ ...lea, draft: invite }]);
+    await redo("Sushi or tapas?");
+    expect(box()).toBe("Sushi or tapas?");
+    await undo();
+    expect(box()).toBe("Dinner?");
+    expect(byText("Invitation, not sent")).toBeTruthy();
+    expect((await storage.getConversations())[0]?.draft?.kind).toBe("date");
+    // The reply is not lost either.
+    await undo();
+    expect(box()).toBe("Sushi or tapas?");
+    expect((await storage.getConversations())[0]?.draft?.kind).toBeUndefined();
+
+    // They wrote: an invitation to what they said before is over.
+    await act(async () => {
+      const saved = storage.updateConversation("lea", (c) => ({
+        ...c,
+        messages: [...c.messages, { role: "them", content: "you there?" }],
+        draft: { text: "Always", at: NOW },
+      }));
+      await vi.advanceTimersByTimeAsync(300);
+      await saved;
+    });
+    expect(box()).toBe("Always");
+    expect(host.textContent).not.toContain(en.chat.undoChoice);
+  });
+
   it("the user's own words come back after a look at the others", async () => {
     await show(<ChatScreen matchId="lea" />, [lea]);
     await type("My own words");
