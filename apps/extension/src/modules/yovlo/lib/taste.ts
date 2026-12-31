@@ -36,9 +36,14 @@ const INTERESTS = /^(?:interests|intereses|الاهتمامات|اهتمامات
 const LIFESTYLE =
   /^(?:workout|pets|drinking|smoking|social media|sleeping habits|education|family plans|communication style|love style|التدخين|الشرب)$/i;
 const BIO = /^(?:about me|sobre m[ií]|نبذة عني|عني)$/i;
-/** Lines that end a list: other headings, and the buttons with a name in them. */
+/** Distance, height and the like: the first of Tinder's parts after a bio. */
+const ESSENTIALS = /^(?:essentials|(?:lo )?esencial(?:es)?|الأساسيات)$/i;
+/**
+ * Lines that end a list: other headings, a question they answered ("I geek out
+ * on…"), and the buttons with a name in them.
+ */
 const END =
-  /^(?:about me|essentials|basics|lifestyle|my anthem|my top artists|going out|nope|like|super like|hide|back|open profile|(?:view all|share|block|report|compartir|bloquear|reportar|denunciar)\b.*|(?:مشاركة|حظر|الإبلاغ|نبذة|نمط|الأساسيات).*)$/i;
+  /^(?:.*(?:…|\.{3})|about me|essentials|basics|lifestyle|my anthem|my top artists|going out|nope|like|super like|hide|back|open profile|(?:view all|share|block|report|compartir|bloquear|reportar|denunciar)\b.*|(?:مشاركة|حظر|الإبلاغ|نبذة|نمط|الأساسيات).*)$/i;
 
 /** Tinder's interests and causes that say something about a protected trait. */
 const SENSITIVE =
@@ -58,17 +63,20 @@ const isWords = (line: string, name: string, words: number) =>
   !/\p{Nd}/u.test(line) &&
   !(name && line.toLowerCase().includes(name));
 
-const isSection = (line: string) =>
-  [GOAL, INTERESTS, END].some((heading) => heading.test(line));
-const isHeading = (line: string) => isSection(line) || LIFESTYLE.test(line);
+const isHeading = (line: string) =>
+  [GOAL, INTERESTS, LIFESTYLE, END].some((heading) => heading.test(line));
 
-/** Without what the person wrote themselves, also when it reads "Pets". */
+/**
+ * Without what the person wrote themselves: any line of it can read like a
+ * heading. Tinder's own parts go on at its Essentials, the last ones. With
+ * none it isn't clear where a bio ends, so nothing is read.
+ */
 const withoutBio = (lines: string[]) => {
-  const from = lines.findIndex((line) => BIO.test(line)) + 1;
-  if (!from) return lines;
-  const rest = lines.slice(from);
-  const end = rest.findIndex(isSection);
-  return [...lines.slice(0, from), ...(end < 0 ? [] : rest.slice(end))];
+  const own = lines.findLastIndex((line) => ESSENTIALS.test(line));
+  const bio = lines.findIndex((line) => BIO.test(line));
+  if (own < 0) return [];
+  if (bio < 0) return lines;
+  return [...lines.slice(0, bio), ...(bio < own ? lines.slice(own) : [])];
 };
 
 /** What a profile's text says that can be counted; nothing for a closed card. */

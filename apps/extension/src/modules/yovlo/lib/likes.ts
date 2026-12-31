@@ -231,12 +231,14 @@ const likeCard = async (
     stuckOn = card;
     return set({ status: "stuck" });
   }
+  // Read again: Forget may have cleared them since this card came up.
+  const { why: reasons } = likesToday(await storage.getLikeState());
   await storage.setLikeState({
     status: "running",
     day: dayOf(),
     likes: today.likes + (choice === "like" ? 1 : 0),
     skips: today.skips + (choice === "skip" ? 1 : 0),
-    why: why ? { ...today.why, [why]: (today.why[why] ?? 0) + 1 } : today.why,
+    why: why ? { ...reasons, [why]: (reasons[why] ?? 0) + 1 } : reasons,
     // A pass takes its turn too, so the pace is the same for all. From its
     // start, or a slow profile would slow the pace down twice.
     swipedAt: startedAt,

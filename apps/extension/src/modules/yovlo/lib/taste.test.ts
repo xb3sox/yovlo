@@ -25,6 +25,8 @@ const profile = (...interests: string[]) =>
     "Two dogs and a van",
     "Pets",
     "are my whole life",
+    "Essentials",
+    "3 kilometers away",
     "Lifestyle",
     "Smoking",
     "Non-smoker",
@@ -71,6 +73,35 @@ describe("what a profile says", () => {
     );
   });
 
+  it("is never what they wrote, however much it looks like Tinder's own", () => {
+    const bio = [
+      "About me",
+      "Interests",
+      "My dog Bella",
+      "Looking for",
+      "Someone who cooks",
+      "Essentials",
+      "Good coffee",
+    ];
+    const card = profile("Hiking").split("\n");
+    const at = card.indexOf("About me");
+    const text = [...card.slice(0, at), ...bio, ...card.slice(at + 1)];
+    expect(cardTraits(text.join("\n"))).toEqual(cardTraits(profile("Hiking")));
+    // No Essentials of Tinder's: where the bio ends isn't clear.
+    expect(cardTraits(["Lina29", ...bio.slice(0, 5)].join("\n"))).toEqual([]);
+    expect(
+      cardTraits(
+        ["Lina29", "Essentials", "3 km", ...bio.slice(0, 5)].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("stops at a question they answered", () => {
+    expect(
+      cardTraits(profile("Hiking", "I geek out on…", "old maps")).at(-1),
+    ).toBe("Hiking");
+  });
+
   // Faith, politics, origin, orientation and health: left out, whatever they swipe.
   it.each([
     "Spirituality",
@@ -104,7 +135,7 @@ describe("what a profile says", () => {
   it("reads the goal and the interests on Tinder in Arabic", () => {
     expect(
       cardTraits(
-        "لينا29\nأبحث عن\n💘\nعلاقة جادة\nالاهتمامات\nقهوة\nالإبلاغ عن لينا",
+        "لينا29\nأبحث عن\n💘\nعلاقة جادة\nالأساسيات\nعلى بعد ٣ كم\nالاهتمامات\nقهوة\nالإبلاغ عن لينا",
       ),
     ).toEqual(["أبحث عن: علاقة جادة", "قهوة"]);
   });

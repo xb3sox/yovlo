@@ -43,7 +43,8 @@ const NEVER_SMOKERS: Taste = {
   swipes: 42,
   likes: 30,
 };
-const SMOKER = "Lina29\nSmoking\nSmoker\nInterests\nCoffee\nReport Lina";
+const SMOKER =
+  "Lina29\nEssentials\n3 kilometers away\nSmoking\nSmoker\nInterests\nCoffee\nReport Lina";
 
 describe("who gets a like", () => {
   // Deal-breakers, another goal and scam words once passed on people here.
@@ -67,7 +68,7 @@ describe("who gets a like", () => {
   it("my type: passes on what the user almost always passes on, and says what", () => {
     expect(whySkip(SMOKER, "myType", NEVER_SMOKERS)).toBe("Smoking: Smoker");
     expect(
-      whySkip("Mia30\nInterests\nCoffee", "myType", NEVER_SMOKERS),
+      whySkip("Mia30\nEssentials\nInterests\nCoffee", "myType", NEVER_SMOKERS),
     ).toBeNull();
     expect(whySkip("Mia 30", "myType", NEVER_SMOKERS)).toBeNull();
   });
@@ -101,7 +102,7 @@ let opensAfter = 0;
 const draw = () => {
   const [top = ""] = cards;
   document.querySelector("main")!.innerHTML = top
-    ? `<img alt=""><pre>${top}${isOpen ? `\n${fullProfile}\nReport Sara` : ""}\nOpen Profile</pre>`
+    ? `<img alt=""><pre>${top}${isOpen ? `\nEssentials\n3 kilometers away\n${fullProfile}\nReport Sara` : ""}\nOpen Profile</pre>`
     : "<p>No one new around you</p>";
 };
 
@@ -251,6 +252,19 @@ describe("Like for me on Tinder's stack", () => {
     });
     // What it did itself never teaches it anything.
     expect(await storage.getTaste()).toEqual(NEVER_SMOKERS);
+  });
+
+  it("my type: what is forgotten while a profile is open stays forgotten", async () => {
+    const why = { Clubbing: 1 };
+    await run(storage.setLikeState({ day: dayOf(), skips: 1, why }));
+    fullProfile = "I am 16";
+    opensAfter = 1000;
+    const step = likeTick(document, () => false);
+    await vi.advanceTimersByTimeAsync(500);
+    await run(storage.setLikeState({ why: {} }));
+    await run(step);
+    expect(await state()).toMatchObject({ skips: 2 });
+    expect((await state()).why).toEqual({ [SKIP_AGE]: 1 });
   });
 
   it("starts the reasons over the next day", async () => {

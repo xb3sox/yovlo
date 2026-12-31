@@ -308,10 +308,14 @@ const ROW = "flex min-h-16 items-center gap-3 text-sm";
 const MyType = () => {
   const { t } = useT();
   const taste = tasteOf(useTaste());
+  const { why = {} } = useLikeState();
   const { swipes: n } = taste;
   const skips = passesOn(taste);
   /** Kept until the user leaves this page: one tap brings it back. */
-  const [forgotten, setForgotten] = useState<Taste | null>(null);
+  const [forgotten, setForgotten] = useState<{
+    taste: Taste;
+    why: Record<string, number>;
+  } | null>(null);
   const canUndo = forgotten !== null && n === 0;
 
   return (
@@ -336,8 +340,17 @@ const MyType = () => {
           variant="ghost"
           className="-mt-3 h-11 shrink-0 rounded-full px-3 text-xs"
           onClick={() => {
-            setForgotten(canUndo ? null : taste);
-            void storage.setTaste(canUndo ? forgotten : EMPTY_TASTE);
+            setForgotten(canUndo ? null : { taste, why });
+            void storage.setTaste(canUndo ? forgotten.taste : EMPTY_TASTE);
+            // Today's skips name what it learned; an age is none of that.
+            const age = why[SKIP_AGE];
+            void storage.setLikeState({
+              why: canUndo
+                ? { ...forgotten.why, ...why }
+                : age
+                  ? { [SKIP_AGE]: age }
+                  : {},
+            });
           }}
         >
           {canUndo ? t("chat.undoChoice") : t("like.forget")}

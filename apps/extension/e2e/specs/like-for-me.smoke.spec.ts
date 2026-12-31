@@ -17,7 +17,7 @@ window.pressed = [];
 window.swiped = [];
 let n = 0, open = false;
 const main = document.querySelector("main");
-const profile = () => ["Smoking", n % 3 ? "Non-smoker" : "Smoker", "Interests", "Coffee", "Report Person"]
+const profile = () => ["Essentials", "3 kilometers away", "Smoking", n % 3 ? "Non-smoker" : "Smoker", "Interests", "Coffee", "Report Person"]
   .map((line) => "<p>" + line + "</p>").join("");
 const draw = () => {
   main.innerHTML = '<div style="background-image:url(data:,);height:40px"></div><p>Person ' + n + ' 26</p><button>Open Profile</button>' + (open ? profile() : '');

@@ -336,6 +336,18 @@ describe("the Autopilot page", () => {
       expect(button(en.like.forget)).toBeDefined();
     });
 
+    it("forgets today's reasons too, but not an age", async () => {
+      const why = { "Smoking: Smoker": 3, [SKIP_AGE]: 1 };
+      await storage.setTaste(learned(42, 12));
+      await storage.setLikeState({ day: dayOf(), skips: 4, why });
+      await show(ON, { settings: { likeWho: "myType" } });
+      await click(button(en.like.forget));
+      expect((await storage.getLikeState()).why).toEqual({ [SKIP_AGE]: 1 });
+      expect(host.textContent).not.toContain("Smoker");
+      await click(button(en.chat.undoChoice));
+      expect((await storage.getLikeState()).why).toEqual(why);
+    });
+
     it("says so when nothing is clear, and starts over from an old version's", async () => {
       await storage.setTaste(learned(40, 2));
       await show(ON, { settings: { likeWho: "myType" } });
