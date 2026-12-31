@@ -79,8 +79,9 @@ export const mergeThread = (
   // What the list said stays while the thread, which may still be loading,
   // has not got that far. Older lines it never showed go.
   const known = read.filter(isText);
+  const older = Math.max(0, indexOfRun(text, known));
   const news = [
-    ...text.slice(Math.max(0, indexOfRun(text, known)) + known.length),
+    ...text.slice(older + known.length),
     ...gifs.slice(read.filter(isGif).length),
   ];
   const listed = before.filter((m) => m.fromList);
@@ -102,6 +103,8 @@ export const mergeThread = (
       // The chat moved on: the same words in the list may be new ones now.
       listed: sameEnd(messages, before) ? existing?.listed : undefined,
       updatedAt: changed ? now : (existing?.updatedAt ?? now),
+      // Counted from the first message: older ones, now loaded, move it.
+      offeredAt: existing?.offeredAt && existing.offeredAt + older,
       // A draft was written for the old thread — new messages make it wrong.
       draft: changed ? undefined : existing?.draft,
       // They answered: a new quiet spell may get its own follow-up.

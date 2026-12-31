@@ -28,6 +28,7 @@ import {
   loadCloudAllowed,
   postJson,
 } from "./llm";
+import { setsPlan } from "./meetup";
 import { baseUrlOf, isPreset } from "./providers";
 import { versionsOf } from "./reply-box";
 import { NEED_GUIDE, NEED_KEY, aimOf, isTender, readNeed } from "./stage";
@@ -537,6 +538,8 @@ const oneLine = (text: string) =>
     .replace(/([\p{L}\p{N}])\s*\n\s*/gu, "$1. ")
     .replace(/\s*\n\s*/g, " ");
 
+const cleanLines = (raw: string) => cleanLine(oneLine(raw));
+
 const EMOJI = /\p{Extended_Pictographic}/u;
 
 /** Strips AI tells no texter types: dashes, curly quotes, "!!", emoji runs. */
@@ -904,7 +907,7 @@ export const draftFor = async (
                 : decides
                   ? "as an answer to that, or a turn to something else if this topic is used up."
                   : "as an answer to that."
-            }${contact ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}${
+            }${contact && !decides ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}${
               arabic ? ` ${theirGender(c)}` : ""
             }`,
       temperature: arabic ? 0.35 : 0.8,
@@ -930,8 +933,8 @@ export const draftFor = async (
   const seen: Array<{ need?: Need; texts: string[] }> = [];
   const ask = async (tried?: string) => {
     const raw = await request(1, tried && betterThan(tried, whyNot(tried)));
-    if (!labeled && !explained) return cleanLine(raw);
-    const answer = readLabeled(raw);
+    if (!labeled && !explained) return cleanLine(messageIn(raw));
+    const answer = readLabeled(raw, explained ? cleanLines : cleanLine);
     seen.push({ need: readNeed(raw), texts: [answer.text] });
     if (explained) {
       reasons.set(answer.text, readReason(raw, c, settings.locale));
@@ -960,8 +963,11 @@ export const draftFor = async (
     return written !== "msa" && written !== language.dialect;
   };
   // An invitation or a contact ask is about something already.
+  // Its small words are known in English and Arabic only.
+  const repeats = (t: string) =>
+    !language.isOther && language.lang !== "es" && isRepeat(t, c);
   const weak = (t: string) =>
-    (!contact && !proposeDate && (isGeneric(t, c) || isRepeat(t, c))) ||
+    (!contact && !proposeDate && (isGeneric(t, c) || repeats(t))) ||
     otherDialect(t);
   const whyNot = (t: string) =>
     otherDialect(t)
@@ -978,7 +984,7 @@ export const draftFor = async (
                 ? "it reads like AI, or talks about looks or photos"
                 : offered.includes(t)
                   ? "the user has already seen it"
-                  : isRepeat(t, c)
+                  : repeats(t)
                     ? "it goes over what the user just said again"
                     : "it is generic and would fit any chat";
 
@@ -989,7 +995,7 @@ export const draftFor = async (
         ...new Set(
           readReplyOptions(answer)
             .slice(0, 3)
-            .map((option) => cleanLine(oneLine(option)))
+            .map(cleanLines)
             .filter((t) => !bad(t)),
         ),
       ]
@@ -1026,8 +1032,12 @@ export const draftFor = async (
     seen.findLast((said) => said.need && said.texts.includes(usable)) ??
     seen.find((said) => said.need) ??
     {};
-  // It saw that they need something else: no longer an invitation, nor sent as one.
-  const isAsk = !decides || !need || ASKS_ON.includes(need);
+  // When it saw that they need something else, or didn't say, the text decides
+  // whether this is still an invitation: it is counted and sent as one.
+  const isAsk =
+    !decides ||
+    (need !== undefined && ASKS_ON.includes(need)) ||
+    (contact ? unaskedOffApp(usable) : setsPlan(usable));
   return {
     text: usable,
     answered,
@@ -1062,7 +1072,7 @@ const asObject = <T>(raw: string): T | null => {
 const MESSAGE =
   /["'](?:message|reply|text)["']\s*:\s*["']([^]*?)["']\s*(?:,\s*["']\w+["']\s*:|,?\s*\}|(?:,\s*(?:["']\w*["']?)?\s*)?$)/;
 
-const LABELS = ["meaning", "topic", "need", "message", "meeting"];
+const LABELS = ["gender", "meaning", "topic", "need", "message", "meeting"];
 const PAIR = `"(?:${LABELS.join("|")})"\\s*:\\s*"(?:[^"\\\\]|\\\\.)*"`;
 const LABELED_ONLY = new RegExp(`^\\{\\s*${PAIR}(?:\\s*,\\s*${PAIR})*\\s*\\}$`);
 /** One object with only the keys asked for, none twice, and nothing around it. */
@@ -1070,6 +1080,8 @@ const clears = (body: string) =>
   LABELED_ONLY.test(body) &&
   LABELS.every((key) => body.split(new RegExp(`"${key}"\\s*:`)).length <= 2) &&
   /"message"\s*:/.test(body) &&
+  // A word it doesn't know may well be a hard moment.
+  (!/"need"\s*:/.test(body) || readNeed(body) !== undefined) &&
   /"meeting"\s*:\s*"\s*no\s*"/i.test(body);
 
 /** The same words: only outer space or quotes, or the quotes' style, differ. */
@@ -1088,7 +1100,7 @@ const sameWords = (a: string, b: string) => {
  * draft), the label strictly. Only the exact format with a "no" clears it,
  * and only if the text to send is the whole message the model judged.
  */
-export const readLabeled = (raw: string) => {
+export const readLabeled = (raw: string, clean = cleanLine) => {
   const parsed = asObject<Record<string, unknown> | null>(raw);
   const fields = parsed && typeof parsed === "object" ? parsed : {};
   const found =
@@ -1098,7 +1110,7 @@ export const readLabeled = (raw: string) => {
   // The answer format itself is never the message.
   const text = /^\s*[{[]|["'](message|reply|text|meeting)["']\s*:/.test(found)
     ? ""
-    : cleanLine(found);
+    : clean(found);
   const body = raw.trim().replace(/^```\w*\s*|\s*```$/g, "");
   return {
     text,
@@ -1111,11 +1123,13 @@ const messageIn = (raw: string) => {
   const quoted = MESSAGE.exec(raw)?.[1];
   if (quoted !== undefined)
     return quoted.replace(/\\n/g, "\n").replace(/\\(["'\\/])/g, "$1");
+  // An object cut off in the middle, and the message with it.
+  if (/^\s*(?:```\w*\s*)?\{/.test(raw)) return "";
   const plain = raw
     .replace(/```\w*/g, "")
     // What the AI read and decided, before the message.
     .replace(
-      /^\s*\{?\s*"?(?:meaning|topic|need)"?\s*:[^]*?(?="?(?:message|reply)"?\s*:|$)/i,
+      /^[\s"'*]*(?:gender|meaning|topic|need)["'*]*\s*:[^]*?(?=["'*]*(?:message|reply)["'*]*\s*:|$)/i,
       "",
     )
     // The reason, after a message that came without its own quotes.
@@ -1126,8 +1140,10 @@ const messageIn = (raw: string) => {
       "$1",
     )
     .replace(/[\s,]*"?meeting"?\s*[:=]\s*"?(yes|no|true|false)\b[^]*$/i, "")
-    .replace(/^\s*"?(message|reply)"?\s*:\s*/i, "")
-    .trim();
+    .replace(/^[\s"'*]*(message|reply)["'*]*\s*:[\s*]*/i, "")
+    .trim()
+    // A comment after it is not the message.
+    .replace(/\s*\n[^]*$/, "");
   return /[{}]/.test(plain) ? "" : plain;
 };
 

@@ -139,12 +139,16 @@ export const learnStyle = (
   for (const m of mine) {
     const laugh = m.match(LAUGH)?.[1]?.toLowerCase();
     if (laugh) laughs.set(laugh, (laughs.get(laugh) ?? 0) + 1);
+  }
+  // This chat's own words are its topic, not the user's style.
+  const others = lessonChats(otherThan(conversations, lesson.except), lesson);
+  for (const m of others.flat().slice(-RECENT)) {
     for (const w of new Set(m.toLowerCase().match(/[\p{L}']{2,}/gu) ?? [])) {
       if (!STOP.has(w)) counts.set(w, (counts.get(w) ?? 0) + 1);
     }
   }
   // One recent example per chat (newest chats first), so no one chat sets the tone.
-  const examples = lessonChats(otherThan(conversations, lesson.except), lesson)
+  const examples = others
     .toReversed()
     .map((texts) => texts.findLast((m) => m.length > 8 && m.length < 140))
     .filter((m): m is string => Boolean(m))

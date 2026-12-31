@@ -36,7 +36,10 @@ Read the whole chat for it: a funny story about something bad is still funny, an
 export const NEED_KEY = `"topic", what the chat is about right now in two or three words, then how many of the user's messages in a row were about it; "need", the one word you decided on (${NEEDS.join(", ")})`;
 
 export const readNeed = (raw: string): Need | undefined => {
-  const word = /"need"\s*:\s*"\s*([a-z]+)/i.exec(raw)?.[1]?.toLowerCase();
+  // A key of the JSON, or a line of its own, in bold or not.
+  const word = /(?:^|[\n{,])[\s"'*]*need["'*]*\s*:[\s"'*]*([a-z]+)/i
+    .exec(raw)?.[1]
+    ?.toLowerCase();
   return NEEDS.find((need) => need === word);
 };
 

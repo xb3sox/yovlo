@@ -733,6 +733,12 @@ const Suggestion = ({
   const [spent, setSpent] = useState<DraftRequest | null>(null);
   // The user's own words, when a draft or an option took their place.
   const [previous, setPrevious] = useState(opened.previous);
+  // An invitation that gave way to a reply, or the other way round: they are
+  // never mixed in the versions. Good until the chat moves on.
+  const [replaced, setReplaced] = useState<{
+    draft: NonNullable<Conversation["draft"]>;
+    messages: number;
+  } | null>(null);
   // Counts replacements (not typing); its parity picks the fade's keyframe name.
   const [swaps, setSwaps] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -821,6 +827,8 @@ const Suggestion = ({
       const now = (await storage.getConversations()).find(
         (x) => x.matchId === c.matchId,
       );
+      if (result.text && c.draft && !rejected && c.draft.kind !== result.kind)
+        setReplaced({ draft: c.draft, messages: c.messages.length });
       if (result.text)
         await storage.setDraft(c.matchId, result.text, c.messages.length, {
           kind: result.kind,
@@ -845,6 +853,27 @@ const Suggestion = ({
     setAsked(null);
     setBusy(false);
     box.current?.focus();
+  };
+
+  // Only the user's own words need this, and a draft of another kind: a
+  // replaced version comes back with the arrows.
+  const ownWords =
+    previous && !versions.includes(previous.text) ? previous : null;
+  const other =
+    c.draft && replaced?.messages === c.messages.length ? replaced.draft : null;
+  /** Swaps, so what took their place can come back too. */
+  const undo = () => {
+    box.current?.focus();
+    if (ownWords) {
+      setPrevious(wordsToRestore({ text, base }));
+      setText(ownWords.text);
+      setBase(ownWords.base);
+    } else if (other && c.draft) {
+      const { text: words, at: _at, ...rest } = other;
+      setReplaced({ draft: c.draft, messages: c.messages.length });
+      setAsked({ way: rest.kind ?? "auto" });
+      void storage.setDraft(c.matchId, words, c.messages.length, rest);
+    }
   };
 
   /** Another version of this draft: looking through them is free. */
@@ -1030,20 +1059,8 @@ const Suggestion = ({
                 {t("chat.stop")}
               </Button>
             ) : null}
-            {/* Only the user's own words need this: a replaced version comes
-              back with the arrows. */}
-            {previous && !versions.includes(previous.text) ? (
-              <Button
-                variant="ghost"
-                className={LINK}
-                onClick={() => {
-                  // Swaps, so words typed since then can come back too.
-                  setPrevious(wordsToRestore({ text, base }));
-                  setText(previous.text);
-                  setBase(previous.base);
-                  box.current?.focus();
-                }}
-              >
+            {ownWords || (other && !busy) ? (
+              <Button variant="ghost" className={LINK} onClick={undo}>
                 <Icons.RotateCcw /> {t("chat.undoChoice")}
               </Button>
             ) : null}

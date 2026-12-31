@@ -642,7 +642,9 @@ export const waitsForCare = (
   return (
     calm !== undefined &&
     isTender(draft?.need) &&
-    autoText(calm, settings, false, false) !== null
+    // A plan in the air changes nothing: the moment is why it waits.
+    (autoText(calm, settings, false, false) !== null ||
+      waitsForPlan(calm, settings))
   );
 };
 

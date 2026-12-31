@@ -118,7 +118,7 @@ describe("an invitation", () => {
     ["answer", "date"],
     ["change", "date"],
     ["cheer", "date"],
-    ["", "date"],
+    ["", undefined],
     ["comfort", undefined],
     ["space", undefined],
     ["sorry", undefined],
@@ -131,6 +131,37 @@ describe("an invitation", () => {
     expect(asked().system).toContain("Suggest it only for");
     expect(draft).toMatchObject({ text, need: need || undefined });
     expect(draft.kind).toBe(kind);
+  });
+
+  it.each([
+    ["oh no, I'm so sorry about your dog", undefined],
+    ["coffee on saturday?", "date"],
+  ])(
+    "is one only when it says so, if the AI doesn't: %s",
+    async (text, kind) => {
+      // Three nobody can read, then one as plain text.
+      say("sure, here you go", text);
+      expect(await three(lively())).toMatchObject({ text, kind });
+    },
+  );
+
+  it("nor is their number asked for at such a moment", async () => {
+    const c = lively("long week. my dog is really sick");
+    const text = "poor thing. want to swap numbers and talk?";
+    say(
+      { need: "comfort", message: "poor thing" },
+      { need: "comfort", message: text },
+    );
+    const byItself = () =>
+      draftFor(c, "number", undefined, false, undefined, false, true);
+    expect((await byItself()).kind).toBeUndefined();
+    expect(asked().prompt).not.toContain("ask for their phone number");
+    // It asked all the same: counted as what it is.
+    expect(await byItself()).toMatchObject({ need: "comfort", kind: "number" });
+    // The user's own tap: they decided.
+    say({ options: ["what's your number?"] });
+    await three(c, "number");
+    expect(asked(2).prompt).toContain("In it, ask for their phone number");
   });
 
   it("the user asked for stays one", async () => {
@@ -206,13 +237,31 @@ describe("what they need", () => {
     [`meaning: they are tired\nneed: comfort\nmessage: that sounds rough`],
     [`{"meaning": "tired", "need": "comfort", "message": "that sounds rough"`],
     [`"need": "comfort", "message": "that sounds rough"`],
+    [`**need**: **comfort**\nmessage: that sounds rough\n\n(kept it short)`],
   ])("is never shown as the message: %s", async (raw) => {
     say(raw);
+    const c = lively("today was a lot");
+    expect(
+      await draftFor(c, "auto", undefined, false, undefined, false, true),
+    ).toMatchObject({
+      text: "that sounds rough",
+      need: "comfort",
+      kind: undefined,
+    });
+    // Nor when three nobody can read are followed by this one.
+    say("sure, here you go", raw);
+    expect((await three(c)).text).toBe("that sounds rough");
+  });
+
+  it("an answer cut off in the middle is no reply", async () => {
+    say(
+      `{"meaning": "tired", "need": "comfort", "message": "that sounds rough, do you`,
+    );
     const c = chat(["them", "today was a lot"]);
     expect(
       (await draftFor(c, "auto", undefined, false, undefined, false, true))
         .text,
-    ).toBe("that sounds rough");
+    ).toBe("");
   });
 
   it("never makes the instructions too long, in Arabic too", async () => {
@@ -241,11 +290,14 @@ describe("what they need", () => {
 describe("Autopilot", () => {
   const autopilot = { actions: MODES.autopilot, autoTo: "both" } as const;
   const TEXT = "that sounds like a lot, how are you holding up";
-  const written = async (need: string) => {
-    say({ meaning: "m", need, message: TEXT, meeting: "no" });
+  const written = async (
+    need: string,
+    { meeting = "no", theirs = "today was a lot" } = {},
+  ) => {
+    say({ meaning: "m", need, message: TEXT, meeting });
     await storage.setSettings({ actions: MODES.autopilot });
     await checkDone();
-    await save(chat(["me", "hey"], ["them", "today was a lot"]));
+    await save(chat(["me", "hey"], ["them", theirs]));
     await autoDraftTick();
     return saved();
   };
@@ -271,6 +323,45 @@ describe("Autopilot", () => {
       expect(waitsForCare(c, ask)).toBe(false);
     },
   );
+
+  it.each(["support", "مواساة", ""])(
+    "doesn't send when it can't tell what they need: %j",
+    async (need) => {
+      const c = await written(need);
+      expect(c.draft?.text).toBe(TEXT);
+      expect(autoText(c, autopilot, false, false)).toBeNull();
+      expect(waitsForPlan(c, autopilot)).toBe(true);
+    },
+  );
+
+  it("sends in Arabic too, once their gender is settled", async () => {
+    const text = "اي والله، وش اكثر شي تعبك اليوم؟";
+    say({
+      gender: "woman",
+      meaning: "m",
+      topic: "t, 1",
+      need: "answer",
+      message: text,
+      meeting: "no",
+    });
+    await storage.setSettings({ actions: MODES.autopilot });
+    await checkDone();
+    await save(chat(["me", "كيف يومك"], ["them", "كان طويل مرة وتعبت"]));
+    await autoDraftTick();
+    expect(asked().system).toContain('"gender"');
+    expect(autoText(await saved(), autopilot, false, false)).toBe(text);
+  });
+
+  // A plan in the air changes nothing: the moment is why it waits.
+  it.each([
+    ["yes", "they had a rough week"],
+    ["no", "maybe later, I'm not ready to meet yet"],
+  ])("says so too with meeting %j after %j", async (meeting, theirs) => {
+    const c = await written("space", { meeting, theirs });
+    expect(autoText(c, autopilot, false, false)).toBeNull();
+    expect(waitsForCare(c, autopilot)).toBe(true);
+    expect(waitsForPlan(c, autopilot)).toBe(false);
+  });
 
   it.each([
     ["answer", "comfort"],
@@ -340,10 +431,19 @@ describe("a new reply", () => {
   });
 
   it("keeps both halves of a reply in two lines", async () => {
-    say({ options: ["ok coffee is settled\nso how did the move go?"] });
-    expect((await three(c)).text).toBe(
-      "ok coffee is settled. so how did the move go?",
+    const lines = "ok coffee is settled\nso how did the move go?";
+    const whole = "ok coffee is settled. so how did the move go?";
+    // By itself too, and with a line break JSON doesn't allow.
+    say(
+      { options: [lines] },
+      { need: "change", message: lines },
+      `{"need": "change", "message": "${lines}"}`,
     );
+    expect((await three(c)).text).toBe(whole);
+    const byItself = () =>
+      draftFor(c, "auto", undefined, false, undefined, false, true);
+    expect((await byItself()).text).toBe(whole);
+    expect((await byItself()).text).toBe(whole);
   });
 });
 
@@ -367,6 +467,27 @@ describe("this chat's own lines", () => {
 
   it("nor when it is the only one", () => {
     expect(memoryPrompt([here], "en", { except: "m1" })).not.toContain(line);
+  });
+
+  it("nor do their words come back as the user's favourites", async () => {
+    const mine = [
+      "hot or iced coffee?",
+      "coffee in summer?",
+      "milk in coffee?",
+    ];
+    const c = chat(
+      ...mine.flatMap((m): Line[] => [
+        ["me", m],
+        ["them", "yes"],
+      ]),
+    );
+    const others = ["one", "two", "three"].map((id) => ({
+      ...chat(["me", "my plants have a better life than me"], ["them", "ha"]),
+      matchId: id,
+    }));
+    const prompt = memoryPrompt([c, ...others], "en", { except: "m1" });
+    expect(prompt).toContain("often uses");
+    expect(prompt).not.toContain("coffee");
   });
 
   it("are left out of its own drafts", async () => {
@@ -393,9 +514,26 @@ describe("going over the same thing again", () => {
     [["oat milk or regular"], "oat milk, always", "oat milk people run cafes"],
     [["how was the hike"], "long", "is the couch out of its box yet?"],
     [["كيف كانت الطلعة"], "طويلة", "وش صار على الكنب الجديد؟"],
+    [["you're a cat person"], "nope", "ok last guess, you're a plant person"],
   ])("%j, then %j: not %j", (mine, theirs, draft) => {
     const lines = mine.map((text): Line => ["me", text]);
     expect(isRepeat(draft, chat(...lines, ["them", theirs]))).toBe(false);
+  });
+
+  // Small words it doesn't know look like a topic there.
+  it("is not looked for in other languages", async () => {
+    const text = "20 km y sigues viva. yo me rindo en los dos primeros";
+    const c = chat(
+      ["them", "hola, qué tal el día?"],
+      ["me", "yo tengo dos hermanos, y los dos son más altos que yo"],
+      ["them", "jaja qué mal. yo hoy caminé 20 km sola"],
+    );
+    say({ need: "answer", message: text });
+    expect(
+      (await draftFor(c, "auto", undefined, false, undefined, false, true))
+        .text,
+    ).toBe(text);
+    expect(chatResult).toHaveBeenCalledTimes(1);
   });
 
   it("gets one better try", async () => {
