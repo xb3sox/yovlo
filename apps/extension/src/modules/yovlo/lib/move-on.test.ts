@@ -160,6 +160,16 @@ describe("what they need", () => {
     }
   });
 
+  it("a no still gets their question answered, a goodbye a warm one", async () => {
+    await three(lively());
+    const lineOf = (need: Need) =>
+      asked()
+        .system.split("\n")
+        .find((line) => line.startsWith(`- ${need}:`));
+    expect(lineOf("space")).toContain("answer whatever else they said");
+    expect(lineOf("bye")).toContain("Say it back warmly");
+  });
+
   it("is not asked for when nothing of theirs waits for an answer", async () => {
     say({ options: ["hey"] }, { options: ["the loaf has a name, right?"] });
     await three(chat());
@@ -262,6 +272,18 @@ describe("Autopilot", () => {
     },
   );
 
+  it.each([
+    ["answer", "comfort"],
+    ["comfort", "answer"],
+  ])("care seen in either try stays: %s, then %s", async (first, second) => {
+    // What the user said before, so it asks once more.
+    say({ meaning: "m", need: first, message: "hey", meeting: "no" });
+    const c = await written(second);
+    expect(chatResult).toHaveBeenCalledTimes(2);
+    expect(c.draft).toMatchObject({ text: TEXT, need: "comfort" });
+    expect(autoText(c, autopilot, false, false)).toBeNull();
+  });
+
   it("keeps what it saw on this device", async () => {
     const c = await written("comfort");
     await storage.setDraft("m1", TEXT, 2, { kind: "number", need: "comfort" });
@@ -289,9 +311,32 @@ describe("a new reply", () => {
     expect(asked().system).toContain(`- ${SEEN}`);
   });
 
-  it("is never the same one while there is another", async () => {
-    say({ need: "change", options: [SEEN, FRESH] });
-    expect((await three(waiting)).text).toBe(FRESH);
+  it("is never one they have seen, not even among the others", async () => {
+    const OTHER = "ok, a story in four words. what went wrong?";
+    say({ need: "change", options: [SEEN, FRESH, OTHER] });
+    expect(await three(waiting)).toMatchObject({
+      text: FRESH,
+      options: [FRESH, OTHER],
+    });
+  });
+
+  it("is none when the AI has nothing new, however often it is asked", async () => {
+    say({ need: "answer", options: [SEEN] }, SEEN, SEEN);
+    expect(await three(waiting)).toMatchObject({
+      text: "",
+      error: "unusable",
+      options: undefined,
+    });
+  });
+
+  it("goes by what the better try saw", async () => {
+    say(
+      { meaning: "m", need: "answer", message: "how was it?" },
+      { meaning: "m", need: "change", message: FRESH },
+    );
+    expect(
+      await draftFor(c, "auto", undefined, false, undefined, false, true),
+    ).toMatchObject({ text: FRESH, need: "change" });
   });
 
   it("keeps both halves of a reply in two lines", async () => {

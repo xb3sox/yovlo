@@ -96,6 +96,24 @@ describe("what the AI is told", () => {
       "The match is a",
     );
   });
+
+  it("their gender once more, right before it writes Arabic", async () => {
+    const lastLine = async (c: Conversation, locale?: "ar") => {
+      vi.mocked(chatResult).mockClear();
+      await systemFor(c, locale);
+      const { prompt } = vi.mocked(chatResult).mock.calls[0]![0];
+      return prompt.split("\n").at(-1);
+    };
+    const arabic = chat(["them", "اتسلق كل ويكند"]);
+    expect(await lastLine({ ...arabic, gender: "man" }, "ar")).toContain(
+      "The match is a man",
+    );
+    expect(await lastLine(arabic, "ar")).toContain("the gender this chat");
+    const english = chat(["them", "I climb on weekends"]);
+    expect(await lastLine({ ...english, gender: "man" })).not.toMatch(
+      /gender|The match is/,
+    );
+  });
 });
 
 const page = (heading: string, facts: string[], open = "Noa") => {

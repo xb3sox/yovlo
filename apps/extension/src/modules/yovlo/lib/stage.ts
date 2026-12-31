@@ -15,11 +15,11 @@ const NEED = {
   comfort:
     "bad news or a hard day. One or two short lines about that exact thing, with at most one caring question. No jokes, no advice, and no new topic unless they ask for one.",
   space:
-    "they say no, not yet, or that something is off limits. Accept it in a few plain words, don't ask why or bring it up again, then one light, easy thing.",
+    "they say no, not yet, or that something is off limits. Accept it in a few plain words, and never ask why or bring it up again. Then answer whatever else they said, or add one light, easy thing.",
   sorry:
     "they are annoyed with the user, tired of being questioned (a joke about an interview is that too), or felt not listened to. Own it in a few words without explaining, then do better: what they asked for, or something fresh.",
   cheer: "good news. Be happy about that exact thing and let them tell it.",
-  bye: "they are going now. One short warm goodbye, with nothing to answer.",
+  bye: "they are going now. Say it back warmly in one short line, with a small nod to this chat when it fits, and nothing for them to answer.",
 } as const;
 
 export type Need = keyof typeof NEED;

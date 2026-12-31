@@ -30,7 +30,7 @@ import {
 } from "./llm";
 import { baseUrlOf, isPreset } from "./providers";
 import { versionsOf } from "./reply-box";
-import { NEED_GUIDE, NEED_KEY, aimOf, readNeed } from "./stage";
+import { NEED_GUIDE, NEED_KEY, aimOf, isTender, readNeed } from "./stage";
 import { flavorOf, isAllOff, storage } from "./storage";
 import { isRepeat } from "./topic";
 
@@ -453,6 +453,15 @@ const THEY_ARE = {
     "The match is a woman: always address and describe her with feminine forms.",
   man: "The match is a man: always address and describe him with masculine forms.",
 } as const;
+
+/**
+ * Said once more next to the last message: by then a long list of rules has
+ * pushed it out of mind, and "you" in the wrong gender hurts in Arabic.
+ */
+const theirGender = ({ name, gender }: Conversation) =>
+  gender
+    ? THEY_ARE[gender]
+    : `Address ${name} in the gender this chat already uses; if it isn't clear, use no gendered words.`;
 
 /** The match writes as they like; the user writes as themselves. */
 const OWN_ACCENT =
@@ -879,7 +888,9 @@ export const draftFor = async (
                 : decides
                   ? "as an answer to that, or a turn to something else if this topic is used up."
                   : "as an answer to that."
-            }${contact ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}`,
+            }${contact ? ` In it, ask for their ${WAY_NAME[contact]}.` : ""}${
+              arabic ? ` ${theirGender(c)}` : ""
+            }`,
       temperature: arabic ? 0.35 : 0.8,
       arabic,
       json: count === 3 || labeled || explained,
@@ -898,13 +909,14 @@ export const draftFor = async (
   let noMeeting = true;
   // What each text was said to build on: a rewrite has its own reason.
   const reasons = new Map<string, string>();
-  // The first answer's word: a rewrite as plain text has none.
-  let need: Need | undefined;
+  // What the AI saw they need, answer by answer: a rewrite may see it better,
+  // and as plain text it says nothing about it.
+  const seen: Array<{ need?: Need; texts: string[] }> = [];
   const ask = async (tried?: string) => {
     const raw = await request(1, tried && betterThan(tried, whyNot(tried)));
-    need ??= readNeed(raw);
     if (!labeled && !explained) return cleanLine(raw);
     const answer = readLabeled(raw);
+    seen.push({ need: readNeed(raw), texts: [answer.text] });
     if (explained) {
       reasons.set(answer.text, readReason(raw, c, settings.locale));
       return answer.text;
@@ -917,14 +929,15 @@ export const draftFor = async (
   // "Not like me" is never offered again, whatever the AI repeats.
   const { disliked } = await storage.getStats();
   const isRejected = (t: string) => disliked.includes(t);
-  const bad = (t: string) =>
-    !t ||
+  const unusable = (t: string) =>
     isRejected(t) ||
+    // A new reply is never one they have seen.
+    offered.includes(t) ||
     isSlop(t) ||
     saysRules(t, c) ||
     wrongLanguage(t, language) ||
-    risks(t).length > 0 ||
     unaskedOffApp(t, contact);
+  const bad = (t: string) => !t || unusable(t) || risks(t).length > 0;
   const otherDialect = (t: string) => {
     if (!language.dialect || language.dialect === "msa") return false;
     const written = detectDialect(t);
@@ -933,7 +946,6 @@ export const draftFor = async (
   // An invitation or a contact ask is about something already.
   const weak = (t: string) =>
     (!contact && !proposeDate && (isGeneric(t, c) || isRepeat(t, c))) ||
-    offered.includes(t) ||
     otherDialect(t);
   const whyNot = (t: string) =>
     otherDialect(t)
@@ -956,7 +968,6 @@ export const draftFor = async (
 
   // Options: one call for three angles; anything off is dropped, never shown.
   const answer = many ? await request(3).catch(() => "") : "";
-  need = readNeed(answer);
   const found = many
     ? [
         ...new Set(
@@ -967,6 +978,7 @@ export const draftFor = async (
         ),
       ]
     : [];
+  seen.push({ need: readNeed(answer), texts: found });
   const shared = readReason(answer, c, settings.locale);
   for (const option of found) reasons.set(option, shared);
   // The first that isn't generic; when all are, one is asked for that isn't.
@@ -978,12 +990,7 @@ export const draftFor = async (
       // Dropped here, so a usable first draft isn't lost with it.
       return risks(second).length ? "" : second;
     },
-    (t) =>
-      isRejected(t) ||
-      isSlop(t) ||
-      saysRules(t, c) ||
-      wrongLanguage(t, language) ||
-      unaskedOffApp(t, contact),
+    unusable,
     weak,
   );
   // In the order asked for: a send teaches YOVLO which angle the user likes.
@@ -997,6 +1004,12 @@ export const draftFor = async (
   if (risky.length) console.warn("[yovlo] draft dropped:", risky, text);
   else if (!text) console.warn("[yovlo] no usable draft for", c.name);
   const usable = risky.length ? "" : text;
+  // Care, once seen, stays: no rewrite makes a hard moment an ordinary one.
+  const { need } =
+    seen.find((said) => isTender(said.need)) ??
+    seen.findLast((said) => said.need && said.texts.includes(usable)) ??
+    seen.find((said) => said.need) ??
+    {};
   // It saw that they need something else: no longer an invitation, nor sent as one.
   const isAsk = !decides || !need || ASKS_ON.includes(need);
   return {
