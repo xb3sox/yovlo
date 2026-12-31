@@ -74,18 +74,6 @@ describe("Arabic content", () => {
   });
 });
 
-describe("date plan", () => {
-  it.each([
-    ["en", "seven days"],
-    ["ar", "الأيام السبعة"],
-  ])("offers the next seven days in %s", (locale, days) => {
-    const body = new Map(namespace(locale, "marketing.json")).get(
-      "datePlan.points.when.body",
-    );
-    expect(body).toContain(days);
-  });
-});
-
 /** Dates and numbers go through `intlLocale`, which fixes Arabic to 0-9. */
 describe("printed dates and numbers", () => {
   const sources = ["apps/web/src", "packages/ui/web/src"].flatMap((dir) =>

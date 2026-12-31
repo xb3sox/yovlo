@@ -1,56 +1,61 @@
-import { cn } from "@workspace/ui";
+import Image from "next/image";
+
 import { Icons } from "@workspace/ui-web/icons";
 
 import { appConfig } from "~/config/app";
 import { getTranslation } from "~/lib/i18n";
 import { HomeAction } from "~/modules/marketing/home/action";
-import { HomeSection, HomeTitle } from "~/modules/marketing/home/layout";
-import { StateLabel } from "~/modules/marketing/home/panel";
+import { Scene } from "~/modules/marketing/home/bubble";
+import { DrawnTitle } from "~/modules/marketing/home/drawn";
+import s from "~/modules/marketing/home/home.module.css";
+import { DateInk } from "~/modules/marketing/home/ink";
+import { JoinForm } from "~/modules/marketing/home/join-form";
+import { Thread } from "~/modules/marketing/home/thread";
 
-/** The last word: a waitlist message still to be sent, or the store buttons. */
+/** The date: the line ends as a heart. Then the waitlist, or the stores. */
 export const Banner = async () => {
   const { t } = await getTranslation({ ns: ["marketing", "extension"] });
+  const isOut = appConfig.stores.length > 0;
 
-  if (appConfig.stores.length > 0)
-    return (
-      <HomeSection id="banner" className="grid justify-items-start gap-6">
-        <HomeTitle>{t("marketing:cta.question")}</HomeTitle>
-        <p className="text-lg text-pretty">{t("marketing:cta.description")}</p>
-        <HomeAction />
-      </HomeSection>
-    );
-
-  const bubble =
-    "rounded-[28px] px-[26px] py-5 text-balance rtl:tracking-normal rtl:leading-[1.6]";
   return (
-    <HomeSection id="banner" className="grid gap-7">
-      <HomeTitle>{t("marketing:cta.waitlist")}</HomeTitle>
-      <div className="grid gap-3">
-        <p
-          className={cn(
-            bubble,
-            "bg-theirs text-theirs-foreground w-fit max-w-[26em] rounded-es-lg text-[clamp(19px,1.9vw,26px)] leading-[1.4] font-medium tracking-[-0.015em]",
-          )}
-        >
-          {t("marketing:waitlist.subtitle")}
-        </p>
-        <div className="ms-auto grid w-full max-w-[680px] gap-3.5">
-          <StateLabel icon={Icons.Pencil} className="justify-end">
-            {t("extension:chat.draftUnsent")}
-          </StateLabel>
-          <p
-            className={cn(
-              bubble,
-              "bg-draft text-draft-foreground ms-auto w-fit rounded-ee-lg text-[clamp(24px,2.6vw,36px)] leading-[1.3] font-semibold tracking-[-0.025em]",
-            )}
-          >
-            {t("marketing:cta.draft")}
-          </p>
-          <div className="sm:justify-self-end">
-            <HomeAction />
-          </div>
-        </div>
+    <Scene id="banner" side="them" className={s.close}>
+      <Thread kind="close" />
+      <div data-part="title">
+        <DrawnTitle text={t("marketing:landing.close.title")} />
       </div>
-    </HomeSection>
+      {isOut ? (
+        <div className={s.join}>
+          <HomeAction />
+          <p className={s.under}>{t("marketing:cta.description")}</p>
+        </div>
+      ) : (
+        <div className={s.join}>
+          <div className={s.joinDraft}>
+            <small>
+              <Icons.Pencil aria-hidden="true" />
+              {t("extension:chat.draftUnsent")}
+            </small>
+            <p>{t("marketing:cta.draft")}</p>
+          </div>
+          <div className={s.joinCard}>
+            <JoinForm>
+              <HomeAction />
+            </JoinForm>
+          </div>
+          <p className={s.under}>{t("marketing:landing.close.note")}</p>
+        </div>
+      )}
+      <div aria-hidden="true" data-part="date" className={s.date}>
+        <span />
+        <Image
+          src="/images/home/date.webp"
+          alt=""
+          width={1500}
+          height={1000}
+          sizes="(max-width: 760px) 128vw, max(1120px, 78vw)"
+        />
+        <DateInk />
+      </div>
+    </Scene>
   );
 };
