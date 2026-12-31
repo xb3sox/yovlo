@@ -4,6 +4,8 @@
  * free, instant, offline, and good enough to steer the model.
  */
 
+import { ARABIC_ONLY, bestOther, PERSIAN, wordsOf } from "./other-language";
+
 import type { Conversation } from "./storage";
 
 export type Dialect =
@@ -20,6 +22,10 @@ export interface ChatLanguage {
   dialect?: Dialect;
   /** Arabic written in Latin letters ("kifak", "3amel eh"). */
   arabizi?: boolean;
+  /** The user's own accent for this language ("ar-SA"): see `accents.ts`. */
+  accent?: string;
+  /** Written in `accent`'s language, which is not one of `lang`'s. */
+  isOther?: boolean;
 }
 
 const ARABIC_LETTER = /[؀-ۿ]/g;
@@ -340,6 +346,90 @@ const classify = (text: string): ChatLanguage | undefined => {
   return undefined;
 };
 
+/**
+ * A language beyond Arabic, English and Spanish, with more of its words than
+ * either of those has. Two are enough for one the user writes; for any other
+ * three, since slang looks like everything ("oi um").
+ */
+export const otherLanguage = (
+  text: string,
+  mine: readonly string[],
+): string | undefined => {
+  const best = bestOther(text, mine);
+  if (best?.language !== "ur" && mine.includes("fa") && isPersian(text))
+    return "fa";
+  // Arabic in Latin letters has words like any language's ("di", "ma").
+  const isMine = best && mine.includes(best.language) && !ARABIZI.test(text);
+  if (!best || best.count < (isMine ? 2 : 3)) return undefined;
+  const { es, en } = score(text);
+  return best.count > Math.max(es, en) ? best.language : undefined;
+};
+
+/**
+ * Persian for someone who writes it: its letters, and nothing that only
+ * Arabic has (a letter, "ال", a dialect's word).
+ */
+const isPersian = (text: string) =>
+  PERSIAN.test(text) &&
+  !ARABIC_ONLY.test(text) &&
+  !/(?<!\p{L})ال(?!ان|و)\p{L}{2}/u.test(text) &&
+  !hasDialect(text);
+
+/** A dialect's word, also typed with Persian letters ("شلونک"). */
+const hasDialect = (text: string) =>
+  detectDialect(text.replaceAll("ی", "ي").replaceAll("ک", "ك")) !== "msa";
+
+/** The other language the match writes in now, if any. */
+export const otherLanguageOf = (
+  theirs: string[],
+  mine: readonly string[],
+): string | undefined => {
+  const recent = theirs.slice(-3);
+  const last = recent.at(-1) ?? "";
+  const now = otherLanguage(last, mine);
+  if (now) return now;
+  // Older messages count only when the latest says nothing itself.
+  if (
+    arabicShare(last) >= 0.5 ||
+    SPANISH_MARK.test(last) ||
+    isClearly("en", last) ||
+    isClearly("es", last)
+  )
+    return undefined;
+  const older = otherLanguage(recent.join("\n"), mine);
+  if (!older || wordsOf(last, older)) return older;
+  // One English or Spanish word decides a sentence with none of theirs.
+  const { es, en } = score(last);
+  return es + en > 0 && words(last).length > 2 ? undefined : older;
+};
+
+/** One word can be anyone's ("was" is German too); two are a choice. */
+const isClearly = (lang: "en" | "es", text: string) => {
+  const { es, en } = score(text);
+  return lang === "en" ? en > 1 && en > es : es > 1 && es > en;
+};
+
+/**
+ * The language of one of the user's texts: `mine` lists the ones they write
+ * beyond Arabic, English and Spanish. One too short to say is in `around`,
+ * the language of that chat, else English.
+ */
+export const textLanguage = (
+  text: string,
+  mine: readonly string[],
+  around?: string,
+): string => {
+  const isArabizi = ARABIZI.test(text);
+  if (mine.length) {
+    const other = otherLanguage(text, mine);
+    if (other && mine.includes(other)) return other;
+  }
+  if (arabicShare(text) >= 0.5) return "ar";
+  if (around && !isArabizi && !isClearly("en", text) && !isClearly("es", text))
+    return around;
+  return isSpanish(text) ? "es" : "en";
+};
+
 /** How the dialect is named to the model. */
 export const DIALECT_NAME: Record<Dialect, string> = {
   gulf: "Gulf (Saudi/Khaleeji)",
@@ -388,6 +478,17 @@ export const DIALECT_EXAMPLES: Record<Dialect, string[]> = {
 export const wrongLanguage = (text: string, target: ChatLanguage) => {
   if (!text.trim()) return false;
   const share = arabicShare(text);
+  if (target.isOther) {
+    const language = target.accent?.split("-")[0] ?? "";
+    if (language === "fa" || language === "ur")
+      return share < 0.5 || ARABIC_ONLY.test(text) || hasDialect(text);
+    if (share > 0.5) return true;
+    // Shared words are no proof ("was", "como"): the most words win. Spanish
+    // needs a clear lead over its neighbors.
+    const { es, en } = score(text);
+    const own = wordsOf(text, language);
+    return (en > 1 && en > own) || (es > 1 && es > own + 1);
+  }
   if (target.lang === "ar") return share < 0.5;
   // A Spanish chat: Arabic, or English words leading (even with a Spanish
   // greeting or "¿"). Unknown words are not evidence ("Me apetece salir").

@@ -35,7 +35,7 @@
     "key": "API key",
     "keyHint": "Paste your key",
     "getFreeKey": "Get a free {{name}} key",
-    "getKey": "Get a {{name}} key",
+    "getKey": "Get your {{name}} key",
     "model": "Model",
     "modelAuto": "Best available (auto)",
     "loadModels": "Load models",
@@ -55,7 +55,7 @@
       "key": "Key not accepted. Check it, or make a new one.",
       "origin": "Ollama blocked YOVLO. Start it with OLLAMA_ORIGINS=chrome-extension://*",
       "rate": "Rate limit reached. Try again later.",
-      "model": "Model not found. Pick another.",
+      "model": "This model didn't work. Pick another.",
       "permission": "This AI needs your OK first.",
       "offline": "Can't reach it. Is it running?",
       "internet": "Can't reach it. Check your internet connection, then try again.",
@@ -165,14 +165,11 @@
     "photos": "Use photos for openers",
     "photosDesc": "Reads a match's main photo. Needs an AI that sees images.",
     "mine": "Just you",
-    "mineDesc": "Learns from the messages you send",
     "confident": "Confident",
-    "friendly": "Friendly & casual",
-    "witty": "Witty & playful",
-    "respectful": "Respectful & balanced",
     "notes": "Your notes",
     "notesPlaceholder": "More teasing, no emojis, call them by name",
     "learned": {
+      "title": "What YOVLO learned",
       "none": "YOVLO learns your style from your Tinder chats.",
       "from_zero": "Learned from {{count}} of your messages",
       "from_one": "Learned from {{count}} of your messages",
@@ -191,7 +188,10 @@
       "emojiRare": "rarely emoji",
       "lowercase": "lowercase",
       "laugh": "laughs “{{laugh}}”",
-      "questions": "asks back"
+      "questions": "asks back",
+      "forget": "Forget my style",
+      "forgetAsk": "Forget what YOVLO learned? It starts again from new messages.",
+      "forgetYes": "Forget"
     },
     "flavor": "Tone",
     "playful": "Playful",
@@ -199,7 +199,11 @@
     "spicy": "Spicy",
     "funny": "Funny",
     "romantic": "Romantic",
-    "chill": "Chill"
+    "chill": "Chill",
+    "languages": "Your languages",
+    "languagesDesc": "Replies always use your accent, even when theirs is different.",
+    "addLanguage": "Add a language",
+    "accentOf": "{{language}} accent"
   },
   "goal": {
     "title": "Your goal",

@@ -519,14 +519,33 @@ export async function runNetwork(
       { model, messages, ...body },
       timeout,
     );
-  const data = await ask({ temperature }).catch((error: unknown) => {
-    // Newer models (gpt-6) answer 400 to any temperature but their own.
-    if (errorCode(error) === "model" && /temperature/.test(String(error)))
-      return ask({});
+  const orWith = (body: object) => (error: unknown) => {
+    // A model that doesn't take an option answers 400 and names it.
+    if (
+      errorCode(error) === "model" &&
+      /temperature|reasoning/.test(String(error))
+    )
+      return ask(body);
     throw error;
-  });
+  };
+  const isOpenAi = provider === "openai";
+  const data = await (
+    isOpenAi && THINKS.test(model)
+      ? ask(THINK_LITTLE)
+      : ask({ temperature }).catch(orWith(isOpenAi ? THINK_LITTLE : {}))
+  ).catch(orWith({}));
   return data.choices?.[0]?.message?.content ?? "";
 }
+
+/** A text message needs little thinking, and it is billed as output. */
+const THINK_LITTLE = { reasoning_effort: "low" };
+
+/**
+ * OpenAI models that think unless told otherwise and take no temperature:
+ * gpt-5, gpt-6 and later, o-series. Not gpt-5.1 and 5.2, which don't think by
+ * default: asking them to think a little would cost more.
+ */
+const THINKS = /^(gpt-(5(?![.\d]|-chat)|[6-9]|\d{2,})|o\d)/;
 
 export const authHeaders = (
   provider: PresetId,

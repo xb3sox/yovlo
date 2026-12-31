@@ -15,6 +15,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_KILL_SWITCHES,
   DEFAULT_LIKE_STATE,
+  DEFAULT_STATS,
   KEYS,
   forSite,
   hasAuto,
@@ -42,6 +43,7 @@ import type {
   Outbox,
   Settings,
   SiteView,
+  Stats,
   TinderChanged,
 } from "./storage";
 import type { Taste } from "./taste";
@@ -176,6 +178,8 @@ export const useSends = () => useWatch<SendRecords>(KEYS.sends, NO_RECORDS);
 
 export const useOutbox = () => useWatch<Outbox | null>(KEYS.outbox, null);
 export const useAutoHold = () => useWatch<AutoHold | null>(KEYS.autoHold, null);
+/** What YOVLO keeps about how the user writes. */
+export const useStats = () => useWatch<Stats>(KEYS.stats, DEFAULT_STATS);
 export const useProfile = () => useWatch<Profile | null>(KEYS.profile, null);
 export const useTaste = () => useWatch<Taste>(KEYS.taste, EMPTY_TASTE);
 /** null = no AI call made yet; false = last call found no provider. */

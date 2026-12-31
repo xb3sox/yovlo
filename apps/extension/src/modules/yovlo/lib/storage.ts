@@ -4,6 +4,7 @@ import { storage as browserStorage } from "wxt/utils/storage";
 
 import { Message as RuntimeMessage, sendMessage } from "~/lib/messaging";
 
+import { readAccents } from "./accents";
 import { SITES } from "./platforms/sites";
 import { DEFAULT_PREFS } from "./prefs";
 import {
@@ -239,6 +240,8 @@ export interface Settings {
   useTaste: boolean;
   /** The user's own notes on how drafts should sound; they override the learned style. */
   styleNotes: string;
+  /** The languages the user writes, each in their accent ("ar-SA"). */
+  accents: string[];
   /** How the user likes to take a chat further; YOVLO suggests per match. */
   askWay: AskWay;
   /** The user's own handles, offered when asking for theirs (optional). */
@@ -386,6 +389,8 @@ export interface Conversation {
   safe?: boolean;
   /** What still holds this chat once the message that said it is gone. Local. */
   held?: Hold[];
+  /** The accent the user picked for this chat only ("ar-EG"). Local. */
+  accent?: string;
   /** The user turned autopilot off for this thread. */
   excluded?: boolean;
   /** YOVLO already sent one follow-up in this quiet spell. */
@@ -442,6 +447,7 @@ export const DEFAULT_SETTINGS: Settings = {
   prefs: DEFAULT_PREFS,
   useTaste: true,
   styleNotes: "",
+  accents: [],
   askWay: "date",
   handles: { snapchat: "", instagram: "" },
   boundaries: [],
@@ -490,7 +496,12 @@ export interface Stats {
   edits: Array<{ from: string; to: string }>;
   /** Which of the three options the user sends: direct, playful, warm. */
   angles: [number, number, number];
+  /** The user had YOVLO start over: older messages teach nothing. */
+  since?: number;
 }
+
+const MAX_DISLIKED = 20;
+const MAX_EDITS = 40;
 
 export const DEFAULT_STATS: Stats = {
   disliked: [],
@@ -973,13 +984,16 @@ export const storage = {
     );
   },
   getStats: () => getMerged(KEYS.stats, DEFAULT_STATS),
-  /** Rejects the thread's draft: remembered (last 5) so future drafts avoid it. */
+  /** Forgets how the user writes: YOVLO learns from what they send from now on. */
+  forgetStyle: () =>
+    serial(() => set(KEYS.stats, { ...DEFAULT_STATS, since: Date.now() })),
+  /** Rejects the thread's draft: remembered, so future drafts avoid it. */
   dislikeDraft: async (matchId: string, text: string) => {
     await serial(async () => {
       const stats = await getMerged(KEYS.stats, DEFAULT_STATS);
       await set(KEYS.stats, {
         ...stats,
-        disliked: [...stats.disliked, text].slice(-5),
+        disliked: [...stats.disliked, text].slice(-MAX_DISLIKED),
       });
     });
     await storage.updateConversation(matchId, (c) => ({
@@ -1005,7 +1019,7 @@ export const storage = {
         ...stats,
         angles,
         edits: edited
-          ? [...stats.edits, { from, to: sent }].slice(-5)
+          ? [...stats.edits, { from, to: sent }].slice(-MAX_EDITS)
           : stats.edits,
       });
     }),
@@ -1471,6 +1485,7 @@ export const normalizeSettings = (settings: Settings): Settings => {
     // Whatever is stored: nothing swipes.
     actions: swipeOff(ai.actions),
     tone: flavorOf(ai.tone),
+    accents: readAccents(ai.accents),
     likesPerDay: isLikesPerDay(ai.likesPerDay)
       ? ai.likesPerDay
       : DEFAULT_SETTINGS.likesPerDay,

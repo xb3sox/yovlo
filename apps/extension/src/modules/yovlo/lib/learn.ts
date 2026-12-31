@@ -1,6 +1,12 @@
-import { isGif } from "./gif";
-import { isSpanish } from "./language";
+import {
+  detectDialect,
+  isSpanish,
+  otherLanguage,
+  textLanguage,
+} from "./language";
+import { isOwn } from "./own";
 
+import type { Dialect } from "./language";
 import type { Conversation, Message } from "./storage";
 
 /**
@@ -53,14 +59,69 @@ const top = (map: Map<string, number>, min: number, n: number) =>
     .slice(0, n)
     .map(([w]) => w);
 
-export const learnStyle = (conversations: Conversation[]): Style | null => {
-  // Every message the user ever sent in a synced chat, old and new.
-  const mine = conversations
-    .flatMap((c) => c.messages)
-    .filter((m) => m.role === "me" && !isGif(m))
-    .map((m) => m.content.trim())
-    .filter(Boolean)
-    .slice(-500);
+/** Which of the user's messages count. */
+export interface Lesson {
+  /** Only this language ("ar", "de"). */
+  lang?: string;
+  /** Arabic: nothing in another dialect than this one. */
+  dialect?: Dialect;
+  /** Only messages sent after this: the user had YOVLO start over. */
+  since?: number;
+  /** The user's languages beyond Arabic, English and Spanish. */
+  others?: readonly string[];
+}
+
+/**
+ * A text in the lesson's language, and in no other Arabic dialect. `around`:
+ * the language of its chat, for a text too short to tell.
+ */
+const fits = (
+  text: string,
+  { lang, dialect, others = [] }: Lesson,
+  around?: string,
+) => {
+  if (!lang) return true;
+  if (textLanguage(text, others, around) !== lang) return false;
+  // One Arabic word in it would pull an English or Spanish draft over.
+  if (lang === "en" || lang === "es") return !ARABIC.test(text);
+  if (lang !== "ar") return true;
+  const written = detectDialect(text);
+  return (
+    !dialect || dialect === "msa" || written === "msa" || written === dialect
+  );
+};
+
+/** The user's own messages in each chat; the chats written in last come last. */
+const ownChats = (conversations: Conversation[], since = 0) =>
+  conversations
+    .toSorted((x, y) => x.updatedAt - y.updatedAt)
+    .map((c) =>
+      c.messages
+        .filter((m) => isOwn(c, m) && (!since || (timeOf(m) || 0) > since))
+        .map((m) => m.content.trim())
+        .filter(Boolean),
+    );
+
+/** The user's own messages in the lesson's language, chat by chat. */
+const lessonChats = (conversations: Conversation[], lesson: Lesson) => {
+  const { others = [], since } = lesson;
+  return ownChats(conversations, since).map((texts) => {
+    const around = others.length
+      ? otherLanguage(texts.slice(-20).join("\n"), others)
+      : undefined;
+    return texts.filter((text) => fits(text, lesson, around));
+  });
+};
+
+/** How far back a style goes: it changes as the user's writing does. */
+const RECENT = 300;
+
+export const learnStyle = (
+  conversations: Conversation[],
+  lesson: Lesson = {},
+): Style | null => {
+  const chats = lessonChats(conversations, lesson);
+  const mine = chats.flat().slice(-RECENT);
 
   if (mine.length < 5) {
     return null;
@@ -78,14 +139,9 @@ export const learnStyle = (conversations: Conversation[]): Style | null => {
     }
   }
   // One recent example per chat (newest chats first), so no one chat sets the tone.
-  const examples = conversations
-    .toSorted((x, y) => y.updatedAt - x.updatedAt)
-    .map((c) =>
-      c.messages
-        .filter((m) => m.role === "me")
-        .map((m) => m.content.trim())
-        .findLast((m) => m.length > 8 && m.length < 140),
-    )
+  const examples = chats
+    .toReversed()
+    .map((texts) => texts.findLast((m) => m.length > 8 && m.length < 140))
     .filter((m): m is string => Boolean(m))
     .slice(0, 8);
 
@@ -116,11 +172,12 @@ export interface OpenerStats {
 export const learnOpeners = (conversations: Conversation[]): OpenerStats => {
   const opened = conversations.filter((c) => c.messages[0]?.role === "me");
   const won = opened.filter((c) => c.messages.some((m) => m.role === "them"));
+  const own = won.filter((c) => isOwn(c, c.messages[0]!));
 
   return {
     sent: opened.length,
     replied: won.length,
-    winners: won.map((c) => c.messages[0]!.content).slice(-3),
+    winners: own.map((c) => c.messages[0]!.content).slice(-3),
   };
 };
 
@@ -137,7 +194,7 @@ export const sparked = (conversations: Conversation[], max = 3): string[] =>
           next?.role === "them" &&
           (words(next.content) >= 10 || /[?؟]/.test(next.content));
         const text = m.content.trim();
-        return m.role === "me" && lively && text.length > 8 && text.length < 140
+        return isOwn(c, m) && lively && text.length > 8 && text.length < 140
           ? [text]
           : [];
       }),
@@ -145,21 +202,29 @@ export const sparked = (conversations: Conversation[], max = 3): string[] =>
     .slice(-max);
 
 /** Prompt lines that make drafts sound like the user and reuse what worked.
- * Examples come only in the chat's language: English samples pull an
- * Arabic draft into English, and the other way round. */
+ * Learned per language: English samples pull an Arabic draft into English,
+ * and the other way round. With too little in one, the others say how long
+ * the user's messages are, and no more. */
 export const memoryPrompt = (
-  conversations: Conversation[],
-  lang?: "ar" | "en" | "es",
+  all: Conversation[],
+  lang?: Lesson["lang"],
+  rest: Omit<Lesson, "lang"> = {},
 ): string => {
-  const style = learnStyle(conversations);
-  const openers = learnOpeners(conversations);
-  // Arabic by script; Spanish and English told apart, so no other-language
-  // example pulls the draft away from the chat's language.
+  const lesson = { ...rest, lang };
+  const conversations = rest.since ? after(all, rest.since) : all;
+  const inLanguage = learnStyle(conversations, lesson);
+  const style = inLanguage ?? learnStyle(conversations);
+  // By the chat's real first message, not the first one since.
+  const openers = learnOpeners(
+    all.filter((c) => !rest.since || (timeOf(c.messages[0]) || 0) > rest.since),
+  );
+  // A short text's language is its chat's, so look it up there.
+  const known =
+    lang && rest.others?.length
+      ? new Set(lessonChats(all, lesson).flat())
+      : undefined;
   const sameLanguage = (text: string) =>
-    !lang ||
-    (lang === "ar"
-      ? ARABIC.test(text)
-      : !ARABIC.test(text) && isSpanish(text) === (lang === "es"));
+    known ? known.has(text.trim()) : fits(text, lesson);
   const examples = style?.examples.filter(sameLanguage) ?? [];
   // Each line once: the same one three times makes its topic the topic.
   const winners = openers.winners.filter(
@@ -182,14 +247,14 @@ export const memoryPrompt = (
         style.lowercaseShare > 0.6 && lang !== "ar"
           ? "starts messages in lowercase"
           : "",
-        style.laugh ? `laughs with "${style.laugh}"` : "",
+        style.laugh && inLanguage ? `laughs with "${style.laugh}"` : "",
         style.questionShare > 0.4
           ? "often asks a question back"
           : style.questionShare < 0.15
             ? "rarely asks questions"
             : "",
-        style.words.length
-          ? `often uses: ${style.words.filter(sameLanguage).join(", ")}`
+        style.words.length && inLanguage
+          ? `often uses: ${style.words.join(", ")}`
           : "",
       ].filter(Boolean)
     : [];
@@ -216,6 +281,21 @@ export const memoryPrompt = (
     .filter(Boolean)
     .join("\n");
 };
+
+/** The chats with only what was said after the user started over. */
+const after = (conversations: Conversation[], since: number) =>
+  conversations.map((c) => ({
+    ...c,
+    messages: c.messages.filter((m) => (timeOf(m) || 0) > since),
+  }));
+
+/** The latest texts in the chat's language, for the AI. */
+export const latest = <T>(
+  list: T[],
+  textOf: (item: T) => string,
+  lesson: Lesson,
+  max = 5,
+) => list.filter((item) => fits(textOf(item), lesson)).slice(-max);
 
 const HOUR = 3_600_000;
 /** Their reply must be this fresh, and have come this fast, to ask them out. */

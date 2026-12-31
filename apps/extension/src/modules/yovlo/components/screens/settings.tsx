@@ -9,6 +9,7 @@ import { toast } from "@workspace/ui-web/toast";
 
 import { appConfig } from "~/config/app";
 import { StorageKey, useStorage } from "~/lib/storage";
+import { Languages } from "~/modules/yovlo/components/panel/accents";
 import {
   AccountCard,
   SIGN_IN_URL,
@@ -36,6 +37,7 @@ import {
   AskPicker,
   Boundaries,
   GoalPicker,
+  LearnedStyle,
   StyleNotes,
   StylePicker,
 } from "~/modules/yovlo/components/panel/prefs";
@@ -329,8 +331,21 @@ const StylePage = () => {
   const { photos } = useYovloFlags();
   return (
     <div className="flex flex-col gap-6">
-      <StylePicker />
-      <StyleNotes />
+      <Section title={t("style.flavor")}>
+        <StylePicker />
+      </Section>
+      <Section
+        title={t("style.languages")}
+        description={t("style.languagesDesc")}
+      >
+        <Languages />
+      </Section>
+      <Section title={t("style.notes")}>
+        <StyleNotes />
+      </Section>
+      <Section title={t("style.learned.title")}>
+        <LearnedStyle />
+      </Section>
       {photos ? (
         <Card>
           <SwitchRow
