@@ -472,7 +472,8 @@ const Thread = ({
   const isMine = last?.role === "me";
 
   return (
-    <div className="flex flex-col gap-3">
+    // A short panel keeps the whole reply above the buttons.
+    <div className="flex flex-col gap-3 [@media(max-height:619px)]:gap-2">
       {/* Enough to know what to answer; the rest is in Tinder. */}
       {last ? (
         <p
@@ -1029,7 +1030,9 @@ const Suggestion = ({
             aria-describedby={`state-${c.matchId} send-note-${c.matchId}`}
             className={cn(
               "max-h-60 px-5 text-base leading-snug md:text-base",
-              isTight ? "min-h-11 py-2" : "min-h-16 pt-4 pb-1",
+              isTight
+                ? "min-h-11 py-2"
+                : "min-h-16 pt-4 pb-1 [@media(max-height:619px)]:min-h-14 [@media(max-height:619px)]:pt-2",
               state === "draft" && "font-semibold",
               busy && "opacity-50",
               swaps > 0 && (swaps % 2 ? "yovlo-swap-a" : "yovlo-swap-b"),
