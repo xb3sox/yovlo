@@ -27,7 +27,6 @@ export const Why = async () => {
                 <h3>
                   <Drawn text={t(`landing.why.cards.${key}.title`)} />
                 </h3>
-                <p>{t(`landing.why.cards.${key}.body`)}</p>
                 <p className={s.fix}>{t(`landing.why.cards.${key}.fix`)}</p>
               </div>
               <Art name={key} />

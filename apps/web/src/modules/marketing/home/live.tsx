@@ -3,7 +3,6 @@ import { Scene } from "~/modules/marketing/home/bubble";
 import { sampleDate } from "~/modules/marketing/home/content";
 import { Drawn } from "~/modules/marketing/home/drawn";
 import { Film } from "~/modules/marketing/home/film";
-import { filmSteps } from "~/modules/marketing/home/film-script";
 import s from "~/modules/marketing/home/home.module.css";
 import { Thread } from "~/modules/marketing/home/thread";
 
@@ -14,19 +13,12 @@ export const Live = async () => {
   const { t, i18n } = await getTranslation({ ns: ["marketing", "extension"] });
   const name = t("marketing:landing.chat.name");
   const chat = (key: ChatKey) => t(`marketing:landing.chat.${key}`);
-  const stepsOf = (mode: FilmMode) => {
-    const [write, draft, send, agree] = filmSteps.map((step) => ({
-      title: t(`marketing:landing.live.steps.${mode}.${step}.title`),
-      body: t(`marketing:landing.live.steps.${mode}.${step}.body`),
-    }));
-    const none = { title: "", body: "" };
-    return {
-      write: write ?? none,
-      draft: draft ?? none,
-      send: send ?? none,
-      agree: agree ?? none,
-    };
-  };
+  const stepsOf = (mode: FilmMode) => ({
+    write: t(`marketing:landing.live.steps.${mode}.write`),
+    draft: t(`marketing:landing.live.steps.${mode}.draft`),
+    send: t(`marketing:landing.live.steps.${mode}.send`),
+    agree: t(`marketing:landing.live.steps.${mode}.agree`),
+  });
 
   return (
     <Scene id="how" side="me" className={s.live}>

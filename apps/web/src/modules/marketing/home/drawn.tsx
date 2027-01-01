@@ -33,7 +33,8 @@ export const Drawn = async ({
   text: string;
   isLight?: boolean;
 }) => {
-  const locale = await getLocale();
+  // Numbers are 0-9 in both languages; the Arabic face draws its own digits.
+  const locale = /^\d+$/.test(text) ? "en" : await getLocale();
   const shapes = text.split(" ").map((word) => shapeOf(locale, word, isLight));
 
   if (shapes.some((shape) => !shape))
