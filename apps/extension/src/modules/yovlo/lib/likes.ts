@@ -249,8 +249,10 @@ const likeCard = async (
   // Read first: nothing may wait between the last check and the press.
   const taste = await storage.getTaste();
   const latest = await storage.getSettings();
-  // The user may have picked a lower number in the meantime.
+  // The user may have lowered the daily limit or slowed the pace.
   if (isDone(today, latest)) return set({ status: "done" });
+  if (startedAt - (state.swipedAt ?? 0) < likeGap(latest))
+    return set({ status: "running" });
   if (!(await mayGoOn()) || cardText(doc) !== card)
     return set({ status: "waiting" });
 
