@@ -6,13 +6,22 @@ Goal: more real dates, less effort. You stay in control.
 
 ## 1. Install
 
-**Had an older YOVLO copy? Remove it first.** The new one installs as a separate extension, so two copies could both act on your Tinder.
+**Already have YOVLO?** Open `chrome://extensions` or `edge://extensions`, turn on **Developer mode** and check the **ID** on the YOVLO card.
 
-1. In the old copy, open Settings and turn on **Pause everything**.
+**ID is `jcipdmeieaplhibkgalhhiionckhhmel`: update it.** Do not press **Remove**: that deletes your chats, settings and AI key.
+
+1. In YOVLO, press **Pause** at the bottom of the home screen. Older versions: Settings → **Pause everything**.
+2. Unzip the new version, then replace everything in your current YOVLO folder with the new files.
+3. On the extensions page, press **Reload** on the YOVLO card, then refresh your Tinder tab.
+4. Press **Resume**. You can skip the rest of this section.
+
+**Any other ID: remove it first.** The new one installs as a separate extension, so two copies could both act on your Tinder.
+
+1. In the old copy, press **Pause** at the bottom of the home screen, or Settings → **Pause everything**.
 2. Have your AI key ready from your provider: YOVLO never shows a saved key. The new copy starts empty, so chats, settings and keys do not move over.
-3. Open `chrome://extensions` or `edge://extensions` and press **Remove** on the old YOVLO.
+3. On the extensions page, press **Remove** on the old YOVLO.
 
-**Install the new one:**
+**Install YOVLO:**
 
 1. Unzip `yovlo-0.4.0-chrome-beta.zip` (Chrome) or `yovlo-0.4.0-edge-beta.zip` (Edge).
 2. Chrome → `chrome://extensions`, or Edge → `edge://extensions` → **Developer mode** on → **Load unpacked** → pick the folder.
@@ -43,7 +52,7 @@ The toolbar badge counts chats waiting on you.
 
 - Chats flagged **Likely scam** (phone number, WhatsApp/Telegram push, money request) are badged in Tinder's list too. YOVLO never auto-sends to them; you can mark one safe.
 - YOVLO sends at most one message per chat every 10 minutes and logs a send only once Tinder shows it went out.
-- **Pause** (in the panel) and **Pause everything** (Settings) stop all messages.
+- **Pause**, at the bottom of the home screen, stops all messages.
 - Autopilot's two switches, **Like people** and **Send replies**, are off by default. Date invites always wait for you. Tinder may restrict automation; use it at your own risk.
 
 ## 5. Report after 7 days
