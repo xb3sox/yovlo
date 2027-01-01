@@ -496,6 +496,28 @@ describe("Like for me on Tinder's stack", () => {
     expect((await state()).likes).toBe(11);
   });
 
+  it.each(["ArrowLeft", "ArrowRight"])(
+    "respects a slower pace picked while the profile is open before %s",
+    async (key) => {
+      await run(storage.setSettings({ likesPerMinute: 5 }));
+      await tick();
+      const last = (await state()).swipedAt ?? 0;
+      if (key === "ArrowLeft") fullProfile = "I am 16";
+      vi.setSystemTime(last + 12_000);
+      keys = [];
+      onKey = (key) => {
+        if (key === "ArrowUp") void storage.setSettings({ likesPerMinute: 1 });
+      };
+      await tick();
+      expect(keys).toEqual(["ArrowUp", "ArrowDown"]);
+      expect(await state()).toMatchObject({ likes: 1, swipedAt: last });
+
+      vi.setSystemTime(last + 60_000);
+      await tick();
+      expect(keys.at(-1)).toBe(key);
+    },
+  );
+
   it("a lower number picked while the profile is open stops the like", async () => {
     await run(storage.setLikeState({ day: dayOf(), likes: 10 }));
     onKey = (key) => {
