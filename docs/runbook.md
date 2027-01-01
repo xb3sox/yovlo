@@ -273,7 +273,9 @@ First real backup, 2026-12-25: production (Supabase, Postgres 17), 18 tables, 59
 2. Actions → **CI / Publish / Web** → Run workflow on `main`, approve `Production`. A variable change only reaches a new deployment. This releases the newest commit on `main`, so anything merged and unreleased ships too.
 3. Set back to `on` (or remove) and publish again to undo.
 
-**How long:** plan on about 10 minutes, not seconds. The run took 6 minutes on 2026-12-15, plus the time you take to approve. After it goes live, allow 1 more minute: `GET /api/yovlo/flags` is never cached and every extension with something to stop reads it every minute. A computer that is asleep or a closed browser gets it when it wakes or opens. No store review or usage-stats opt-in is needed.
+**How long:** plan on about 10 minutes, not seconds. The run took 6 minutes on 2026-12-15, plus the time you take to approve. After it goes live, allow about one more minute. Active extensions poll `GET /api/yovlo/flags` every 60 seconds. Only Vercel may reuse an answer for up to 5 seconds, keyed by country and origin. Browsers and other caches must not store it. A computer that is asleep or a closed browser gets it when it wakes or opens. No store review or usage-stats opt-in is needed.
+
+On staging with automation on and the region restriction in force, repeat anonymous GETs within five seconds from the same country and origin. Check for `x-vercel-cache: HIT` and fewer function calls in logs. Alternate US (allowed) and German (blocked) probes from real regions. A missing country must be blocked too. Verify the next active poll after a switch change stops the action within about 65 seconds. If isolation fails, revert the cache change before rollout.
 
 ### Autopilot in the EU, EEA and UK
 
@@ -282,7 +284,7 @@ Off by default: there, and where the country is unknown, the panel offers no Aut
 - **Lift it:** set `YOVLO_AUTOMATION_EU_UK=on` in Vercel → Production and publish as above. No store version is needed. People whose Autopilot was switched off turn Autopilot on again themselves.
 - **Restrict again:** set it to `off` (or remove it) and publish.
 - `YOVLO_AUTOMATION=off` still stops everyone, lifted or not.
-- Never make this answer cacheable: one country's answer would reach another. Every check therefore runs a function (one a minute for each open browser with something automatic or photo openers on, else one every 15 minutes); watch the usage as installs grow.
+- Keep the country in `Vary` on every response, including when the header is missing. Never share answers across countries or cache them on the device. Monitor function usage as installs grow.
 - **Rolling back** to a deployment from before this rule switches automatic actions off for everyone on a version that knows the rule, within an hour, and stops protecting older versions.
 
 ## Launch switches: store link and Plus

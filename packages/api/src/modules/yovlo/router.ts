@@ -193,8 +193,8 @@ const enforceMeantAccount = createMiddleware<{ Variables: { user: User } }>(
 export const yovloRouter = new Hono()
   /**
    * Switches the extension polls every minute: public, no auth, no cookies.
-   * The visitor's country decides the region answer; it is never stored or
-   * logged. Never cached: one country's answer must not reach another.
+   * Only Vercel can share answers: it supplies the country before lookup.
+   * Keep the window short relative to the one-minute alarm.
    * Keys match `Flag` in @workspace/flags.
    */
   .get("/flags", (c) => {
@@ -202,6 +202,8 @@ export const yovloRouter = new Hono()
       env.YOVLO_AUTOMATION_EU_UK === "on" ||
       allowsAutomation(c.req.header(COUNTRY_HEADER));
     c.header("Cache-Control", "private, no-store");
+    c.header("Vercel-CDN-Cache-Control", "public, s-maxage=5, must-revalidate");
+    c.header("Vary", COUNTRY_HEADER, { append: true });
     return c.json({
       // The region counts here too: installed versions that don't know the
       // region answer stop as well.

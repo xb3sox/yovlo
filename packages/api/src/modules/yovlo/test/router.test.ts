@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HttpException } from "@workspace/shared/utils";
 
+import { originGuards } from "../../../lib/origins";
+
 import type { BillingPlan } from "@workspace/billing";
 
 const mocks = vi.hoisted(() => ({
@@ -193,17 +195,32 @@ describe("yovlo router", () => {
     });
   });
 
-  it("lets no cache keep one country's switches for another", async () => {
-    for (const country of ["US", "DE", undefined]) {
-      const { headers } = await flags(country);
+  it.each(["US", "DE", undefined])(
+    "shares switches only at Vercel, by country and origin (%s)",
+    async (country) => {
+      const origin = "https://example.org";
+      const guarded = new Hono()
+        .use(...originGuards([origin]))
+        .route("/yovlo", yovloRouter);
+      const { headers, status } = await guarded.request("/yovlo/flags", {
+        headers: {
+          Origin: origin,
+          ...(country && { "x-vercel-ip-country": country }),
+        },
+      });
+      expect(status).toBe(200);
+      expect(headers.get("access-control-allow-origin")).toBe(origin);
       expect(headers.get("cache-control")).toBe("private, no-store");
-      // Either would make Vercel's edge keep the answer anyway.
-      expect(headers.get("cdn-cache-control")).toBeNull();
-      expect(headers.get("vercel-cdn-cache-control")).toBeNull();
-    }
-    const [us, de] = [await flags("US"), await flags("DE")];
-    expect(await us.json()).not.toEqual(await de.json());
-  });
+      expect(headers.has("cdn-cache-control")).toBe(false);
+      expect(headers.has("set-cookie")).toBe(false);
+      expect(headers.get("vercel-cdn-cache-control")).toBe(
+        "public, s-maxage=5, must-revalidate",
+      );
+      expect(headers.get("vary")?.toLowerCase().split(/,\s*/)).toEqual(
+        expect.arrayContaining(["origin", "x-vercel-ip-country"]),
+      );
+    },
+  );
 
   it("the owner can lift the country rule, not the kill switch", async () => {
     mocks.env.YOVLO_AUTOMATION_EU_UK = "on";
