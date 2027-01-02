@@ -26,7 +26,7 @@ import {
   chatResult,
   listModels,
   loadCloudAllowed,
-  postJson,
+  postVision,
 } from "./llm";
 import { setsPlan } from "./meetup";
 import { baseUrlOf, isPreset } from "./providers";
@@ -95,6 +95,7 @@ export const describePhoto = async (url: string): Promise<string> => {
     storage.getSettings(),
     loadCloudAllowed(),
   ]);
+  if (!settings.usePhotos) return "";
   let blob: Blob;
   try {
     blob = await (
@@ -107,6 +108,8 @@ export const describePhoto = async (url: string): Promise<string> => {
 
   // Same order as text; providers that can't see images are skipped.
   for (const provider of chainOf(settings, cloudAi)) {
+    // The download or an earlier provider may have outlasted consent.
+    if (!(await storage.getSettings()).usePhotos) return "";
     try {
       const text =
         provider === "builtin"
@@ -116,7 +119,8 @@ export const describePhoto = async (url: string): Promise<string> => {
             : isPreset(provider)
               ? await hostedVision(provider, settings, blob.type, image)
               : "";
-      if (text.trim()) return photoNoteOf(text);
+      if (text.trim())
+        return (await storage.getSettings()).usePhotos ? photoNoteOf(text) : "";
     } catch {
       // This provider can't take images: try the next one.
     }
@@ -129,6 +133,7 @@ const builtinVision = async (blob: Blob) => {
   if (!lm) return "";
   const session = await lm.create({ expectedInputs: [{ type: "image" }] });
   try {
+    if (!(await storage.getSettings()).usePhotos) return "";
     return await session.prompt([
       {
         role: "user",
@@ -145,8 +150,8 @@ const builtinVision = async (blob: Blob) => {
 
 const ollamaVision = async (settings: Settings, image: string) => {
   const model = pickVisionModel(await listModels("ollama", settings));
-  if (!model) return "";
-  const data = await postJson<{ message?: { content?: string } }>(
+  if (!model || !(await storage.getSettings()).usePhotos) return "";
+  const data = await postVision<{ message?: { content?: string } }>(
     `${settings.ollamaUrl}/api/chat`,
     {},
     {
@@ -169,7 +174,7 @@ const hostedVision = async (
 ) => {
   const config = settings.providers[provider];
   if (!config?.model) return "";
-  const data = await postJson<{
+  const data = await postVision<{
     choices?: Array<{ message?: { content?: string } }>;
   }>(
     `${baseUrlOf(provider, config)}/chat/completions`,
