@@ -254,6 +254,9 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
 
   for (const provider of order) {
     if (paused && provider === "cloud") continue;
+    // Pause may have landed while the previous provider was answering.
+    if (options.auto && (await storage.getAutomation()).paused)
+      return { text: "" };
     try {
       const text = await callProvider(provider, request, settings);
       if (provider === "cloud") await storage.setCloudPause(null);
