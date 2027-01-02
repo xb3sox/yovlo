@@ -622,10 +622,14 @@ async function request(
   init: RequestInit,
   timeout: number,
   ollama: boolean,
+  content: "photo" | "text" = "text",
 ) {
   // Keys and chats never go over plain http to another computer.
   if (!isSafeAiUrl(url)) throw aiError("setup");
   if (!(await hasAccess(url))) throw aiError("permission");
+  // The permission check can outlast the user's opt-in.
+  if (content === "photo" && !(await storage.getSettings()).usePhotos)
+    throw aiError("permission");
   let response: Response;
   try {
     response = await fetch(url, {
@@ -660,6 +664,7 @@ async function postJson<T>(
   body: unknown,
   timeout = AI_TIMEOUT,
   ollama = false,
+  content: "photo" | "text" = "text",
 ): Promise<T> {
   return (await request(
     url,
@@ -670,7 +675,12 @@ async function postJson<T>(
     },
     timeout,
     ollama,
+    content,
   )) as T;
 }
 
-export { postJson };
+export const postVision = <T>(
+  url: string,
+  headers: Record<string, string>,
+  body: unknown,
+) => postJson<T>(url, headers, body, AI_TIMEOUT, false, "photo");
