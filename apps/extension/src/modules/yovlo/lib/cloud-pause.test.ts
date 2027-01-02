@@ -167,4 +167,28 @@ describe("automatic drafting during a Cloud outage", () => {
     await auto();
     expect(mocks.pause).toBeNull();
   });
+
+  it("does not forward a photo-based opener after opt-out during a local request", async () => {
+    mocks.settings = {
+      aiProvider: "auto",
+      aiOrder: ["ollama", "cloud"],
+      ollamaModel: "m",
+      ollamaUrl: "http://localhost:11434",
+      usePhotos: true,
+    };
+    up();
+    const local = vi.fn<() => Promise<Response>>(() => {
+      mocks.settings = { ...mocks.settings, usePhotos: false };
+      return Promise.resolve(Response.json({}, { status: 503 }));
+    });
+    vi.stubGlobal("fetch", local);
+    const answer = await chatResult({
+      system: "s",
+      prompt: "copper telescope",
+      photoBased: true,
+    });
+    expect(local).toHaveBeenCalledTimes(1);
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(answer.text).toBe("");
+  });
 });

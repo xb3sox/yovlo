@@ -219,7 +219,10 @@ export interface ChatResult {
 export const chat = async (input: ChatOptions): Promise<string> =>
   (await chatResult(input)).text;
 
-export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
+export const chatResult = async ({
+  photoBased,
+  ...input
+}: ChatOptions & { photoBased?: boolean }): Promise<ChatResult> => {
   const options = {
     ...input,
     system: input.system.slice(0, MAX_SYSTEM),
@@ -253,6 +256,9 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
   if (paused) failure = isLimit ? "limit" : "cloud";
 
   for (const provider of order) {
+    // A previous provider may have spent a minute trying before fallback.
+    if (photoBased && !(await storage.getSettings()).usePhotos)
+      return { text: "" };
     if (paused && provider === "cloud") continue;
     try {
       const text = await callProvider(provider, request, settings);

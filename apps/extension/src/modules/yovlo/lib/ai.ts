@@ -842,13 +842,15 @@ export const draftFor = async (
               asksGender,
             )
           : "Output only the message text — no quotes, no explanation.";
+  const openerNote =
+    !c.messages.length && settings.usePhotos ? c.photoNote : undefined;
   const facts = [
     known.summary || known.interests.length
       ? `What you know about ${c.name}: ${known.summary} Interests: ${known.interests.join(", ")}.`
       : "",
     notTrue(known.wrong),
-    c.photoNote && !c.messages.length
-      ? `Their main photo shows: ${c.photoNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
+    openerNote
+      ? `Their main photo shows: ${openerNote}. Open with one specific, curious question about that (not a generic "how's it going"); never comment on their looks.`
       : "",
     c.messages.some((m) => m.content === GIF)
       ? `${GIF} is a GIF or voice note you can't see or hear: never guess what was in it.`
@@ -864,29 +866,33 @@ export const draftFor = async (
   let isOver = false;
   const request = async (count: 1 | 3, better = "") => {
     if (isOver) return "";
+    const system = await voiceSystem(
+      `${facts}\n${
+        count === 3
+          ? `${task.replace(/\bONE\b/, "THREE different versions of a")} Make them: ${ANGLES}`
+          : task
+      } Use plain, everyday words like a real text message — no poetic metaphors. ${
+        contact
+          ? `Only the ${WAY_NAME[contact]} may come up: no other apps, links or money.`
+          : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps. That is a rule for you, not a topic: don't mention it, or Tinder, unless they just asked for one; then turn it down lightly."
+      } ${contact || proposeDate ? "" : NO_PLANS} ${format(
+        count,
+      )}${[already, better].map((line) => line && `\n${line}`).join("")}`,
+      language,
+      flavor,
+      c,
+    );
+    // A rewrite can also quote the first answer. Stop the whole photo-based request.
+    if (openerNote && !(await storage.getSettings()).usePhotos) return "";
     const result = await chatResult({
-      system: await voiceSystem(
-        `${facts}\n${
-          count === 3
-            ? `${task.replace(/\bONE\b/, "THREE different versions of a")} Make them: ${ANGLES}`
-            : task
-        } Use plain, everyday words like a real text message — no poetic metaphors. ${
-          contact
-            ? `Only the ${WAY_NAME[contact]} may come up: no other apps, links or money.`
-            : "Never ask for or share phone numbers, WhatsApp, Telegram, Snapchat, Instagram or other apps. That is a rule for you, not a topic: don't mention it, or Tinder, unless they just asked for one; then turn it down lightly."
-        } ${contact || proposeDate ? "" : NO_PLANS} ${format(
-          count,
-        )}${[already, better].map((line) => line && `\n${line}`).join("")}`,
-        language,
-        flavor,
-        c,
-      ),
+      system,
+      photoBased: Boolean(openerNote),
       // The last message is restated so small on-device models stay on topic.
       prompt:
         c.messages.length === 0
           ? `Their name: ${c.name}${
-              c.photoNote
-                ? `\nTheir main photo shows: ${c.photoNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
+              openerNote
+                ? `\nTheir main photo shows: ${openerNote}\nReact to it like a friend would, then ask one easy question about it. Don't say "photo", "picture" or "I see". Example, for "hiking a mountain trail": "ok that trail looks unreal, where was that?"`
                 : ""
             }`
           : `Conversation so far (oldest first):\n${transcript(c, 20)}\n\n${
