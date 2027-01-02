@@ -5,6 +5,7 @@ import type { CloudPause } from "./storage";
 const mocks = vi.hoisted(() => ({
   post: vi.fn<() => Promise<Response>>(),
   settings: {} as Record<string, unknown>,
+  paused: false,
   pause: null as CloudPause | null,
 }));
 
@@ -22,6 +23,7 @@ vi.mock("~/lib/auth", () => ({
 }));
 vi.mock("./storage", () => ({
   storage: {
+    getAutomation: () => Promise.resolve({ paused: mocks.paused }),
     getSettings: () => Promise.resolve(mocks.settings),
     getCloudAi: () => Promise.resolve(true),
     getCloudConsent: () => Promise.resolve("user-1"),
@@ -70,6 +72,7 @@ describe("automatic drafting during a Cloud outage", () => {
     vi.useFakeTimers();
     vi.stubGlobal("location", { protocol: "chrome-extension:" });
     mocks.post.mockReset();
+    mocks.paused = false;
     mocks.pause = null;
     mocks.settings = { aiProvider: "cloud", aiOrder: ["cloud"] };
     down();
@@ -138,6 +141,26 @@ describe("automatic drafting during a Cloud outage", () => {
     up();
     await testProvider("cloud");
     expect(mocks.pause).toBeNull();
+  });
+
+  it("Pause stops automatic fallback to Cloud but still allows Write", async () => {
+    mocks.settings = {
+      aiProvider: "auto",
+      aiOrder: ["ollama", "cloud"],
+      ollamaModel: "m",
+      ollamaUrl: "http://localhost:11434",
+    };
+    up();
+    const local = vi.fn<() => Promise<Response>>(() => {
+      mocks.paused = true;
+      return Promise.resolve(Response.json({}, { status: 503 }));
+    });
+    vi.stubGlobal("fetch", local);
+    expect((await auto()).text).toBe("");
+    expect(local).toHaveBeenCalledTimes(1);
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect((await write()).text).toBe("hey");
+    expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the user's other AI providers working", async () => {
