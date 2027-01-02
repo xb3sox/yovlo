@@ -274,7 +274,7 @@ export const chatResult = async (input: ChatOptions): Promise<ChatResult> => {
       if (provider === "cloud" && (code === "cloud" || code === "slow"))
         await pauseCloud();
       note(code);
-      console.warn(`[yovlo] ${provider} unavailable:`, code, error);
+      console.warn(`[yovlo] ${provider} unavailable:`, code);
     }
   }
 

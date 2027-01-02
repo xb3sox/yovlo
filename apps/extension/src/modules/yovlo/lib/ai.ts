@@ -315,7 +315,7 @@ export const withoutSlop = async (
   const first = await ask();
   const isBad = bad(first);
   if (!isBad && !weak(first)) return first;
-  console.warn("[yovlo] bad draft, retrying:", first);
+  console.warn("[yovlo] bad draft, retrying");
   const second = await ask(first);
   if (second && !bad(second)) return second;
   return isBad ? "" : first;
@@ -1023,8 +1023,8 @@ export const draftFor = async (
   // Hard guard: small models sometimes take the bait ("text me on WhatsApp").
   // An off-app or risky draft is dropped, never shown or sent.
   const risky = risks(text);
-  if (risky.length) console.warn("[yovlo] draft dropped:", risky, text);
-  else if (!text) console.warn("[yovlo] no usable draft for", c.name);
+  if (risky.length) console.warn("[yovlo] draft dropped");
+  else if (!text) console.warn("[yovlo] no usable draft");
   const usable = risky.length ? "" : text;
   // Care, once seen, stays: no rewrite makes a hard moment an ordinary one.
   const { need } =
@@ -1232,7 +1232,7 @@ export const generateInsight = async (
   let answer = await ask(false);
   let insight = toInsight(answer.text, c);
   if (answer.text && !insight) {
-    console.warn("[yovlo] unreadable memory notes, retrying:", answer.text);
+    console.warn("[yovlo] unreadable memory notes, retrying");
     answer = await ask(true);
     insight = toInsight(answer.text, c);
   }

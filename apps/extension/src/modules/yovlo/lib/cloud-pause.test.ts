@@ -83,6 +83,26 @@ describe("automatic drafting during a Cloud outage", () => {
     expect(await run(61 * MINUTE)).toEqual([0, 1, 3, 7, 15, 30, 45, 60]);
   });
 
+  it("keeps raw provider errors out of diagnostics", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      mocks.settings = {
+        aiProvider: "ollama",
+        ollamaModel: "m",
+        ollamaUrl: "http://localhost:11434",
+      };
+      vi.stubGlobal("fetch", async () =>
+        Response.json({ detail: "private bakery" }, { status: 503 }),
+      );
+      expect((await write()).text).toBe("");
+      expect(warn.mock.calls).toEqual([
+        ["[yovlo] ollama unavailable:", "ollama"],
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("says Cloud has a problem while it waits", async () => {
     await auto();
     expect(await auto()).toEqual({ text: "", error: "cloud" });

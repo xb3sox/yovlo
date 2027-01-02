@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
-import { draftFor } from "./ai";
+import { draftFor, generateInsight } from "./ai";
 import { detectFlags } from "./analyze";
 import { isGeneric } from "./generic";
 import { DIALECT_EXAMPLES } from "./language";
@@ -39,6 +39,46 @@ beforeEach(async () => {
   fakeBrowser.reset();
   vi.mocked(chatResult).mockReset().mockResolvedValue({ text: "" });
   await storage.setSettings({ locale: "en" });
+});
+
+describe("private AI responses", () => {
+  const c = chat(["them", "I burned the lasagna"]);
+
+  it("keeps rejected drafts and the match's name out of warnings", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const rejected = "I'd love to visit the private bakery";
+      say(rejected, rejected);
+      expect((await draftFor(c)).text).toBe("");
+      expect(chatResult).toHaveBeenCalledTimes(2);
+
+      say("did the bakery accept bitcoin for that lasagna?");
+      expect((await draftFor(c)).text).toBe("");
+      expect(warn.mock.calls).toEqual([
+        ["[yovlo] bad draft, retrying"],
+        ["[yovlo] no usable draft"],
+        ["[yovlo] draft dropped"],
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("retries unreadable notes without logging their contents", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      say("Sam lives near the private bakery", '{"summary":"Likes pasta"}');
+      expect(await generateInsight(c)).toMatchObject({
+        insight: { summary: "Likes pasta" },
+      });
+      expect(chatResult).toHaveBeenCalledTimes(2);
+      expect(warn.mock.calls).toEqual([
+        ["[yovlo] unreadable memory notes, retrying"],
+      ]);
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe("what the AI is asked for", () => {
