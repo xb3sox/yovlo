@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
 import { draftFor } from "./ai";
+import { checkDone } from "./checked.fake";
 import { chatResult } from "./llm";
+import { storage } from "./storage";
 
 import type * as Llm from "./llm";
 import type { Conversation } from "./storage";
@@ -53,5 +55,43 @@ describe("ordinary replies set no plans", () => {
 
   it("leaves it out when the user asks for a date", async () => {
     expect(await systemOf(chat(), "date")).not.toContain(NO_PLANS);
+  });
+});
+
+describe("cached photo notes in openers", () => {
+  const photoNote = "copper telescope";
+  const thread = { ...chat(), messages: [], photoNote };
+
+  beforeEach(async () => {
+    fakeBrowser.reset();
+    vi.mocked(chatResult).mockReset();
+    await storage.setSettings({ usePhotos: true });
+    await storage.setKillSwitches({ automation: true, photos: true });
+    await checkDone();
+  });
+
+  it.each(["user", "remote", "neither"])(
+    "respects a stop by %s",
+    async (stop) => {
+      if (stop === "user") await storage.setSettings({ usePhotos: false });
+      if (stop === "remote")
+        await storage.setKillSwitches({ automation: true, photos: false });
+      await systemOf(thread);
+      for (const [{ system, prompt, photoBased }] of vi.mocked(chatResult).mock
+        .calls) {
+        expect(photoBased).toBe(stop === "neither");
+        expect(system.includes(photoNote)).toBe(stop === "neither");
+        expect(prompt.includes(photoNote)).toBe(stop === "neither");
+      }
+    },
+  );
+
+  it("stops a photo-based retry after opt-out", async () => {
+    vi.mocked(chatResult).mockImplementation(async () => {
+      await storage.setSettings({ usePhotos: false });
+      return { text: "I'd love to visit the private bakery" };
+    });
+    await draftFor(thread);
+    expect(chatResult).toHaveBeenCalledTimes(1);
   });
 });
